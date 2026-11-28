@@ -121,7 +121,34 @@ async def test_ios_gets_no_live_color_keys_without_both(
     assert data.get("color") == fields.get("color")
 
 
-async def test_a_watch_rule_colors_the_ios_live_activity(
+async def test_a_passive_ios_live_update_is_silent(
+    hass: HomeAssistant, entry: MockConfigEntry, anna: FakeDevice
+) -> None:
+    await push(hass, entry, severity="passive", progress={"value": 40})
+    assert sent(anna)["data"]["silent"] is True  # the relay takes a boolean only (N-126)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [{"severity": "warning", "progress": {"value": 40}}, {"severity": "passive"}],
+    ids=["not passive", "no bar"],
+)
+async def test_ios_gets_no_silent_key_otherwise(
+    hass: HomeAssistant, entry: MockConfigEntry, anna: FakeDevice, fields: dict[str, Any]
+) -> None:
+    await push(hass, entry, **fields)
+    assert "silent" not in sent(anna)["data"]
+
+
+async def test_android_live_update_gets_no_silent_key(
+    hass: HomeAssistant, entry: MockConfigEntry, anna: FakeDevice
+) -> None:
+    as_android(hass, anna)
+    await push(hass, entry, severity="passive", progress={"value": 40})
+    assert "silent" not in sent(anna)["data"]
+
+
+async def test_a_watch_rule_colors_and_silences_the_ios_live_activity(
     hass: HomeAssistant, entry: MockConfigEntry, anna: FakeDevice
 ) -> None:
     from ..test_rules import set_state
@@ -136,12 +163,13 @@ async def test_a_watch_rule_colors_the_ios_live_activity(
     )
     hass.states.async_set(SENSOR, "30")
     await set_state(hass, "off")
-    add_rule(hass, entry, progress=SPEC, color="#03a9f4")
+    add_rule(hass, entry, progress=SPEC, color="#03a9f4", severity="passive")
     await hass.async_block_till_done()
     await set_state(hass, "on")
     await settle(hass, entry)
     data = sent(anna)["data"]
     assert data["notification_icon_color"] == data["progress_bar_color"] == "#03a9f4"
+    assert data["silent"] is True
 
 
 async def test_a_message_without_progress_has_no_live_keys(
