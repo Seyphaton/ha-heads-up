@@ -195,6 +195,10 @@ class PushChannel:
                 # A plain notification reads `color` as the background behind the icon, which
                 # would hide a glyph of the same color.
                 del data["color"]
+            if ios and level == "passive":
+                # A Live Activity does not read the interruption level: without this every update
+                # alerts. Starting one alerts either way; a boolean, not a string (N-126).
+                data["silent"] = True
             if not ios:
                 data["alert_once"] = True  # an update must not ring again
             title = title or "Heads Up"

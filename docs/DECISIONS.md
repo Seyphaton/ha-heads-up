@@ -1933,3 +1933,10 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Then `v3.0.2-beta.2` was created on GitHub on the commit of beta.1. Its manifest still says `3.0.2-beta.1`, so the `Release asset` build failed and the pre-release has no `heads_up.zip`. The upload step of the beta.1 release had failed too.
 - Then (maintainer, "Create a new beta tag for beta.3 and update manifest accordingly"): manifest `3.0.2-beta.3`, no other change to the integration. The old tags stay.
 - Not done: the GitHub pre-release (maintainer's step). 3.0.2 itself is not prepared.
+
+## D-298 Quiet iOS Live Activity updates (2026-11-28, maintainer)
+- Context: the maintainer saw that a passive progress message still alerts on each iOS Live Activity update. A Live Activity does not read the interruption level; it takes `silent: true` (N-126). No field of `heads_up.notify` reached it.
+- Decision (maintainer, supplied fix): a push with a progress bar to iOS at the push level passive carries `silent: true`. No new field or setting.
+- Follows from the push level, not the severity name: severity `passive` by default, `info` on a setup that kept the 1.x levels, and any message sent quietly during Quiet hours.
+- Limits: the start of a Live Activity alerts; iOS may delay or batch silent updates. Android is unchanged (`alert_once`).
+- Parity (rule 9): one push channel, tested for an action and a watch rule.
