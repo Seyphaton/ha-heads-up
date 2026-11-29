@@ -8,7 +8,9 @@ import math
 import re
 import secrets
 from collections.abc import Callable, Coroutine
+from copy import deepcopy
 from datetime import timedelta
+from pathlib import Path
 from typing import Any, cast
 
 import probatio as vol
@@ -16,14 +18,18 @@ from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, Supp
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.service import async_set_service_schema
 from homeassistant.helpers.typing import VolSchemaType
 from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
+from homeassistant.util.yaml import load_yaml_dict
 from jinja2 import Environment, TemplateSyntaxError
 
 from .conditions import DEFAULT_OPERATOR, NO_STATE_OPERATORS, OPERATORS, check_state
 from .const import (
     CHANNEL_BANNER,
     CHANNELS,
+    CUSTOM_PREFIX,
     DEFAULT_SEVERITY,
     DISMISS_SCOPES,
     DOMAIN,
@@ -49,6 +55,7 @@ from .const import (
     canonical_severity,
 )
 from .hub.channels.mail import check_body, check_subject
+from .hub.custom import is_custom
 from .hub.engine import HubEngine, Planned
 from .hub.policies.matching import policy_names
 from .manager import BannerManager
@@ -283,6 +290,13 @@ def _mail_template(check: Callable[[str], str | None]) -> Callable[[Any], str]:
     return validate
 
 
+def _channel(value: Any) -> str:
+    """A built-in channel, or the ID of a custom one; the handler checks that it exists."""
+    if isinstance(value, str) and is_custom(value):
+        return value
+    return cast(str, vol.In(CHANNELS)(value))
+
+
 def _check_notify(data: dict[str, Any]) -> dict[str, Any]:
     """Shape of channels and targets (DESIGN §23.5). Names are checked in the handler."""
     channels = data["channels"]
@@ -366,8 +380,8 @@ def _expand_targets(data: dict[str, Any]) -> dict[str, Any]:
     to = dict(data.get("to", {}))
     shared = {k: data[k] for k in ("audience", "recipients") if k in data}
     for channel in data["channels"]:
-        if channel in to or channel == "persistent":
-            continue
+        if channel in to or channel == "persistent" or is_custom(channel):
+            continue  # a custom channel has its own destination (D-301)
         if channel == "speak":
             if "speakers" in data:
                 to[channel] = {"recipients": data["speakers"]}
@@ -479,9 +493,7 @@ NOTIFY_SCHEMA = vol.All(
             **_NOTIFY_FIELDS,
             vol.Optional("tts_message"): vol.All(cv.string, vol.Length(min=1, max=MAX_MESSAGE)),
             vol.Optional("volume"): VOLUME,
-            vol.Required("channels"): vol.All(
-                cv.ensure_list, [vol.In(CHANNELS)], vol.Length(min=1)
-            ),
+            vol.Required("channels"): vol.All(cv.ensure_list, [_channel], vol.Length(min=1)),
             # Accepted but not offered in the form or the docs (D-185): Test send, tests and the
             # stored messages use it. Open: a per-channel target for callers (OPEN_QUESTIONS).
             vol.Optional("to"): {vol.In(CHANNELS): TARGET_SCHEMA},
@@ -558,9 +570,7 @@ CLEAR_NOTIFICATIONS_SCHEMA = vol.All(
             vol.Optional("id"): SLUG,
             vol.Optional("tag"): SLUG,
             vol.Optional("severity"): vol.All(cv.ensure_list, [SEVERITY], vol.Length(min=1)),
-            vol.Optional("channels"): vol.All(
-                cv.ensure_list, [vol.In(CHANNELS)], vol.Length(min=1)
-            ),
+            vol.Optional("channels"): vol.All(cv.ensure_list, [_channel], vol.Length(min=1)),
             vol.Optional("all"): bool,
         }
     ),
@@ -693,6 +703,7 @@ async def _clear_all(call: ServiceCall) -> ServiceResponse:
 async def _clear_notifications(call: ServiceCall) -> ServiceResponse:
     # Any message, also one without the banner channel; clear_banner skips those (D-108, D-158).
     data = call.data
+    _check_channels(_manager(call.hass).hub, data.get("channels", []))
     cleared = _manager(call.hass).clear(
         data.get("id"),
         data.get("tag"),
@@ -819,6 +830,13 @@ def _check_policy_names(hub: HubEngine, policy: str | list[str] | None) -> str |
     return fixed[0] if len(fixed) == 1 else fixed
 
 
+def _check_channels(hub: HubEngine | None, channels: list[str]) -> None:
+    """A custom channel a call names must exist (D-301)."""
+    if hub is None or not (missing := hub.channels.missing(channels)):
+        return
+    raise _unknown("unknown_channel", missing[0], hub.channels.custom_ids(), CUSTOM_PREFIX)
+
+
 def _response(result: dict[str, Any], planned: list[Planned] | None) -> dict[str, Any]:
     counts = HubEngine.counts(planned) if planned is not None else {}
     reasons = HubEngine.reasons(planned) if planned is not None else []
@@ -845,6 +863,7 @@ async def _notify(call: ServiceCall) -> ServiceResponse:
     if (hub := manager.hub) is None:
         raise _hub_off()
     dry_run = data.pop("dry_run", False)
+    _check_channels(hub, data["channels"])
     to, policy = _check_names(hub, to, data.get("policy"))
     if policy is not None:
         data["policy"] = policy
@@ -910,6 +929,34 @@ def _shortcut(channel: str) -> Callable[[ServiceCall], Coroutine[Any, Any, Servi
         return _response({"id": message.id, "status": "sent_once"}, planned)
 
     return handler
+
+
+# The actions whose form offers every channel, the custom ones included.
+CHANNEL_FORMS = ("notify", "clear_notifications")
+# The custom channels the forms list now.
+DESCRIBED_CHANNELS: HassKey[list[tuple[str, str]]] = HassKey(f"{DOMAIN}_described_channels")
+
+
+async def async_describe_channels(hass: HomeAssistant, hub: HubEngine | None) -> None:
+    """Add the custom channels to the channel lists of the action forms (N-128). Without any,
+    the lists of services.yaml are described again, once something replaced them."""
+    custom = hub.channels.custom() if hub is not None else []
+    listed = [(c.channel_id, c.name) for c in custom]
+    if hass.data.get(DESCRIBED_CHANNELS, []) == listed:
+        return
+    hass.data[DESCRIBED_CHANNELS] = listed
+    path = Path(__file__).parent / "services.yaml"
+    described = await hass.async_add_executor_job(load_yaml_dict, str(path))
+    for name in CHANNEL_FORMS:
+        form = deepcopy(cast(dict[str, Any], described[name]))
+        select = form["fields"]["channels"]["selector"]["select"]
+        if listed:
+            # All labelled or none (N-128); the translations still name the built-in ones.
+            select["options"] = [
+                *({"value": c, "label": c} for c in CHANNELS),
+                *({"value": c, "label": label} for c, label in listed),
+            ]
+        async_set_service_schema(hass, DOMAIN, name, form)
 
 
 def async_setup_services(hass: HomeAssistant) -> None:

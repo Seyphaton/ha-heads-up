@@ -14,7 +14,7 @@ from collections.abc import Callable, Coroutine, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from functools import partial
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import EVENT_STATE_CHANGED
@@ -52,10 +52,12 @@ from ..const import (
 from ..models import Banner
 from ..storage import trace_store
 from .activity import Activity, ActivityLog, RecentMessages
-from .channels import ChannelRegistry, Outcome, Result, Target
+from .channels import ChannelRegistry, CustomNotifyChannel, Outcome, Result, Target
 from .channels.inbox import item_fields
 from .channels.persistent import warn_speech
 from .channels.speak import NO_SPEAKER
+from .custom import configs as custom_configs
+from .custom import is_custom
 from .identity import IdentityMaps, maps_for
 from .inbox import InboxStore
 from .interfaces import AudienceResolver, RecipientResolver
@@ -73,6 +75,9 @@ from .stats import StatsStore
 from .trace import TraceBuffer, TraceEntry
 from .transitions import BannerTransition, Kind, Reason
 from .usage import AudienceUsage
+
+if TYPE_CHECKING:
+    from ..manager import BannerManager
 
 _LOGGER = logging.getLogger(__name__)
 MAX_CONCURRENT = 8
@@ -350,9 +355,11 @@ class HubEngine:
                     result, reason = Result.SKIPPED, "no_recipients"
                 planned.append(Planned(channel, "", result, reason))
                 continue
-            if channel not in TARGET_CHANNELS:  # persistent: no target, goes to everyone
+            if channel not in TARGET_CHANNELS:  # persistent and custom: no recipients
                 if waiting:
                     planned.append(Planned(channel, "", Result.HELD, "waiting_for_condition"))
+                elif available and is_custom(channel) and (channel, "") in delivered:
+                    planned.append(Planned(channel, "", Result.SKIPPED, "already_sent"))
                 else:
                     planned.append(self._planned(channel, "", available))
                 continue
@@ -515,6 +522,9 @@ class HubEngine:
             if item.channel == "push" and hasattr(push, "level_for"):
                 row["push_level"] = push.level_for(step.banner, step.target)
             if step.target.quiet:
+                if getattr(self.channels.get(item.channel), "skips_quiet", False):
+                    by = step.target.quiet_by
+                    return {**row, "result": "skipped", "reason": "quiet_hours", "by": by}
                 row["note"] = "quiet"
                 row["by"] = step.target.quiet_by
             # A band entry that let it past quiet hours for this recipient (DESIGN §25.8).
@@ -1023,9 +1033,15 @@ class HubEngine:
                 )
 
     def _held_back(self, banner: Banner, item: Planned, target: Target, update: bool) -> str | None:
-        """Why a delivery is suppressed: an identical update, or a push over its cap (D-123)."""
+        """Why a delivery is suppressed: an identical update, a custom channel that already has
+        the message (D-301), or a push over its cap (D-123)."""
         if item.channel == CHANNEL_BANNER:
             return None
+        if update and is_custom(item.channel):
+            # Nothing can be replaced there. Suppressed here, so the sent row stays.
+            row = self.ledger.rows.get((banner.id, item.channel, item.recipient))
+            if row is not None and row.state is State.SENT:
+                return "already_sent"
         if update and self.limiter.duplicate(banner, item.channel, item.recipient):
             return DUPLICATE
         # A progress bar has its own interval (D-263); the caps would drop updates, the last too.
@@ -1093,8 +1109,12 @@ class HubEngine:
 
     def policy_problem(self, policy: Policy) -> str | None:
         """Why a policy cannot run now, as a stable reason code (D-111). Home Assistant cannot
-        stop a user from deleting an audience or group a policy names, so this is checked when
-        the policy fires and reported instead."""
+        stop a user from deleting an audience, group or custom channel a policy names, so this
+        is checked when the policy fires and reported instead."""
+        if policy.type in ("escalation", "deliver", "fallback") and self.channels.missing(
+            policy.channels
+        ):
+            return "channel_missing"
         for target in policy.targets.values():
             audience = target.get("audience")
             if audience is not None and self.resolver.audience(audience) is None:
@@ -1121,6 +1141,15 @@ class HubEngine:
 
     def sync_identity(self, subentries: Mapping[str, ConfigSubentry]) -> None:
         self.identity = maps_for(self.hass, subentries.values())
+
+    def sync_channels(
+        self, subentries: Mapping[str, ConfigSubentry], manager: BannerManager
+    ) -> None:
+        """The custom channels follow their subentries (D-301)."""
+        self.channels.sync_custom(
+            custom_configs(subentries.values()),
+            lambda config: CustomNotifyChannel(self.hass, manager, config),
+        )
 
     def _arm(self, banner: Banner) -> None:
         """Start the timers of the escalations and reminders that apply, once per message."""

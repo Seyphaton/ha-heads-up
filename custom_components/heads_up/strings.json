@@ -305,6 +305,18 @@
         "everyone": "Everyone it reaches",
         "only": "Only these"
       }
+    },
+    "custom_target_kind": {
+      "options": {
+        "entity": "Notify entity",
+        "service": "Notify action"
+      }
+    },
+    "custom_quiet": {
+      "options": {
+        "send": "Send",
+        "skip": "Skip"
+      }
     }
   },
   "entity": {
@@ -359,6 +371,12 @@
     },
     "area_needs_id": {
       "message": "Area \"{name}\" is given by its area ID. Use {entity_id}."
+    },
+    "unknown_channel": {
+      "message": "Channel \"{name}\" does not exist. Custom channels: {valid}."
+    },
+    "unknown_channel_hint": {
+      "message": "Channel \"{name}\" does not exist. Did you mean \"{suggestion}\"? Custom channels: {valid}."
     }
   },
   "issues": {
@@ -850,6 +868,84 @@
     }
   },
   "config_subentries": {
+    "channel": {
+      "entry_type": "Channel",
+      "initiate_flow": {
+        "user": "Add channel"
+      },
+      "step": {
+        "user": {
+          "title": "Add channel",
+          "description": "A channel of your own that sends one notify call to a fixed destination. Calls and policies name it by its ID.",
+          "data": {
+            "name": "Name",
+            "channel_id": "ID",
+            "target_kind": "Send to",
+            "entity_id": "Notify entity",
+            "service": "Notify action",
+            "service_target": "Target",
+            "service_data": "Extra data",
+            "title": "Title",
+            "message": "Message",
+            "quiet": "When Quiet hours says send quietly",
+            "per_minute": "Messages per minute"
+          },
+          "data_description": {
+            "channel_id": "Starts with custom_ and cannot be changed later. Empty: made from the name.",
+            "service": "The notify action without notify., for example telegram_family.",
+            "service_target": "Optional. Passed to the action as target.",
+            "service_data": "Optional. Passed to the action as data.",
+            "title": "Empty: the title of the message. Allowed placeholders: {allowed}.",
+            "message": "Empty: the text of the message. Allowed placeholders: {allowed}.",
+            "per_minute": "Messages over this number are skipped. Critical messages are always sent."
+          }
+        },
+        "reconfigure": {
+          "title": "Change channel",
+          "description": "A channel of your own that sends one notify call to a fixed destination. Calls and policies name it by its ID.",
+          "data": {
+            "name": "Name",
+            "target_kind": "Send to",
+            "entity_id": "Notify entity",
+            "service": "Notify action",
+            "service_target": "Target",
+            "service_data": "Extra data",
+            "title": "Title",
+            "message": "Message",
+            "quiet": "When Quiet hours says send quietly",
+            "per_minute": "Messages per minute"
+          },
+          "data_description": {
+            "service": "The notify action without notify., for example telegram_family.",
+            "service_target": "Optional. Passed to the action as target.",
+            "service_data": "Optional. Passed to the action as data.",
+            "title": "Empty: the title of the message. Allowed placeholders: {allowed}.",
+            "message": "Empty: the text of the message. Allowed placeholders: {allowed}.",
+            "per_minute": "Messages over this number are skipped. Critical messages are always sent."
+          }
+        }
+      },
+      "error": {
+        "name_required": "Enter a name.",
+        "name_exists": "Another channel already has this name.",
+        "channel_id_invalid": "The ID is custom_ followed by up to 40 lowercase letters, digits or _.",
+        "channel_id_exists": "Another channel already has this ID.",
+        "target_kind_unknown": "Choose where to send.",
+        "notify_entity_required": "Choose a notify entity.",
+        "notify_entity_not_found": "This notify entity does not exist.",
+        "notify_service_required": "Choose a notify action.",
+        "notify_service_unknown": "This notify action does not exist.",
+        "service_target_too_long": "At most 20 targets of up to 254 characters.",
+        "service_data_not_mapping": "The extra data must be a mapping of keys and values.",
+        "custom_template_too_long": "The template is too long.",
+        "custom_template_placeholder": "Use only the placeholders {allowed}.",
+        "quiet_unknown": "Choose send or skip.",
+        "per_minute_range": "A whole number from 1 to 600."
+      },
+      "abort": {
+        "reconfigure_successful": "Re-configuration was successful."
+      }
+    },
     "rule": {
       "entry_type": "Watch rule",
       "initiate_flow": {

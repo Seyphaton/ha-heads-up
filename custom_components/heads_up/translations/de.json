@@ -305,6 +305,18 @@
         "everyone": "Alle, die sie erreicht",
         "only": "Nur diese"
       }
+    },
+    "custom_target_kind": {
+      "options": {
+        "entity": "Notify-Entität",
+        "service": "Notify-Aktion"
+      }
+    },
+    "custom_quiet": {
+      "options": {
+        "send": "Senden",
+        "skip": "Überspringen"
+      }
     }
   },
   "entity": {
@@ -359,6 +371,12 @@
     },
     "area_needs_id": {
       "message": "Der Bereich „{name}“ wird mit seiner Bereichs-ID angegeben. Nimm {entity_id}."
+    },
+    "unknown_channel": {
+      "message": "Den Kanal \"{name}\" gibt es nicht. Eigene Kanäle: {valid}."
+    },
+    "unknown_channel_hint": {
+      "message": "Den Kanal \"{name}\" gibt es nicht. Meintest du \"{suggestion}\"? Eigene Kanäle: {valid}."
     }
   },
   "issues": {
@@ -850,6 +868,84 @@
     }
   },
   "config_subentries": {
+    "channel": {
+      "entry_type": "Kanal",
+      "initiate_flow": {
+        "user": "Kanal hinzufügen"
+      },
+      "step": {
+        "user": {
+          "title": "Kanal hinzufügen",
+          "description": "Ein eigener Kanal, der einen Notify-Aufruf an ein festes Ziel sendet. Aufrufe und Richtlinien nennen ihn über seine ID.",
+          "data": {
+            "name": "Name",
+            "channel_id": "ID",
+            "target_kind": "Senden an",
+            "entity_id": "Notify-Entität",
+            "service": "Notify-Aktion",
+            "service_target": "Ziel",
+            "service_data": "Zusätzliche Daten",
+            "title": "Titel",
+            "message": "Nachricht",
+            "quiet": "Wenn die Ruhezeit leise senden verlangt",
+            "per_minute": "Meldungen pro Minute"
+          },
+          "data_description": {
+            "channel_id": "Beginnt mit custom_ und kann später nicht geändert werden. Leer: aus dem Namen gebildet.",
+            "service": "Die Notify-Aktion ohne notify., zum Beispiel telegram_family.",
+            "service_target": "Optional. Wird der Aktion als target übergeben.",
+            "service_data": "Optional. Wird der Aktion als data übergeben.",
+            "title": "Leer: der Titel der Meldung. Erlaubte Platzhalter: {allowed}.",
+            "message": "Leer: der Text der Meldung. Erlaubte Platzhalter: {allowed}.",
+            "per_minute": "Meldungen über dieser Zahl werden übersprungen. Kritische Meldungen werden immer gesendet."
+          }
+        },
+        "reconfigure": {
+          "title": "Kanal ändern",
+          "description": "Ein eigener Kanal, der einen Notify-Aufruf an ein festes Ziel sendet. Aufrufe und Richtlinien nennen ihn über seine ID.",
+          "data": {
+            "name": "Name",
+            "target_kind": "Senden an",
+            "entity_id": "Notify-Entität",
+            "service": "Notify-Aktion",
+            "service_target": "Ziel",
+            "service_data": "Zusätzliche Daten",
+            "title": "Titel",
+            "message": "Nachricht",
+            "quiet": "Wenn die Ruhezeit leise senden verlangt",
+            "per_minute": "Meldungen pro Minute"
+          },
+          "data_description": {
+            "service": "Die Notify-Aktion ohne notify., zum Beispiel telegram_family.",
+            "service_target": "Optional. Wird der Aktion als target übergeben.",
+            "service_data": "Optional. Wird der Aktion als data übergeben.",
+            "title": "Leer: der Titel der Meldung. Erlaubte Platzhalter: {allowed}.",
+            "message": "Leer: der Text der Meldung. Erlaubte Platzhalter: {allowed}.",
+            "per_minute": "Meldungen über dieser Zahl werden übersprungen. Kritische Meldungen werden immer gesendet."
+          }
+        }
+      },
+      "error": {
+        "name_required": "Gib einen Namen ein.",
+        "name_exists": "Ein anderer Kanal hat diesen Namen bereits.",
+        "channel_id_invalid": "Die ID ist custom_ gefolgt von bis zu 40 Kleinbuchstaben, Ziffern oder _.",
+        "channel_id_exists": "Ein anderer Kanal hat diese ID bereits.",
+        "target_kind_unknown": "Wähle, wohin gesendet wird.",
+        "notify_entity_required": "Wähle eine Notify-Entität.",
+        "notify_entity_not_found": "Diese Notify-Entität gibt es nicht.",
+        "notify_service_required": "Wähle eine Notify-Aktion.",
+        "notify_service_unknown": "Diese Notify-Aktion gibt es nicht.",
+        "service_target_too_long": "Höchstens 20 Ziele mit je bis zu 254 Zeichen.",
+        "service_data_not_mapping": "Die zusätzlichen Daten müssen aus Schlüsseln und Werten bestehen.",
+        "custom_template_too_long": "Die Vorlage ist zu lang.",
+        "custom_template_placeholder": "Verwende nur die Platzhalter {allowed}.",
+        "quiet_unknown": "Wähle senden oder überspringen.",
+        "per_minute_range": "Eine ganze Zahl von 1 bis 600."
+      },
+      "abort": {
+        "reconfigure_successful": "Die Neukonfiguration war erfolgreich."
+      }
+    },
     "rule": {
       "entry_type": "Überwachungsregel",
       "initiate_flow": {
