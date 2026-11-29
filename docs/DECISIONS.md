@@ -1965,3 +1965,14 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Parity (rule 9): tested for actions and for a watch rule that reaches mail and speech through a Deliver policy.
 - Tests: `tests/hub/test_update_not_repeated.py`.
 - Blast radius: restart needed; notification path touched; no dashboard change; no storage change.
+
+## D-311 Mail after a dismissal, and an update that shows a message (2026-11-29, maintainer)
+- Context: found with D-310. An update resets dismissals and snoozes (D-010), and it mailed a person whose row a dismissal or a snooze had set to `cleared`. An update that turned a waiting message's condition true delivered twice, because the manager emitted `UPDATED` and `BECAME_VISIBLE`. An update of a shown message with a `for` condition mailed and spoke again when the new wait ended. All three reproduced in tests.
+- Decision (maintainer, "No second mail"): the update skips the mail (`already_sent`). Banner, push and popup show again as before, reminders include the person again, escalations and the send after a snooze (D-078) still go out. Not chosen: keep and document.
+- Decision (maintainer, "No repeat" for the `for` wait): mail and speech stay skipped; the other channels are sent again when the wait ends. Not chosen: a new wait counts as a new appearance.
+- Build: `_send` skips speech and mail for a row that is `sent` or `cleared` unless an escalation sends (`resend`), and sets a `cleared` row back to `sent`. `delivered()` counts both states, and the plan of a waiting message names them skipped, so the response agrees. An update that shows a message emits `BECAME_VISIBLE` instead of `UPDATED`; the engine refreshes a held message there, replaces what a Deliver policy had sent, and a Fallback treats `already_sent` and `already_spoken` as reached.
+- Changed with it: after a new wait, a Deliver recipient now gets the new content (before: nothing). A Fallback does not add mail to someone who dismissed that mail.
+- Unchanged: a message that ended is new again, so a condition that turns false and true sends again. Mail that a Deliver policy added stays out of reminders after a dismissal.
+- Parity (rule 9): dismissal and change tested for a watch rule (mail through a Deliver policy; a rule keeps its dismissal). A waiting action message that an update shows has no rule counterpart: a rule only appears.
+- Tests: `tests/hub/test_update_not_repeated.py`.
+- Blast radius: restart needed; notification path touched; no dashboard or storage change.

@@ -188,6 +188,6 @@
 - Push badge for the inbox (D-268): not built. The iOS key is `data.push.badge`; a silent update is documented as the message `delete_alert`, but how to set the number with it is not, and the app resets the badge to 0 on launch by default (N-115). Android: no documented key. Needs a device check before it can be planned.
 - Summarize by channel (D-271): Summarize holds whole messages (banner and every channel). A `channels` scope needs per-delivery hold records, so a household can keep the inbox or the banner out of a summary. Today only For and Not for narrow it.
 
-## Repeats of mail and speech outside D-310 (found 2026-11-29, reproduced for mail with a temporary test)
-- An update after a person dismissed a message, or while they snooze it, sends the mail to that person again: `_take_back` sets the row to `cleared`, and the update delivers. The user pages say an update does not send the mail again. Open: skip these rows on an update too (`delivered()` would have to agree), or document the limit. The mail after a snooze ends (`_resend`, D-078) is a separate, intended send.
-- An update that turns the condition of a waiting message true sends one mail twice: the manager emits `UPDATED` and then `BECAME_VISIBLE`, and both deliver. Open for all channels; only mail was tried.
+## Waiting messages (found 2026-11-29 with D-311, reproduced for push with a temporary test)
+- An update that makes a shown message wait again sets its push row from `sent` to `held`. A clear during the wait then sends no `clear_notification`, so the push stays on the phone. Popup and the persistent notification take the same path in the code and were not tried. Open: keep the sent rows during a wait, or take the notifications back when the wait starts.
+

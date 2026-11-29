@@ -668,7 +668,8 @@ Presence audiences read the person state (`None`, `unknown` and `unavailable` co
 - Popup: global loader under 1 KB, lazy popup code; corner card up to warning, centered modal for critical; one at a time.
 - Speak: announce when the player's state shows the `MEDIA_ANNOUNCE` feature (N-75), else the current volume; no volume changes, no all-clear; text is `tts_message`, else the title or the message, shortened.
 - Persistent notification: `persistent_notification.create` and `dismiss` with an id derived from the message.
-- Updates of speech and mail (D-166, D-310): a recipient whose delivery row is `sent` is skipped (`already_spoken`, `already_sent`) before the policy chain, and the row stays, so later updates, reminders and a clear still find it.
+- Updates of speech and mail (D-166, D-310, D-311): a recipient whose delivery row is `sent` or `cleared` is skipped (`already_spoken`, `already_sent`) before the policy chain; only an escalation sends again. The row is `sent` afterwards, so later updates, reminders and a clear still find it. A Fallback counts these skips as reached.
+- An update that shows a message (D-311): the manager emits `BECAME_VISIBLE` instead of `UPDATED`, so it is delivered once.
 - Banner: unchanged, plus the line "Acknowledged by <first name>" with a card option to hide it.
 - Rate limits: per device and global caps per minute and duplicate suppression, defaults in the options.
 

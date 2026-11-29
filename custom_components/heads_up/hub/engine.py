@@ -104,6 +104,9 @@ NOBODY_REASONS = frozenset(
 # Channels an update does not deliver on again to a recipient that already got the message, with
 # the reason the trace shows (speech: said once; mail: cannot be replaced).
 NOT_REPEATED_ON_UPDATE = {"speak": "already_spoken", "mail": "already_sent"}
+# The row states of a recipient that got the message. A dismissal or a snooze takes it back
+# (`cleared`), which does not undo a mail (D-311).
+GOT_STATES = (State.SENT, State.CLEARED)
 
 
 @dataclass(frozen=True, slots=True)
@@ -318,14 +321,15 @@ class HubEngine:
     # Planning ---------------------------------------------------------------------------
 
     def delivered(self, message_id: str | None) -> frozenset[tuple[str, str]]:
-        """The channel and recipient pairs a message has already been sent to. Taken before a
-        call replaces the message, because the update changes the rows (D-166)."""
+        """The channel and recipient pairs a message has already been sent to, also when a
+        dismissal or a snooze took it back. Taken before a call replaces the message, because
+        the update changes the rows (D-166, D-311)."""
         if not message_id:
             return frozenset()
         return frozenset(
             (row.channel, row.recipient)
             for (mid, _channel, _key), row in self.ledger.rows.items()
-            if mid == message_id and row.state.value == "sent"
+            if mid == message_id and row.state in GOT_STATES
         )
 
     async def plan(
@@ -362,7 +366,9 @@ class HubEngine:
             if waiting:
                 # Nothing is delivered before the condition is true; resolution still shows who.
                 planned += [
-                    Planned(channel, r.key, Result.HELD, "waiting_for_condition", r)
+                    self._planned_update(channel, r, available, delivered)
+                    if (channel, r.key) in delivered and channel in NOT_REPEATED_ON_UPDATE
+                    else Planned(channel, r.key, Result.HELD, "waiting_for_condition", r)
                     for r in resolution.recipients
                 ]
             else:
@@ -588,10 +594,12 @@ class HubEngine:
         if self._ready.is_set():
             # Decided here, in the same call that created the message, so a viewer is never shown a
             # message that is about to be held (D-105).
+            # An update that shows the message arrives as its appearance only (D-311), so a
+            # held message takes its new content there too.
+            if transition.kind in (Kind.UPDATED, Kind.BECAME_VISIBLE):
+                self._update_held(banner)
             if transition.kind in (Kind.APPEARED, Kind.BECAME_VISIBLE):
                 self._try_hold(banner)
-            elif transition.kind is Kind.UPDATED:
-                self._update_held(banner)
         self._enqueue(banner.id, lambda: self._handle(transition), f"heads_up hub {banner.id}")
 
     # The panel's log and recent messages (D-118) -----------------------------------------
@@ -800,6 +808,7 @@ class HubEngine:
                 banner, update=kind is Kind.UPDATED and not released, resume=transition.silent
             )
             kind = Kind.APPEARED if released else kind
+            delivered: list[tuple[Planned, Outcome]] = []
             if kind is not Kind.UPDATED and not transition.silent and banner.active:
                 delivered = await self._apply_deliver(banner)
                 # A Fallback steps in only when the call and every Deliver reached nobody (O9).
@@ -809,9 +818,13 @@ class HubEngine:
                     if i.channel != CHANNEL_BANNER
                 ):
                     await self._fallback(banner, results)
-            if kind is Kind.UPDATED and banner.active:
-                await self._update_deliver(banner, {(i.channel, i.recipient) for i, _ in results})
-            if kind is Kind.UPDATED:
+            # A message that an update made wait and shows again still has what a Deliver
+            # policy sent the first time (D-311).
+            shown_again = kind is Kind.BECAME_VISIBLE and not transition.silent
+            if banner.active and (kind is Kind.UPDATED or shown_again):
+                sent_now = {(i.channel, i.recipient) for i, _ in [*results, *delivered]}
+                await self._update_deliver(banner, sent_now)
+            if kind in (Kind.UPDATED, Kind.BECAME_VISIBLE):
                 self._drop_inapplicable_timers(
                     banner
                 )  # the policy field or the tag may have changed
@@ -863,10 +876,14 @@ class HubEngine:
             ):
                 continue  # sent or held before the restart: never send twice
             repeat = NOT_REPEATED_ON_UPDATE.get(item.channel)
-            if update and repeat and row is not None and row.state is State.SENT:
-                # Said or mailed already. This comes before the chain, which could hold the
-                # update and send it later. The sent row stays, so that the next update, a
-                # reminder and a clear still find it (D-310).
+            if repeat and not resend and row is not None and row.state in GOT_STATES:
+                # Said or mailed already: only an escalation sends it again. This comes before
+                # the chain, which could hold the delivery and send it later. The row stays
+                # sent, so that the next update, a reminder and a clear still find it (D-310).
+                if row.state is State.CLEARED:
+                    # The message shows again after a dismissal or a snooze (D-010, D-311).
+                    row.state = State.SENT
+                    self.ledger.put(row)
                 outcome = Outcome(Result.SKIPPED, repeat)
                 self._record(
                     banner.id,
@@ -1662,7 +1679,10 @@ class HubEngine:
         channels = {item.channel for item, _ in results if item.channel != CHANNEL_BANNER}
         for channel in channels:
             mine = [(i, o) for i, o in results if i.channel == channel]
-            if any(o.result in (Result.SENT, Result.HELD) for _, o in mine):
+            got_before = NOT_REPEATED_ON_UPDATE.values()
+            if any(
+                o.result in (Result.SENT, Result.HELD) or o.reason in got_before for _, o in mine
+            ):
                 continue
             for _, outcome in mine:
                 reason = outcome.reason
