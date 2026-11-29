@@ -18,6 +18,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 - A message with a progress bar now shows its `color` on the iOS Live Activity: the icon and the bar on the Lock Screen take it. Restart Home Assistant after the update.
 - On iOS, an update of a Live Activity with the push level passive is now silent. This also covers a message sent quietly during quiet hours. A new Live Activity still alerts, and iOS may delay or batch silent updates. Restart Home Assistant after the update.
+- On the Overview, a warning or critical message without an Acknowledge button no longer stays in the status card after everyone it was sent to has dismissed it. Restart Home Assistant after the update.
+- Show path now lists only the latest appearance of a watch rule message, not the earlier ones. The Help page and the guides now say that it reads oldest first.
+- The Activity numbers now time the acknowledgement and the end of a watch rule message from its latest appearance, not from its first one. Numbers recorded before the update do not change.
 - Heads Up recognizes an Apple device by its manufacturer, so an iPad or a Mac gets the same push settings as an iPhone, whatever system name it reports.
 
 ## [3.0.1] - 2026-11-25

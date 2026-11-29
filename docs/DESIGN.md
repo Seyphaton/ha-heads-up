@@ -919,6 +919,8 @@ Plan and verified facts: `docs/dev/overview-redesign/PLAN.md`. This section reco
 
 ### 26.1 Status and Coming up (`heads_up/panel_overview`)
 - `status`: `{count, items}` for active critical and warning messages that nobody has acknowledged (decision 7). An item has the fields of an `active` item plus `snoozable`; snoozed messages stay in the list.
+- Dismissed messages (D-299): a message that offers no Acknowledge (no escalation or reminder applies) is left out once everyone it went to dismissed it: the people of its push, popup, inbox and mail rows (sent, held or taken back) and, for a banner, the people it names, else every enabled person with a user. A recipient without a known user keeps it listed. A global dismissal of a watch rule counts as everyone. The message stays active.
+- Appearance (D-299): `created_at` of a recent message is the start of its shown appearance. A message that comes back after it ended (a watch rule, a recurring condition) starts a new one, so Show path, the reach and the acknowledgement time leave out earlier appearances. The Activity history (§27) times an acknowledgement and an end from the same point.
 - `coming_up`: entries `{kind, policy, time, count}`, earliest first. Kinds: `escalation` and `reminder` (planned timer rows of unacknowledged active messages, grouped by policy: earliest time, number of messages), `summary` (messages held and not yet summarized, with the due time of the summary timer), `quiet_release` (deliveries held by Quiet hours, earliest release time, number of messages). An empty setup returns `[]`.
 - `active` and `attention` are unchanged; the old page keeps working until step 18.4.
 

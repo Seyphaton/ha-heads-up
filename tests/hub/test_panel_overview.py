@@ -1,15 +1,19 @@
 """Overview, Messages and trace data: states, counts, the log, recent messages (D-118)."""
 
+from datetime import timedelta
 from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
+from custom_components.heads_up.hub import panel_data
+
 from ..test_restart import restart
-from ..test_rules import WINDOW, add_rule
+from ..test_rules import WINDOW, add_rule, rule_id, set_state
 from .conftest import AddDevice
 from .helpers import set_person, settle
 from .policy_support import (
@@ -817,8 +821,6 @@ async def test_a_part_of_the_overview_that_fails_is_empty_and_the_rest_still_loa
     monkeypatch: Any,
     caplog: Any,
 ) -> None:
-    from custom_components.heads_up.hub import panel_data
-
     await make_household(hass, mobile_app_device)
     await send(hass, entry)
 
@@ -963,3 +965,107 @@ async def test_a_rule_that_stopped_showing_while_stopped_is_not_listed_as_active
 
     assert not entry.runtime_data.rules[rule].active
     assert [m["id"] for m in entry.runtime_data.hub.recent.listed()] == []
+
+
+async def counted(hass: HomeAssistant, entry: MockConfigEntry) -> list[str]:
+    """The messages the status card lists, after the deliveries are done."""
+    await settle(hass, entry)
+    return [i["id"] for i in panel_data.status(entry.runtime_data)["items"]]
+
+
+async def test_a_push_leaves_the_status_once_everyone_it_went_to_dismissed_it(
+    hass: HomeAssistant, entry: MockConfigEntry, mobile_app_device: AddDevice
+) -> None:
+    await make_household(hass, mobile_app_device)
+    both = {"push": {"recipients": ["person.anna", "person.ben"]}}
+    await send(hass, entry, channels=["push"], to=both, severity="warning")
+    entry.runtime_data.dismiss("m", "anna-id")
+    assert await counted(hass, entry) == ["m"]  # Ben has not dismissed it
+    entry.runtime_data.dismiss("m", "ben-id")
+    assert await counted(hass, entry) == []
+    assert entry.runtime_data.banners["m"].active  # only the card forgets it
+
+
+async def test_a_banner_for_everyone_stays_in_the_status_until_everyone_dismissed_it(
+    hass: HomeAssistant, entry: MockConfigEntry, mobile_app_device: AddDevice
+) -> None:
+    await make_household(hass, mobile_app_device)
+    await send(hass, entry, channels=["banner"], to={})
+    entry.runtime_data.dismiss("m", "anna-id")
+    assert await counted(hass, entry) == ["m"]
+    entry.runtime_data.dismiss("m", "ben-id")
+    assert await counted(hass, entry) == []
+
+
+async def test_a_banner_for_one_person_leaves_the_status_with_their_dismissal(
+    hass: HomeAssistant, entry: MockConfigEntry, mobile_app_device: AddDevice
+) -> None:
+    await make_household(hass, mobile_app_device)
+    await send(hass, entry, channels=["banner"], to={"banner": {"recipients": ["person.anna"]}})
+    entry.runtime_data.dismiss("m", "anna-id")
+    assert await counted(hass, entry) == []
+
+
+async def test_a_dismissed_message_that_can_be_acknowledged_stays_in_the_status(
+    hass: HomeAssistant, entry: MockConfigEntry, mobile_app_device: AddDevice
+) -> None:
+    await make_household(hass, mobile_app_device)
+    await add_policy(hass, entry, "Water", **ESCALATION)
+    await send(hass, entry, channels=["push"])
+    entry.runtime_data.dismiss("m", "anna-id")
+    assert await counted(hass, entry) == ["m"]
+
+
+async def test_a_recipient_without_a_user_keeps_a_dismissed_message_in_the_status(
+    hass: HomeAssistant, entry: MockConfigEntry, mobile_app_device: AddDevice
+) -> None:
+    await make_household(hass, mobile_app_device)
+    both = {"push": {"recipients": ["person.anna", "person.ben"]}}
+    await send(hass, entry, channels=["push"], to=both)
+    set_person(hass, "person.ben", "home")  # the user link is gone: Ben cannot be matched
+    entry.runtime_data.dismiss("m", "anna-id")
+    assert await counted(hass, entry) == ["m"]
+
+
+async def test_a_watch_rule_leaves_the_status_once_everyone_dismissed_it(
+    hass: HomeAssistant, entry: MockConfigEntry, mobile_app_device: AddDevice
+) -> None:
+    await make_household(hass, mobile_app_device)
+    await set_state(hass, "off")
+    sub = add_rule(hass, entry, dismissible=True)
+    await hass.async_block_till_done()
+    await set_state(hass, "on")
+    entry.runtime_data.dismiss(rule_id(sub), "anna-id")
+    assert await counted(hass, entry) == [rule_id(sub)]
+    entry.runtime_data.dismiss(rule_id(sub), "ben-id")
+    assert await counted(hass, entry) == []
+
+
+async def test_a_message_that_comes_back_starts_a_new_history(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    mobile_app_device: AddDevice,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    await make_household(hass, mobile_app_device)
+    await set_state(hass, "off")
+    sub = add_rule(hass, entry, dismissible=True)
+    await hass.async_block_till_done()
+    await set_state(hass, "on")
+    await settle(hass, entry)
+    entry.runtime_data.acknowledge(rule_id(sub), "anna-id")
+    await settle(hass, entry)
+    await set_state(hass, "off")
+    await settle(hass, entry)
+    freezer.tick(timedelta(days=2))
+    again = dt_util.utcnow()
+    await set_state(hass, "on")
+    await settle(hass, entry)
+    found = panel_data.trace(hass, entry.runtime_data, rule_id(sub))
+    assert found is not None
+    since = dt_util.parse_datetime(found["message"]["created_at"])
+    assert since == again
+    kept = [e for e in found["entries"] if dt_util.parse_datetime(e["time"]) >= since]
+    assert [(e["channel"], e["result"]) for e in kept] == [("banner", "sent")]
+    row = panel_data.last_actions(entry.runtime_data, entry)[0]
+    assert (row["created_at"], row["acknowledged"]) == (again.isoformat(), None)

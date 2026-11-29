@@ -471,7 +471,7 @@ Heads Up keeps one record of counts per day for the last 24 months: messages by 
 
 ### What do the lines under Show path mean?
 
-Each line is one event, newest first: a send with its channels, a reminder or an escalation, a message held for a summary and the summary, an acknowledgement, a dismissal. A send that went out quietly names the policy. "2 not sent" counts people who were not reached, for example a disabled person; hover the line to see who and why. A delivery that failed is a red line with the reason. Only the steps since the message appeared are shown.
+Each line is one event, oldest first: a send with its channels, a reminder or an escalation, a message held for a summary and the summary, an acknowledgement, a dismissal. A send that went out quietly names the policy. "2 not sent" counts people who were not reached, for example a disabled person; hover the line to see who and why. A delivery that failed is a red line with the reason. Only the steps since the message appeared are shown. A watch rule that shows again starts a new list.
 
 ## Troubleshooting
 

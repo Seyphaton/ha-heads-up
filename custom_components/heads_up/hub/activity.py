@@ -97,9 +97,17 @@ class RecentMessages:
         self._size = max(1, size)
         self._trim()
 
-    def seen(self, message_id: str, info: dict[str, Any]) -> None:
-        """Add a message, or refresh one that is listed (its ended state is cleared)."""
+    def seen(self, message_id: str, info: dict[str, Any], appeared: str | None = None) -> None:
+        """Add a message, or refresh one that is listed (its ended state is cleared).
+
+        `created_at` marks where the history of the shown appearance starts. A watch rule or a
+        recurring condition keeps one message for every time it shows, so `appeared` replaces its
+        creation time when it is new here or comes back after it ended."""
         known = self._items.pop(message_id, {})
+        if known and not known.get("ended"):
+            info = {**info, "created_at": known.get("created_at", info.get("created_at"))}
+        elif appeared:
+            info = {**info, "created_at": appeared}
         self._items[message_id] = {**known, **info, "ended": None, "reason": None}
         self._trim()
 

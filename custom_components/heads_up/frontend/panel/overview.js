@@ -925,7 +925,7 @@ export function entryWho(entry, choices, label) {
   return person || (recipient ? label(recipient, choices) : "") || "—";
 }
 
-// What happened to a message, newest first, one event per moment: a send (with its channels, and
+// What happened to a message, oldest first, one event per moment: a send (with its channels, and
 // "silently due to <policy>"), a reminder, an escalation, a hold, a summary, an acknowledgement.
 // A failed delivery is an event of its own. Only the steps since the message appeared (`since`): an
 // ID that is used again keeps its old entries, which belong to earlier messages. `title` is the
