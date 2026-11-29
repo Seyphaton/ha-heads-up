@@ -1075,7 +1075,13 @@ async def channels_verify() -> None:
         eid, listed = await _channel_list(ws)
         mine = [c for c in listed if c["channel_id"] in CHANNEL_IDS]
         assert [c["problem"] for c in mine] == [None, None], mine
-        assert await stub_calls(s, admin) == [], "nothing is sent again after a restart"
+        # Other phases use the same stub, so only what these two channels send counts.
+        again = [
+            c
+            for c in await stub_calls(s, admin)
+            if c["service"] == "hub_stub_screen" or c["data"].get("target") == ["123"]
+        ]
+        assert again == [], f"sent again after a restart: {again}"
         print("clear:", await call(s, admin, "clear_notifications", {"channels": CHANNEL_IDS}))
         for channel in mine:
             msg_id = await ws.send(
