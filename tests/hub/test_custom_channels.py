@@ -6,7 +6,7 @@ import probatio as vol
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant import config_entries
-from homeassistant.components.notify.const import NotifyEntityFeature
+from homeassistant.components.notify import NotifyEntityFeature
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.data_entry_flow import FlowResultType
