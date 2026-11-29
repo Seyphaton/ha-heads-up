@@ -198,6 +198,9 @@
 - `notify_services` offers `send_message` in the mail service picker; it is no mail service.
 
 ## Found while building Phase 24, not fixed
-- Mail and speech: every second update of a message sends again. The first update records the row as `skipped` (`already_sent`), so the next update no longer sees `sent`. Reproduced for mail with a temporary test (four calls with one ID, two mails); speech follows the same path, not run. Custom channels keep the `sent` row.
 - `scripts/docs_check.py` also reads Markdown under `.claude/worktrees/`, so `make check` fails while a worktree with `node_modules` exists.
 - The policy flow has no target fields for `inbox` (`TARGET_CHANNELS_WITH_FIELDS` in `hub/flows.py`), although the panel can send them for a policy that names its own recipients. Seen in the source, not tested.
+
+## Repeats of mail and speech outside D-310 (found 2026-11-29, reproduced for mail with a temporary test)
+- An update after a person dismissed a message, or while they snooze it, sends the mail to that person again: `_take_back` sets the row to `cleared`, and the update delivers. The user pages say an update does not send the mail again. Open: skip these rows on an update too (`delivered()` would have to agree), or document the limit. The mail after a snooze ends (`_resend`, D-078) is a separate, intended send.
+- An update that turns the condition of a waiting message true sends one mail twice: the manager emits `UPDATED` and then `BECAME_VISIBLE`, and both deliver. Open for all channels; only mail was tried.

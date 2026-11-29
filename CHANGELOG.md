@@ -28,6 +28,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - The Activity numbers now time the acknowledgement and the end of a watch rule message from its latest appearance, not from its first one. Numbers recorded before the update do not change.
 - When an Only if or a Faster while condition changes, a reminder that has not repeated yet no longer repeats at once for a watch rule that shows again, or after a new severity. Its time now counts from when the reminder started. Restart Home Assistant after the update.
 - Heads Up recognizes an Apple device by its manufacturer, so an iPad or a Mac gets the same push settings as an iPhone, whatever system name it reports.
+- Updating a message no longer sends its mail again, or says it again, on every second update. An update during quiet hours no longer leads to a second mail or announcement later, and a reminder still repeats mail and speech after an update. Restart Home Assistant after the update.
 
 ## [3.0.1] - 2026-11-25
 
