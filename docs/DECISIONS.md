@@ -1956,3 +1956,12 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Decision (maintainer, "Yes, check it"): test and fix it.
 - Build: the re-plan counts from the timer row's `updated_at` (armed, or last repeat). This also covers a held message that was released and a policy added later. A reminder that is overdue by that count still repeats at once.
 - Parity (rule 9): tested for a watch rule and for an action.
+
+## D-310 An update leaves the sent row of speech and mail as it is (2026-11-29)
+- Context: found while building custom channels (`feature/custom-channels`, which uses D-301 to D-309). `MailChannel.update` and `SpeakChannel.update` skipped a recipient whose ledger row was `sent`, and the engine then wrote `skipped` over that row. The next update sent again: four calls with one `id` on mail gave two mails, and speech did the same. A chain stage on an update (Quiet hours) wrote over the row too. Reminders and `delivered()` lost the recipient. Reproduced in tests before the fix.
+- Decided without a question (a fix of D-166, no new behaviour): the engine owns the rule. `_send` skips an update (`already_spoken`, `already_sent`) for a recipient whose row is `sent`, before the policy chain and without writing the row. Trace, activity log and history count the skip as before. The `update` methods of the two channels now only deliver.
+- Changed with it: an identical update of such a row is traced as `already_spoken` or `already_sent` instead of `duplicate`, as the response already said.
+- Not covered: an update after a dismissal or during a snooze still sends mail again, because the row is `cleared` then (`docs/OPEN_QUESTIONS.md`).
+- Parity (rule 9): tested for actions and for a watch rule that reaches mail and speech through a Deliver policy.
+- Tests: `tests/hub/test_update_not_repeated.py`.
+- Blast radius: restart needed; notification path touched; no dashboard change; no storage change.
