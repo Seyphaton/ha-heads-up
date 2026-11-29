@@ -12,7 +12,8 @@ from collections import deque
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.components.notify.const import NotifyEntityFeature
+# From the package: 2026.9.4 defines it there, 2026.10 moved it to `const` (N-127).
+from homeassistant.components.notify import NotifyEntityFeature  # type: ignore[attr-defined]
 from homeassistant.const import ATTR_SUPPORTED_FEATURES, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceNotFound
