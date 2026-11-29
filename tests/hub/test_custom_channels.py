@@ -592,7 +592,7 @@ async def test_the_panel_lists_tests_and_warns(
 
     planned = await ws(client, 8, "hub_plan", message="x", severity="info", channels=[TV])
     assert {r["channel"] for r in planned["result"]["rows"]} == {TV}  # the policy adds a row
-    refused = await ws(client, 9, "hub_plan", message="x", channels=["custom_no"])
+    refused = await ws(client, 9, "hub_plan", message="x", severity="info", channels=["custom_no"])
     assert refused["error"]["code"] == "unknown_channel"
 
 
