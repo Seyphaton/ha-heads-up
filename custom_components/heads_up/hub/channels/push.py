@@ -353,7 +353,7 @@ class PushChannel:
         if banner is None:
             return "stale_message"
         if not any(
-            r.state.value == "sent" and recipient in (r.person, r.recipient)
+            r.with_recipient and recipient in (r.person, r.recipient)
             for r in self._hub.ledger.for_message(message_id)
             if r.channel == "push"
         ):

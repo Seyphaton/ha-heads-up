@@ -1986,3 +1986,14 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Parity (rule 9): only an action can update a message into a wait; a watch rule that stops showing ends its message and takes the notifications back.
 - Tests: `tests/hub/test_update_not_repeated.py`.
 - Blast radius: restart needed; notification path touched; no dashboard change.
+
+## D-313 A held, skipped or failed update remembers the earlier delivery (2026-11-30, maintainer)
+- Context: found with D-312. An update that Quiet hours dropped or held wrote `skipped` or `held` over a `sent` row. A later clear sent no `clear_notification`, a dismissal did not take the push back and its buttons answered `unknown_recipient`. A failed update did the same. Reproduced for push and the persistent notification; Presence takes the same code path.
+- Decision (maintainer, "Yes, fix it"): fix it.
+- Build: a row that is written as held, skipped or failed over a delivery that is with the recipient gets the new field `earlier` and keeps its `ref`. A clear, a dismissal, a snooze and a push button treat such a row as delivered. A taken-back row becomes `cleared`, so the end of a snooze sends it again (D-078). A held update stays held through a snooze; if it falls due during the snooze, its row becomes `cleared` and the end of the snooze sends it.
+- Speech and mail (completes D-310): an escalation that Quiet hours dropped or held over a sent mail left a row that the next update mailed again. `delivered()` and the skip in `_send` count `earlier` rows too, and a held mail or speech row keeps the mark through a dismissal.
+- Not changed: reminders, later updates through a Deliver policy and popups still go by the row's latest state.
+- Storage: one optional field in `heads_up.deliveries`, false when missing; older code ignores it. No version change.
+- Parity (rule 9): tested for actions and for a watch rule with push through a Deliver policy.
+- Tests: `tests/hub/test_earlier_delivery.py`.
+- Blast radius: restart needed; notification path touched (more `clear_notification` calls, a notification after a snooze where there was none); no dashboard change.

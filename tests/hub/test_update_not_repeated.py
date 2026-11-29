@@ -164,6 +164,38 @@ async def test_an_update_in_quiet_hours_does_not_make_a_later_one_send(
     assert len(calls) == 1
 
 
+@pytest.mark.parametrize(("action", "calls_after"), [("drop", 1), ("wait", 2)])
+async def test_an_update_after_a_quiet_escalation_does_not_send_again(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    case: tuple[str, str, list[ServiceCall]],
+    freezer: FrozenDateTimeFactory,
+    action: str,
+    calls_after: int,
+) -> None:
+    channel, recipient, calls = case
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    freezer.move_to("2026-11-02 21:58:00+01:00")
+    await add_policy(hass, entry, "Night", **{**QUIET, "action": action})
+    await add_policy(
+        hass,
+        entry,
+        "Later",
+        type="escalation",
+        after_minutes=5,
+        channels=[channel],
+        targets={channel: {"recipients": [recipient]}},
+    )
+    await notify(hass, entry, channel, recipient, "Leak")
+    await wait(hass, entry, freezer, 5.1)  # quiet hours catch the escalation
+    result = await notify(hass, entry, channel, recipient, "Leak, now worse")
+    assert [r["reason"] for r in result["reasons"]] == [REASONS[channel]]
+    freezer.move_to("2026-11-03 07:00:01+01:00")
+    await wait(hass, entry, freezer, 0.1)
+    await notify(hass, entry, channel, recipient, "Leak, still there")
+    assert len(calls) == calls_after  # a held escalation is still sent, an update never
+
+
 async def test_a_reminder_still_repeats_after_an_update(
     hass: HomeAssistant,
     entry: MockConfigEntry,
@@ -251,6 +283,31 @@ async def test_an_update_after_a_dismissal_or_during_a_snooze_does_not_mail_agai
     assert state_of(entry, "m", "mail", ANNA) == "sent"  # shown again: they have it
     await mail(hass, entry, "Leak, worse still")
     await wait(hass, entry, freezer, 60)  # the update ended the snooze
+    assert len(mailbox) == 1
+
+
+async def test_a_dismissal_does_not_make_an_update_forget_a_mail_behind_a_held_escalation(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    mailbox: list[ServiceCall],
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    freezer.move_to("2026-11-02 21:58:00+01:00")
+    await add_policy(hass, entry, "Night", **{**QUIET, "action": "wait"})
+    await add_policy(
+        hass,
+        entry,
+        "Later",
+        type="escalation",
+        after_minutes=5,
+        channels=["mail"],
+        targets={"mail": {"recipients": [ANNA]}},
+    )
+    await mail(hass, entry, "Leak")
+    await wait(hass, entry, freezer, 5.1)
+    await dismiss(hass, entry)
+    await mail(hass, entry, "Leak, now worse")
     assert len(mailbox) == 1
 
 
