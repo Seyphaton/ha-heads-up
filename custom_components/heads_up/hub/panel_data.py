@@ -35,6 +35,7 @@ from ..const import (
 )
 from ..manager import BannerManager
 from .activity import ActivityLog
+from .custom import CustomChannelConfig
 from .ledger import State
 from .policies import deliver, escalation, fallback, presence, quiet, reminder, summarize
 from .policies.convert import can_overlap, covered
@@ -309,6 +310,24 @@ def check_references(policy_refs: list[tuple[str, str, str, str]], known: Any) -
     return found
 
 
+def check_custom_channels(
+    channels: list[CustomChannelConfig], hass: HomeAssistant
+) -> list[Attention]:
+    """A custom channel whose notify entity or action does not exist (error)."""
+    return [
+        Attention(
+            "channel_target_missing",
+            "error",
+            c.name,
+            c.destination,
+            "channels",
+            ref=c.channel_id,
+        )
+        for c in channels
+        if c.missing(hass)
+    ]
+
+
 def check_mail_service(service: str, exists: bool) -> list[Attention]:
     """The notify service that sends mail is not registered (error): it was renamed or removed
     in the integration that provides it. Nothing here can repair another integration's name."""
@@ -383,6 +402,7 @@ def attention(hass: HomeAssistant, manager: BannerManager, entry: Any) -> list[d
         found += check_references(refs, lambda ref: hub.policies.get(ref) is not None)
         service = str(manager.options.get(OPT_MAIL_SERVICE) or "")
         found += check_mail_service(service, hass.services.has_service("notify", service))
+        found += check_custom_channels(hub.channels.custom(), hass)
         found += check_critical_escalation(hub.policies.all())
         found += check_quiet_entities(hub.policies.all(), states)
         found += check_failures(hub.log.latest(), dt_util.utcnow())
@@ -495,7 +515,11 @@ def shortcuts(entry: Any, manager: BannerManager) -> dict[str, Any]:
     subs = list(entry.subentries.values())
     policies = [s for s in subs if s.subentry_type == POLICY_SUBENTRY]
     return {
-        "channels": {"total": len(CHANNELS), "mail": bool(manager.options.get(OPT_MAIL_SERVICE))},
+        "channels": {
+            "total": len(CHANNELS)
+            + (len(manager.hub.channels.custom_ids()) if manager.hub is not None else 0),
+            "mail": bool(manager.options.get(OPT_MAIL_SERVICE)),
+        },
         "audiences": {
             "builtin": len(BUILTIN_AUDIENCES),
             "custom": sum(1 for s in subs if s.subentry_type == AUDIENCE_SUBENTRY),
@@ -625,6 +649,13 @@ def coming_up(manager: BannerManager) -> list[dict[str, Any]]:
 
 
 CHANNEL_ORDER = ("banner", "push", "popup", "speak", "persistent", "mail")
+
+
+def channel_order(hub: Any) -> list[str]:
+    """The channels in the order lists name them, the custom ones last."""
+    return [*CHANNEL_ORDER, *(hub.channels.custom_ids() if hub is not None else [])]
+
+
 LAST_ACTIONS = 5
 RESULT_KINDS = ("sent", "held", "skipped", "failed")
 # Skips the user chose (D-250): a disabled recipient, a channel the profile does not take, popups
@@ -799,7 +830,7 @@ def last_actions(
                 ][:2],
                 "failed_on": failed_on,
                 "held_by": held_by,
-                "channels": [c for c in CHANNEL_ORDER if c in delivered],
+                "channels": [c for c in channel_order(manager.hub) if c in delivered],
                 "reach": reach(manager, latest, item.get("audiences", [])),
                 "trace_complete": seen,
                 "created_at": item["created_at"],
@@ -908,7 +939,7 @@ def messages(manager: BannerManager) -> list[dict[str, Any]]:
                 # `channels` are the requested ones; these are the ones that arrived.
                 "delivered_channels": [
                     c
-                    for c in CHANNEL_ORDER
+                    for c in channel_order(hub)
                     if any(k[0] == c for k, v in latest.items() if v["result"] == "sent")
                 ],
                 "reach": reach(manager, latest, item.get("audiences", [])),
