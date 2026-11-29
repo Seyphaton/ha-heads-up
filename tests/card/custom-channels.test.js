@@ -10,9 +10,9 @@ const action = { ...blankValues(), name: "Chat", target_kind: "service", service
 
 describe("channel form", () => {
   it("sends only the fields of the chosen kind", () => {
-    expect(toFlowData({ ...entity, service: "family", target: "1", data: "{}" }, true)).toEqual({ name: "TV", target_kind: "entity", entity_id: "notify.tv", quiet: "send", per_minute: 10 });
+    expect(toFlowData({ ...entity, service: "family", target: "1", data: "{}" }, true)).toEqual({ name: "TV", target_mode: "fixed", target_kind: "entity", entity_id: "notify.tv", quiet: "send", per_minute: 10 });
     expect(toFlowData({ ...action, target: " 1, 2 ,", data: '{"silent": true}', title: " {title} " }, true)).toEqual({
-      name: "Chat", target_kind: "service", service: "family", service_target: ["1", "2"], service_data: { silent: true }, title: "{title}", quiet: "send", per_minute: 10,
+      name: "Chat", target_mode: "fixed", target_kind: "service", service: "family", service_target: ["1", "2"], service_data: { silent: true }, title: "{title}", quiet: "send", per_minute: 10,
     });
   });
 

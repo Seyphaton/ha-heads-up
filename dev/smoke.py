@@ -23,6 +23,7 @@ Run after `make dev-up` + `make dev-onboard`:
   uv run python dev/smoke.py messages   # messages between people, two users (Phase 23)
   uv run python dev/smoke.py messages_verify
   uv run python dev/smoke.py channels   # custom channels against the stub notify entity and service
+  uv run python dev/smoke.py channels_person  # a channel with a target value per person
   (restart the container)
   uv run python dev/smoke.py channels_verify
 """
@@ -1067,6 +1068,100 @@ async def channels() -> None:
         assert r.status == 400
 
 
+async def channels_person() -> None:
+    """A channel with a target value per person: the profile through the flow the panel uses,
+    one call for each recipient, then removed again (D-304)."""
+    async with aiohttp.ClientSession() as s:
+        admin = await token(s, "ADMIN")
+        headers = {"Authorization": f"Bearer {admin}"}
+        ws = await connect(s, admin)
+        base = f"{BASE}/api/config/config_entries/subentries/flow"
+
+        async def config() -> dict[str, Any]:
+            msg_id = await ws.send({"type": "heads_up/panel_config"})
+            return dict((await ws.recv(msg_id))["result"])
+
+        async def flow(start: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
+            r = await s.post(base, json={"show_advanced_options": False, **start}, headers=headers)
+            opened = await r.json()
+            r = await s.post(f"{base}/{opened['flow_id']}", json=data, headers=headers)
+            return dict(await r.json())
+
+        async def delete(subentry_id: str) -> None:
+            msg_id = await ws.send(
+                {
+                    "type": "config_entries/subentries/delete",
+                    "entry_id": eid,
+                    "subentry_id": subentry_id,
+                }
+            )
+            assert (await ws.recv(msg_id))["success"]
+
+        state = await config()
+        eid = state["entry_id"]
+        for old in [c for c in state["custom_channels"] if c["channel_id"] == "custom_smoke_each"]:
+            await delete(old["subentry_id"])
+        made = await flow(
+            {"handler": [eid, "channel"]},
+            {
+                "name": "Smoke each",
+                "target_mode": "person_value",
+                "service": "mobile_app_stub_tablet",
+                "message": "{person_id}: {message}",
+            },
+        )
+        assert made["type"] == "create_entry", made
+        await asyncio.sleep(1)
+        profile = next(p for p in (await config())["profiles"] if p["person"] == "person.dev_admin")
+        before = profile["subentry_id"]
+        saved = {
+            "channels": [*profile["channels"], "custom_smoke_each"],
+            "custom_targets": {"custom_smoke_each": {"values": ["555"]}},
+        }
+        if profile["mail_address"]:
+            saved["mail_address"] = profile["mail_address"]
+        if before:
+            changed = await flow(
+                {"handler": [eid, "recipient_profile"], "subentry_id": before}, saved
+            )
+            assert changed.get("reason") == "reconfigure_successful", changed
+        else:
+            changed = await flow(
+                {"handler": [eid, "recipient_profile"]}, {"person": "person.dev_admin", **saved}
+            )
+            assert changed["type"] == "create_entry", changed
+        await asyncio.sleep(1)
+        await call_service(s, admin, "hub_stub", "reset", {})
+        result = await call(
+            s,
+            admin,
+            "notify",
+            {
+                "id": "smoke_each",
+                "message": "Dinner",
+                "channels": ["custom_smoke_each"],
+                "recipients": ["person.dev_admin", "person.dev_user"],
+            },
+        )
+        print("per person:", result["channels"], result["reasons"])
+        await asyncio.sleep(1)
+        got = [c["data"] for c in await stub_calls(s, admin) if c["data"].get("target") == ["555"]]
+        assert got and got[0]["message"] == "dev_admin: Dinner", got
+        await call(s, admin, "clear_notifications", {"id": "smoke_each"})
+        mine = next(p for p in (await config())["profiles"] if p["person"] == "person.dev_admin")
+        if before:
+            restore = {k: v for k, v in saved.items() if k != "custom_targets"}
+            restore["channels"] = profile["channels"]
+            await flow({"handler": [eid, "recipient_profile"], "subentry_id": before}, restore)
+        else:
+            await delete(mine["subentry_id"])
+        channel = next(
+            c for c in (await config())["custom_channels"] if c["channel_id"] == "custom_smoke_each"
+        )
+        await delete(channel["subentry_id"])
+        print("a channel per person delivered and was removed")
+
+
 async def channels_verify() -> None:
     """After a restart the channels are there and the message is not sent again; clean up."""
     async with aiohttp.ClientSession() as s:
@@ -1120,6 +1215,7 @@ asyncio.run(
         "messages": messages,
         "messages_verify": messages_verify,
         "channels": channels,
+        "channels_person": channels_person,
         "channels_verify": channels_verify,
     }[sys.argv[1]]()
 )

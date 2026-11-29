@@ -1,6 +1,6 @@
 # Custom channels: build plan (Phase 24, D-301, D-302)
 
-Branch `feature/custom-channels`, from `main` at `a5cbcce`. Step one: a fixed destination per channel.
+Branch `feature/custom-channels`, from `main` at `a5cbcce`. Step one: a fixed destination per channel. Step two: a destination per person. Both built.
 
 ## Stored (subentry type `channel`, title = name)
 | Key | Value |
@@ -14,7 +14,7 @@ Branch `feature/custom-channels`, from `main` at `a5cbcce`. Step one: a fixed de
 | `quiet` | `send` (default) or `skip`: what a Quiet hours "send quietly" does |
 | `per_minute` | 1 to 600, default 10; critical is counted, never held back |
 
-## Behaviour
+## Behaviour (fixed destination)
 - No recipients: ledger recipient `""`, like Persistent Notification. `to.custom_*` is refused; a call's `audience` and `recipients` do not reach it.
 - `entity`: fails with `target_missing` or `target_unavailable` before the call (HA raises no error, N-127). A title the entity cannot take (no `TITLE` feature) goes in front of the text.
 - No buttons, no clear. An update does not send again (`already_sent`), and keeps the `sent` row.
@@ -24,8 +24,18 @@ Branch `feature/custom-channels`, from `main` at `a5cbcce`. Step one: a fixed de
 - Inbox "All notifications": no copy.
 - Action form: the channel lists of `notify` and `clear_notifications` get the custom channels at runtime (`async_set_service_schema`).
 
-## Step two, not built
-Per person: `target_mode` `person_entity` (each profile holds a notify entity or service) or `person_value` (a `target` value for one service); the profile gets a map by channel ID. Additive: no migration, no changed calls.
+## Step two (D-304, D-305)
+| `target_mode` | Channel holds | Profile holds in `custom_targets[channel_id]` |
+|---|---|---|
+| `fixed` | the destination | nothing |
+| `person_target` | optional `service_data` | `{entity_id}` or `{service}` |
+| `person_value` | `service`, optional `service_data` | `{values: [..]}` |
+
+- Accepted channels of a profile may name custom channels; none by default. Additive: no migration beyond D-302, no changed calls.
+- Resolution as popup: persons from `recipients` or `audience`; skips `recipient_disabled`, `channel_not_accepted`, `no_destination`.
+- Ledger recipient and `person`: the person.
+- Presence: covered when a policy names no channel. Messages between people: offered. Inbox copies: yes.
+- Templates add `{person}`, `{person_id}`.
 
 ## Order of work
 1. Model, channel, registry, engine, setup.

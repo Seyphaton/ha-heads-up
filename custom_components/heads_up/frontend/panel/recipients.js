@@ -49,6 +49,11 @@ export const STRINGS = {
     ch_warn_device: "no device",
     ch_warn_user: "no Home Assistant user",
     ch_warn_address: "no address",
+    destinations: "Own channel destinations",
+    destinations_hint: "Tick the channel under Accepted channels and enter where it reaches this person.",
+    destination_value: "Passed to {action} as target. Separate several with commas.",
+    destination_none: "None",
+    ch_warn_destination: "no destination entered",
     members: "Speakers",
     areas: "Areas",
     new_group: "New group",
@@ -105,6 +110,11 @@ export const STRINGS = {
     ch_warn_device: "kein Gerät",
     ch_warn_user: "kein Home-Assistant-Benutzer",
     ch_warn_address: "keine Adresse",
+    destinations: "Ziele eigener Kanäle",
+    destinations_hint: "Wähle den Kanal unter den akzeptierten Kanälen aus und trage ein, wo er diese Person erreicht.",
+    destination_value: "Wird {action} als target übergeben. Mehrere mit Kommas trennen.",
+    destination_none: "Keines",
+    ch_warn_destination: "kein Ziel eingetragen",
     members: "Lautsprecher",
     areas: "Bereiche",
     new_group: "Neue Gruppe",
@@ -161,6 +171,11 @@ export const STRINGS = {
     ch_warn_device: "aucun appareil",
     ch_warn_user: "aucun utilisateur Home Assistant",
     ch_warn_address: "aucune adresse",
+    destinations: "Destinations de vos canaux",
+    destinations_hint: "Cochez le canal parmi les canaux acceptés et saisissez où il atteint cette personne.",
+    destination_value: "Transmise à {action} comme target. Séparez-en plusieurs par des virgules.",
+    destination_none: "Aucune",
+    ch_warn_destination: "aucune destination saisie",
     members: "Haut-parleurs",
     areas: "Zones",
     new_group: "Nouveau groupe",
@@ -217,6 +232,11 @@ export const STRINGS = {
     ch_warn_device: "sin dispositivo",
     ch_warn_user: "sin usuario de Home Assistant",
     ch_warn_address: "sin dirección",
+    destinations: "Destinos de canales propios",
+    destinations_hint: "Marca el canal en los canales aceptados e indica dónde llega a esta persona.",
+    destination_value: "Se pasa a {action} como target. Separa varios con comas.",
+    destination_none: "Ninguno",
+    ch_warn_destination: "sin destino indicado",
     members: "Altavoces",
     areas: "Áreas",
     new_group: "Nuevo grupo",
@@ -256,10 +276,41 @@ export function profileValues(profile) {
     primary: profile.primary || "",
     channels: [...profile.channels],
     mail_address: profile.mail_address || "",
+    // Only when the profile holds any, as for a profile from before the user's own channels.
+    ...(Object.keys(profile.custom_targets || {}).length ? { custom_targets: Object.fromEntries(Object.entries(profile.custom_targets).map(([id, v]) => [id, { ...v }])) } : {}),
     home_entity: profile.home_entity || "",
     zone_entities: { ...(profile.zone_entities || {}) },
     enabled: profile.enabled !== false,
   };
+}
+
+// The destinations that hold something, as they are stored.
+export function filledTargets(targets) {
+  const out = {};
+  for (const [id, value] of Object.entries(targets || {}).sort()) {
+    const values = (value?.values || []).map((v) => String(v).trim()).filter(Boolean);
+    if (values.length) out[id] = { values };
+    else if (value?.entity_id) out[id] = { entity_id: value.entity_id };
+    else if (value?.service) out[id] = { service: value.service };
+  }
+  return out;
+}
+
+// One choice of the list of a person's own destination: "entity:notify.x" or "service:x".
+export function ownChoice(value) {
+  if (value?.entity_id) return `entity:${value.entity_id}`;
+  return value?.service ? `service:${value.service}` : "";
+}
+
+export function ownValue(choice) {
+  const [kind, ...rest] = String(choice).split(":");
+  if (!rest.length) return {};
+  return kind === "entity" ? { entity_id: rest.join(":") } : { service: rest.join(":") };
+}
+
+// The custom channels with a destination for each person, from heads_up/panel_config.
+export function personChannels(data) {
+  return (data?.custom_channels || []).filter((c) => c.mode !== "fixed" && c.channel_id);
 }
 
 // A profile equal to the detected devices needs no subentry.
@@ -270,6 +321,8 @@ export function isDefault(values) {
     values.removed.length === 0 &&
     !values.primary &&
     !values.mail_address &&
+    Object.keys(filledTargets(values.custom_targets)).length === 0 &&
+    values.channels.every((c) => PROFILE_CHANNELS.includes(c)) &&
     !values.home_entity &&
     !Object.values(values.zone_entities || {}).some(Boolean) &&
     PROFILE_CHANNELS.every((c) => values.channels.includes(c) === DEFAULT_CHANNELS.includes(c))
@@ -277,7 +330,10 @@ export function isDefault(values) {
 }
 
 export function toProfileData(person, values, creating) {
-  const data = { channels: PROFILE_CHANNELS.filter((c) => values.channels.includes(c)) };
+  // The built-in channels in their order, then the user's own.
+  const data = { channels: [...PROFILE_CHANNELS.filter((c) => values.channels.includes(c)), ...values.channels.filter((c) => !PROFILE_CHANNELS.includes(c))] };
+  const targets = filledTargets(values.custom_targets);
+  if (Object.keys(targets).length) data.custom_targets = targets;
   if (creating) data.person = person;
   if (values.enabled === false) data.enabled = false;
   if (values.manual.length) data.devices = [...values.manual];
@@ -352,6 +408,7 @@ export function channelState(profile, channel) {
   if (channel === "push" && !(profile.devices || []).some((d) => d.service_found)) warn = "device";
   if (channel === "popup" && !profile.user) warn = "user";
   if (channel === "mail" && !String(profile.mail_address || "").trim()) warn = "address";
+  if (channel.startsWith("custom_") && !(profile.custom_targets || {})[channel]) warn = "destination";
   return { channel, state: "on", warn };
 }
 
@@ -359,7 +416,7 @@ export function channelState(profile, channel) {
 const PEOPLE_CSS = `
 .hu-page .rec-initial { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--primary-color); color: var(--text-primary-color, #fff); font-size: 12px; font-weight: 600; }
 .hu-page .tl-list { margin-bottom: 16px; }
-.hu-page .tl-list.people { --tl-cols: minmax(0, 1.4fr) minmax(0, 1fr) repeat(5, 64px); }
+.hu-page .tl-list.people { --tl-cols: minmax(0, 1.4fr) minmax(0, 1fr) repeat(var(--rec-channels, 5), 64px); }
 .hu-page .tl-list.groups { --tl-cols: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
 .hu-page .tl-title { margin: 8px 16px 4px; }
 .hu-page .tl-list > .hint { margin: 0 16px 8px; }
@@ -388,6 +445,8 @@ export function mount(container, ctx) {
   const root = el("div", { className: "hu-page" });
   container.append(root);
   const regName = (id) => data.choices.registrations.find((r) => r.id === id)?.name ?? id;
+  // The built-in channels a profile can accept, then the user's own with a destination each.
+  const profileChannels = () => [...PROFILE_CHANNELS, ...personChannels(data).map((c) => c.channel_id)];
 
   const rowId = (prefix, key) => `hu-${prefix}-${String(key).replace(/[^a-zA-Z0-9_-]/g, "_")}`;
   const focusRow = (id) => root.querySelector(`[aria-controls="${id}"]`)?.focus();
@@ -398,7 +457,7 @@ export function mount(container, ctx) {
     const id = rowId("person", p.person);
     const isOpen = profile?.person === p.person;
     const off = p.enabled === false;
-    const states = PROFILE_CHANNELS.map((channel) => channelState(p, channel));
+    const states = profileChannels().map((channel) => channelState(p, channel));
     const lead = [el("span", { className: "rec-initial", textContent: initials(p.name), "aria-hidden": "true" }), el("span", { className: "tl-name", textContent: p.name })];
     if (off) lead.push(el("span", { className: "badge", textContent: t.disabled }));
     const phones = phonesLabel(p, t);
@@ -434,7 +493,8 @@ export function mount(container, ctx) {
 
   function peopleTable() {
     const box = el("section", { className: "tl-list people" }, [el("h2", { className: "tl-title", textContent: t.profiles })]);
-    box.append(ui.tableHead([t.person, t.phones, ...PROFILE_CHANNELS.map((c) => s.channel[c])]));
+    box.style.setProperty("--rec-channels", String(profileChannels().length));
+    box.append(ui.tableHead([t.person, t.phones, ...profileChannels().map((c) => s.channel[c] || c)]));
     for (const p of data.profiles) box.append(profileRow(p));
     return box;
   }
@@ -477,7 +537,8 @@ export function mount(container, ctx) {
     box.append(ui.field(t.add_device, ui.selectInput(options, "", (v) => { profile.values = addDevice(values, v); render(); })));
     box.append(ui.field(t.mail_address, ui.textInput(values.mail_address || "", (v) => { values.mail_address = v; }), t.mail_address_hint));
     box.append(locationSection(view, values));
-    box.append(ui.chips(t.channels, PROFILE_CHANNELS.map((c) => ({ value: c, label: t[`channel_${c}`] })), values.channels, (list) => { values.channels = list; }));
+    box.append(ui.chips(t.channels, profileChannels().map((c) => ({ value: c, label: t[`channel_${c}`] || s.channel[c] || c })), values.channels, (list) => { values.channels = list; }));
+    if (personChannels(data).length) box.append(destinationSection(values));
     const status = el("div", { className: "hint", textContent: message });
     const save = el("button", { type: "button", className: "primary", textContent: s.common.save });
     save.disabled = values.channels.length === 0;
@@ -491,8 +552,34 @@ export function mount(container, ctx) {
       row.append(reset);
     }
     box.append(status, row);
-    if (view.subentry_id) box.append(el("div", { className: "hint", textContent: s.common.yaml }), ui.yamlBlock(ui.toYaml({ person: view.person, enabled: values.enabled !== false, channels: values.channels, devices: values.manual, removed_devices: values.removed, primary: values.primary || null, mail_address: values.mail_address || null, home_entity: values.home_entity || null, zone_entities: toProfileData(view.person, values, false).zone_entities || null }), s.common));
+    if (view.subentry_id) box.append(el("div", { className: "hint", textContent: s.common.yaml }), ui.yamlBlock(ui.toYaml({ person: view.person, enabled: values.enabled !== false, channels: values.channels, custom_targets: filledTargets(values.custom_targets), devices: values.manual, removed_devices: values.removed, primary: values.primary || null, mail_address: values.mail_address || null, home_entity: values.home_entity || null, zone_entities: toProfileData(view.person, values, false).zone_entities || null }), s.common));
     return box;
+  }
+
+  // This person's destination for each of the user's own channels that has one per person.
+  function destinationSection(values) {
+    const section = el("fieldset", { className: "loc" }, [el("legend", { textContent: t.destinations })]);
+    section.append(el("div", { className: "hint", textContent: t.destinations_hint }));
+    const grid = el("div", { className: "loc-grid" });
+    values.custom_targets ||= {};
+    for (const channel of personChannels(data)) {
+      const id = channel.channel_id;
+      const current = values.custom_targets[id];
+      if (channel.mode === "person_value") {
+        const input = ui.textInput((current?.values || []).join(", "), (v) => { values.custom_targets[id] = { values: v.split(",") }; }, { spellcheck: false, autocapitalize: "off" });
+        grid.append(ui.field(channel.name, input, fill(t.destination_value, { action: channel.destination })));
+        continue;
+      }
+      const options = [
+        ...(data.choices.notify_entities || []).map((e) => ({ value: `entity:${e.id}`, label: `${e.name} (${e.id})` })),
+        ...(data.choices.notify_services || []).filter((n) => n !== "send_message").map((n) => ({ value: `service:${n}`, label: `notify.${n}` })),
+      ];
+      const chosen = ownChoice(current);
+      if (chosen && !options.some((o) => o.value === chosen)) options.push({ value: chosen, label: chosen.split(":")[1] });
+      grid.append(ui.field(channel.name, ui.selectInput([{ value: "", label: t.destination_none }, ...options], chosen, (v) => { values.custom_targets[id] = ownValue(v); })));
+    }
+    section.append(grid);
+    return section;
   }
 
   // Per zone: Home Assistant's location of the person (the default, with what it says now) or

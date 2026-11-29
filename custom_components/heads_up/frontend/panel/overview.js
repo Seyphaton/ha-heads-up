@@ -1552,6 +1552,7 @@ export function mount(container, ctx) {
         t: ctx.tableFor(mod),
         s,
         ui: ctx.ui,
+        customChannels: ctx.customChannels,
         language: ctx.language,
         force,
         onClose: () => {
