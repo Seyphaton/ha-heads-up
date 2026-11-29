@@ -165,7 +165,8 @@ def check_policies(
         if (reason := policy["invalid"]) is not None:
             found.append(Attention("policy_invalid", "error", policy["name"], reason, "policies"))
         elif (problem := policy["problem"]) is not None:
-            found.append(Attention("policy_target", "error", policy["name"], problem, "policies"))
+            kind = "policy_channel" if problem == "channel_missing" else "policy_target"
+            found.append(Attention(kind, "error", policy["name"], problem, "policies"))
     return found
 
 

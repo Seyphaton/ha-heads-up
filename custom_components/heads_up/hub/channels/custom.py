@@ -59,8 +59,8 @@ class CustomNotifyChannel:
             return "service_not_found" if self.config.missing(self._hass) else None
         state = self._hass.states.get(self.config.entity_id)
         if state is None:
-            return "entity_missing"
-        return "entity_unavailable" if state.state == STATE_UNAVAILABLE else None
+            return "target_missing"
+        return "target_unavailable" if state.state == STATE_UNAVAILABLE else None
 
     def _texts(self, message: Banner) -> tuple[str | None, str]:
         words = SEVERITY_WORDS.get(self._hass.config.language, SEVERITY_WORDS["en"])

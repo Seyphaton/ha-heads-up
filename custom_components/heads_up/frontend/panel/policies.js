@@ -1482,7 +1482,7 @@ function tails(values, t) {
 
 function sentenceBase(values, t, audienceName, recipientName) {
   const applies = appliesText(values, t);
-  const named = values.channels.map((c) => t.channel_names[c]).join(", ") || "—";
+  const named = values.channels.map((c) => t.channel_names[c] || c).join(", ") || "—";
   const channels = values.channels_from === "call" ? t.s_channels_call : values.channels_from === "failed" ? t.s_channels_failed : named;
   switch (values.type) {
     case "escalation":
@@ -1605,7 +1605,7 @@ export function takenBy(linked, t) {
 export function doesText(values, t, labels = {}) {
   const audienceName = labels.audience || ((v) => v);
   const recipientName = labels.recipient || ((v) => v);
-  const channels = () => (values.channels_from === "call" ? t.s_channels_call : values.channels_from === "failed" ? t.s_channels_failed : values.channels.map((c) => t.channel_names[c]).join(", ") || "—");
+  const channels = () => (values.channels_from === "call" ? t.s_channels_call : values.channels_from === "failed" ? t.s_channels_failed : values.channels.map((c) => t.channel_names[c] || c).join(", ") || "—");
   const zone = values.zone === "zone.home" ? "Home" : String(values.zone).replace(/^zone\./, "");
   let text;
   switch (values.type) {
@@ -1658,6 +1658,10 @@ export function checklistAnswered(items, policies) {
 export function mount(container, ctx) {
   const { t, s, ui } = ctx;
   const { el } = ui;
+  // The built-in channels, the user's own (D-301), and any a policy still holds after its
+  // deletion, so that it can be taken out.
+  const policyChannels = (held = []) => [...new Set([...POLICY_CHANNELS, ...Object.keys(ctx.customChannels || {}), ...held])];
+  const channelLabel = (c) => t.channel_names[c] || c;
   // Multiple choices as pill toggles; the checkbox stays, so the state is not shown by color only.
   const pills = (...args) => {
     const box = ui.chips(...args);
@@ -1909,7 +1913,7 @@ export function mount(container, ctx) {
     grid.append(ui.field(t.ck_time, at));
     grid.append(ui.field(t.ck_ack, ui.textInput(ask.ack, (v) => { ask.ack = v; }), t.ck_ack_hint));
     box.append(grid);
-    box.append(pills(t.ck_channels, ["banner", ...POLICY_CHANNELS].map((c) => ({ value: c, label: c === "banner" ? t.ck_banner : t.channel_names[c] })), ask.channels, (list) => { ask.channels = list; }));
+    box.append(pills(t.ck_channels, ["banner", ...policyChannels()].map((c) => ({ value: c, label: c === "banner" ? t.ck_banner : channelLabel(c) })), ask.channels, (list) => { ask.channels = list; }));
     const persons = data.choices.persons || [];
     if (persons.length) {
       box.append(pills(t.ck_home, persons.map((p) => ({ value: p.id, label: p.name })), persons.filter((p) => ask.home[p.id] !== false).map((p) => p.id), (list) => {
@@ -2020,10 +2024,11 @@ export function mount(container, ctx) {
     const when = el("div");
     const number = (key, label, min = 1) => does.append(ui.field(label, ui.numberInput(values[key], (v) => { values[key] = v; paint(); }, { min })));
     const channelChips = (label) =>
-      does.append(pills(label, POLICY_CHANNELS.map((c) => ({ value: c, label: t.channel_names[c] })), values.channels, (list) => { values.channels = list; again(); }));
+      does.append(pills(label, policyChannels(values.channels).map((c) => ({ value: c, label: channelLabel(c) })), values.channels, (list) => { values.channels = list; again(); }));
     const targetBlocks = () => {
       const labelsOf = { audience: t.target_audience, recipients: t.target_recipients, persistent: t.target_persistent };
-      for (const channel of values.channels) {
+      // A channel of the user's own takes no target.
+      for (const channel of values.channels.filter((c) => TARGET_CHANNELS.includes(c) || c === "persistent")) {
         does.append(ui.targetBlock(channel, values, data.choices, { ...labelsOf, channel: fill(t.target_channel, { channel: t.channel_names[channel] }) }, (mode) => (mode ? again() : paint())));
       }
     };

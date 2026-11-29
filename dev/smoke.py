@@ -22,6 +22,9 @@ Run after `make dev-up` + `make dev-onboard`:
   uv run python dev/smoke.py inbox_verify
   uv run python dev/smoke.py messages   # messages between people, two users (Phase 23)
   uv run python dev/smoke.py messages_verify
+  uv run python dev/smoke.py channels   # custom channels against the stub notify entity and service
+  (restart the container)
+  uv run python dev/smoke.py channels_verify
 """
 
 import asyncio
@@ -966,6 +969,126 @@ async def rules_verify() -> None:
         await toggle(s, admin, False)
 
 
+CHANNEL_IDS = ["custom_smoke_tv", "custom_smoke_chat"]
+
+
+async def _channel_list(ws: WS) -> tuple[str, list[dict[str, Any]]]:
+    msg_id = await ws.send({"type": "heads_up/panel_config"})
+    config = (await ws.recv(msg_id))["result"]
+    return config["entry_id"], config["custom_channels"]
+
+
+async def channels() -> None:
+    """Add a channel to a notify entity and one to a notify action through the flow the panel
+    uses, send to both, and check what the stub got (D-301)."""
+    async with aiohttp.ClientSession() as s:
+        admin = await token(s, "ADMIN")
+        headers = {"Authorization": f"Bearer {admin}"}
+        ws = await connect(s, admin)
+        base = f"{BASE}/api/config/config_entries/subentries/flow"
+        eid, old = await _channel_list(ws)
+        for channel in [c for c in old if c["channel_id"] in CHANNEL_IDS]:
+            msg_id = await ws.send(
+                {
+                    "type": "config_entries/subentries/delete",
+                    "entry_id": eid,
+                    "subentry_id": channel["subentry_id"],
+                }
+            )
+            await ws.recv(msg_id)
+        forms = [
+            {
+                "name": "Smoke TV",
+                "channel_id": "smoke_tv",
+                "target_kind": "entity",
+                "entity_id": "notify.hub_stub_screen",
+            },
+            {
+                "name": "Smoke chat",
+                "channel_id": "smoke_chat",
+                "target_kind": "service",
+                "service": "mobile_app_stub_phone",
+                "service_target": ["123"],
+                "service_data": {"silent": True},
+                "title": "{severity}: {title}",
+            },
+        ]
+        for form in forms:
+            r = await s.post(
+                base,
+                json={"handler": [eid, "channel"], "show_advanced_options": False},
+                headers=headers,
+            )
+            opened = await r.json()
+            assert opened.get("type") == "form", opened
+            r = await s.post(f"{base}/{opened['flow_id']}", json=form, headers=headers)
+            made = await r.json()
+            print("add channel:", made["type"], made.get("errors"))
+            assert made["type"] == "create_entry", made
+        await asyncio.sleep(1)
+        msg_id = await ws.send({"type": "get_services"})
+        form_options = (await ws.recv(msg_id))["result"]["heads_up"]["notify"]["fields"][
+            "channels"
+        ]["selector"]["select"]["options"]
+        assert {"value": "custom_smoke_tv", "label": "Smoke TV"} in form_options, form_options
+        await call_service(s, admin, "hub_stub", "reset", {})
+        message = {
+            "id": "smoke_channel",
+            "title": "Front door",
+            "message": "Door open",
+            "severity": "warning",
+            "channels": CHANNEL_IDS,
+        }
+        result = await call(s, admin, "notify", message)
+        print("notify:", result["channels"])
+        await asyncio.sleep(1)
+        sent = {c["service"]: c["data"] for c in await stub_calls(s, admin)}
+        print("stub got:", sent)
+        assert sent["hub_stub_screen"] == {"message": "Door open", "title": "Front door"}, sent
+        assert sent["mobile_app_stub_phone"] == {
+            "message": "Door open",
+            "title": "Warning: Front door",
+            "target": ["123"],
+            "data": {"silent": True},
+        }, sent
+        await call(s, admin, "notify", {**message, "message": "Still open"})
+        await asyncio.sleep(1)
+        assert len(await stub_calls(s, admin)) == 2, "an update must not send again"
+        msg_id = await ws.send({"type": "heads_up/channel_test", "channel_id": CHANNEL_IDS[0]})
+        tried = (await ws.recv(msg_id))["result"]
+        print("channel test:", tried)
+        assert tried["result"] == "sent", tried
+        r = await s.post(
+            f"{BASE}/api/services/heads_up/notify?return_response",
+            json={**message, "channels": ["custom_smoke_tvv"]},
+            headers=headers,
+        )
+        print("unknown channel:", r.status, (await r.text())[:200])
+        assert r.status == 400
+
+
+async def channels_verify() -> None:
+    """After a restart the channels are there and the message is not sent again; clean up."""
+    async with aiohttp.ClientSession() as s:
+        admin = await token(s, "ADMIN")
+        ws = await connect(s, admin)
+        eid, listed = await _channel_list(ws)
+        mine = [c for c in listed if c["channel_id"] in CHANNEL_IDS]
+        assert [c["problem"] for c in mine] == [None, None], mine
+        assert await stub_calls(s, admin) == [], "nothing is sent again after a restart"
+        print("clear:", await call(s, admin, "clear_notifications", {"channels": CHANNEL_IDS}))
+        for channel in mine:
+            msg_id = await ws.send(
+                {
+                    "type": "config_entries/subentries/delete",
+                    "entry_id": eid,
+                    "subentry_id": channel["subentry_id"],
+                }
+            )
+            assert (await ws.recv(msg_id))["success"]
+        print("custom channels survived the restart and were removed")
+
+
 asyncio.run(
     {
         "create": create,
@@ -990,5 +1113,7 @@ asyncio.run(
         "inbox_verify": inbox_verify,
         "messages": messages,
         "messages_verify": messages_verify,
+        "channels": channels,
+        "channels_verify": channels_verify,
     }[sys.argv[1]]()
 )

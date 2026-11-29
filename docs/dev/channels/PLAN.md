@@ -16,7 +16,7 @@ Branch `feature/custom-channels`, from `main` at `a5cbcce`. Step one: a fixed de
 
 ## Behaviour
 - No recipients: ledger recipient `""`, like Persistent Notification. `to.custom_*` is refused; a call's `audience` and `recipients` do not reach it.
-- `entity`: fails with `entity_missing` or `entity_unavailable` before the call (HA raises no error, N-127). A title the entity cannot take (no `TITLE` feature) goes in front of the text.
+- `entity`: fails with `target_missing` or `target_unavailable` before the call (HA raises no error, N-127). A title the entity cannot take (no `TITLE` feature) goes in front of the text.
 - No buttons, no clear. An update does not send again (`already_sent`), and keeps the `sent` row.
 - An unknown or deleted channel resolves to `UnavailableChannel` (`channel_unavailable`); a policy naming one reports `channel_missing`.
 - Policies: Escalation, Reminder, Deliver, Fallback and Quiet hours accept custom channels. Presence does not. Summarize holds them like any channel.
