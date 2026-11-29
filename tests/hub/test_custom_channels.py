@@ -497,20 +497,24 @@ async def test_a_summary_goes_to_it(
     assert len(tv) == 1 and "Door open" in tv[0].data["message"]
 
 
-async def test_a_policy_naming_a_deleted_channel_says_so(
-    hass: HomeAssistant, entry: MockConfigEntry, tv: list[ServiceCall]
+async def test_a_policy_naming_a_deleted_channel_says_so_and_delivers_the_rest(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    tv: list[ServiceCall],
+    freezer: FrozenDateTimeFactory,
 ) -> None:
+    chat = async_mock_service(hass, "notify", "family")
     sub = await add_channel(hass, entry)
-    await add_policy(hass, entry, "To the TV", type="deliver", channels=[TV])
+    await add_channel(hass, entry, CHAT, service="family")
+    await add_policy(hass, entry, "Later", type="escalation", after_minutes=5, channels=[TV, CHAT])
     hass.config_entries.async_remove_subentry(entry, sub.subentry_id)
     await hass.async_block_till_done()
-    hub = entry.runtime_data.hub
-    (policy,) = hub.policies.ordered()
-    assert hub.policy_problem(policy) == "channel_missing"
     found = attention(hass, entry.runtime_data, entry)
-    assert ("policy_channel", "To the TV") in [(a["kind"], a["subject"]) for a in found]
+    assert ("policy_channel", "Later") in [(a["kind"], a["subject"]) for a in found]
     await call(hass, entry, channels=["banner"])
-    assert tv == []
+    await wait(hass, entry, freezer, 6)
+    assert tv == [] and len(chat) == 1
+    assert reasons(entry) == [("skipped", "channel_unavailable")]
 
 
 async def test_a_stored_message_survives_the_loss_of_its_channel(

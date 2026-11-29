@@ -606,6 +606,14 @@ Open the message in the Message Log and read the reason.
 
 The event `heads_up_delivery_failed` carries the same reasons. See [Mail](configuration.md#mail).
 
+### A message did not arrive on a channel of your own
+
+1. Open the panel, Configuration, Channels, open the channel and press Send test.
+2. Open the message in the Message Log and read the reason of the channel.
+3. Look up the reason under [Your own channels](configuration.md#policies-deleting-and-failures).
+
+An update of a message that was sent there is not sent again.
+
 ### The Heads Up entry is not in the sidebar
 
 The entry exists only while the option is on: Settings > Devices & services > Heads Up > Configure > Show Heads Up in the sidebar. Only administrators see it. If it is on and the entry is still missing, reload the browser page. See [The panel](setup.md#the-panel).

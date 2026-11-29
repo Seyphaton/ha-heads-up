@@ -1109,10 +1109,9 @@ class HubEngine:
 
     def policy_problem(self, policy: Policy) -> str | None:
         """Why a policy cannot run now, as a stable reason code (D-111). Home Assistant cannot
-        stop a user from deleting an audience, group or custom channel a policy names, so this
-        is checked when the policy fires and reported instead."""
-        if self.channels.missing(policy.channels):
-            return "channel_missing"
+        stop a user from deleting an audience or group a policy names, so this is checked when
+        the policy fires and reported instead. A deleted custom channel does not stop a policy:
+        its other channels still deliver (D-303)."""
         for target in policy.targets.values():
             audience = target.get("audience")
             if audience is not None and self.resolver.audience(audience) is None:

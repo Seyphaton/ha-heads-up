@@ -6,11 +6,11 @@ Create and edit them in the panel (Configuration group: Channels, Audiences, Rec
 
 ## Channels
 
-The panel's Channels page lists banner, push, popup, speech, Persistent Notification, mail and inbox with a summary of their settings; select a channel to change it. The Persistent Notification row only says that the channel has no settings.
+The panel's Channels page lists banner, push, popup, speech, Persistent Notification, mail and inbox with a summary of their settings; select a channel to change it. The Persistent Notification row only says that the channel has no settings. Below them, [Your channels](#your-own-channels) lists the channels you added.
 
 <img src="images/channels.png" width="600" alt="The Channels page: one row per channel with a summary of its settings, and a button to the Severities page">
 
-A call names its channels in `channels`. Push, popup, mail and inbox take `recipients` or `audience`, speech takes `speakers`. The banner takes `recipients` or `audience` too, or shows to everyone without them. The Persistent Notification takes no target.
+A call names its channels in `channels`. Push, popup, mail and inbox take `recipients` or `audience`, speech takes `speakers`. The banner takes `recipients` or `audience` too, or shows to everyone without them. The Persistent Notification and your own channels take no target.
 
 | Channel | Target in `notify` | Shortcut action |
 |---|---|---|
@@ -20,6 +20,7 @@ A call names its channels in `channels`. Push, popup, mail and inbox take `recip
 | `speak` | `speakers` (speakers, Assist satellites, groups, areas) | `speak` |
 | `mail` | `audience` or `recipients` (persons, `Global address`) | none |
 | `persistent` | none | none |
+| `custom_<id>` | none | none |
 
 The panel's Channels page sets the options below, except the push level and the popup style of each severity, which are on the Severities page. They are stored in the integration options; [Settings](settings.md) lists every option with its default.
 
@@ -304,6 +305,77 @@ The color of a tile follows the message that matters most: red for a critical me
 
 The sensor `sensor.heads_up_inbox_<person>` counts the unread items of one person. Its state is that number, and its attributes are `person`, `needs_action` (open critical items nobody acknowledged) and `unread_critical`. The sensor never holds a title or a text, because every user can read entity states. There is one sensor for each person entity, created when the person appears. It is unavailable while the person is missing, and Heads Up removes it after 5 minutes without the person. If you rename a person's entity ID, the inbox follows to the new ID and the old sensor goes away.
 
+## Your own channels
+
+A channel of your own sends one notify call to a fixed destination, for example a TV, a family chat or a gateway that offers a notify entity or action. Calls and policies name it by an ID that starts with `custom_`.
+
+### Add a channel
+
+1. Open the panel, Configuration, Channels, section Your channels, and press Add channel. Without the panel, use Add channel on the integration page.
+2. Enter a name.
+3. Leave the ID empty to have it made from the name, or enter your own. You cannot change it later.
+4. Choose a notify entity or a notify action, then save.
+5. Open the channel and press Send test. One test message goes to the destination, whatever your policies say.
+
+| Field | Default | Meaning |
+|---|---|---|
+| Name | required | The name in the panel and in the channel lists of the action forms. |
+| ID (`channel_id`) | `custom_` and the name | `custom_` followed by up to 40 lowercase letters, digits or `_`. Fixed once the channel exists. |
+| Send to | Notify entity | A notify entity, called with `notify.send_message`, or a notify action such as `notify.family`. |
+| Target (`service_target`) | none | Notify action only: passed as `target`, up to 20 values. |
+| Extra data (`service_data`) | none | Notify action only: a mapping passed as `data`. It is sent as written, without placeholders. |
+| Title | the title of the message | A template of at most 200 characters. |
+| Message | the text of the message | A template of at most 2000 characters. |
+| When Quiet hours says send quietly (`quiet`) | `send` | `send` sends as usual. `skip` leaves the delivery out. |
+| Messages per minute (`per_minute`) | 10 | 1 to 600. More are skipped with `rate_limited`. Critical messages are always sent. |
+
+The templates take `{severity}`, `{title}` (the title, or the message when there is none), `{message}`, `{id}` and `{tag}`.
+
+A notify entity takes a title and a message only. An entity that does not support titles gets the title as the first line of the message.
+
+### Use a channel
+
+```yaml
+action: heads_up.notify
+data:
+  id: doorbell
+  title: Doorbell
+  message: Someone is at the door.
+  severity: info
+  channels: [banner, custom_tv]
+```
+
+The call needs a channel with the ID `custom_tv`; a call that names a channel that does not exist fails and lists the ones you have. `recipients` and `audience` of the call apply to the other channels only. Watch rules reach your channels through policies.
+
+### What a channel of your own does not do
+
+- It has no buttons, so nobody can acknowledge, snooze or dismiss from it. An escalation that goes only there cannot be answered there.
+- It takes nothing back. When the message ends, what was sent stays at the destination.
+- An update of a message that was sent there does not send it again. An escalation and a reminder do.
+- A sent delivery means that the notify call raised no error. Heads Up cannot tell whether the destination showed it.
+- It keeps no copy in the inbox.
+- Presence policies do not act on it.
+- The push setting for the lock screen does not apply: the destination gets what the templates give.
+
+### Policies, deleting and failures
+
+Escalation, Reminder, Deliver, Fallback and Quiet hours can name your channels. A Quiet hours policy with no channel selected covers them too. Summarize holds their deliveries like those of every channel.
+
+The panel does not delete a channel while a policy names it. If you delete it on the integration page, calls that name the channel fail. A policy that names it still delivers on its other channels, and Needs attention lists the policy.
+
+| Reason | Meaning |
+|---|---|
+| `target_missing` | The notify entity does not exist. |
+| `target_unavailable` | The notify entity is unavailable. |
+| `service_not_found` | The notify action does not exist. |
+| `send_failed` | The notify action raised an error. Check the log of the integration that owns it. |
+| `rate_limited` | The channel reached its messages per minute. |
+| `quiet_hours` | Quiet hours, and the channel skips quiet deliveries. |
+| `already_sent` | An update of a message that was already sent there. |
+| `channel_unavailable` | The channel was deleted. |
+
+Extra data and targets are stored in the integration settings in plain text. The diagnostics leave both out.
+
 ## Severities
 
 The four severities are `passive`, `info`, `warning` and `critical`. Calls, watch rules, policies, events and entity attributes always use these names. A call or a card's YAML may still say `success`, an earlier name: it is read as `passive`. The panel's Severities page lists them in one table with their icon, label, color, push level and popup. Select a severity to change it:
@@ -420,6 +492,8 @@ The Overview warns before a setup traps a message, and again when it happens:
 - An escalation that quiet hours can hold, drop or send quietly, because no Get through entry for everyone covers its messages.
 - An escalation whose people a Presence policy can hold. It then reaches nobody, and no Fallback steps in.
 - Two Presence policies that hold the same messages while a person is in a zone and while they are not. Those messages never arrive.
+- A policy that names one of your channels after it was deleted.
+- One of your channels whose notify entity or action does not exist.
 
 ### Acknowledging
 
@@ -514,7 +588,7 @@ Between two times of day, or while an entity of your choice is on, deliveries ou
 | Days | every day | The days a window starts on. A window that starts on Friday ends on Saturday morning. |
 | Or quiet while this is on | none | A schedule, input boolean or binary sensor. While it is `on`, quiet hours apply and the times and days are not used. A missing or unavailable entity counts as not quiet, so messages go out, and the Overview shows a warning. |
 | During quiet hours | Send quietly | Send quietly: a push is passive and without sound, speech is skipped, a popup is a corner card. Wait: hold the delivery until the window ends, then send it once. Drop: do not deliver. |
-| Limit to these channels | none selected | Push, popup, speech, Persistent Notification or mail. With none selected the policy covers every channel except the banner. Deliveries on a channel you leave out are not held, quieted or dropped by this policy. |
+| Limit to these channels | none selected | Push, popup, speech, Persistent Notification, mail, inbox or [your own channels](#your-own-channels). With none selected the policy covers every channel except the banner. Deliveries on a channel you leave out are not held, quieted or dropped by this policy. |
 | Ignore 'get through' policies | off | On: no Get through entry lets messages past this policy, so critical messages are also held, sent quietly or dropped. |
 
 - Quiet hours apply to every severity. Critical messages get through only with a Get through entry, such as Critical from the introduction.

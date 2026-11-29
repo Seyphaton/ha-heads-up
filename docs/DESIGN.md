@@ -20,6 +20,7 @@ Living design document: requirements and architecture. Decisions are referenced 
 | §27 history store (24 months, Activity cards, Clear history) | built and tested on `release/2.0` (Phase 19, D-246); about 7 KB a day measured on a synthetic busy household; push levels used are not recorded |
 | §28 2.1.0 richer push (icon, color, sender icon, subtitle, progress with live updates) | built (D-255 to D-263) |
 | §29 personal inbox | in progress on `release/3.0` (Phase 22): the store, the `inbox` channel, its lifecycle hooks, the WebSocket commands, the sensor, the card, the settings and All notifications are built and tested; Phase 23 (messages between people, §29.10) is built and tested |
+| §30 custom channels | built on `feature/custom-channels` (Phase 24, D-301 to D-303): fixed destination per channel; checked with stubs on the dev HA 2026.11.2; no real destination; not merged |
 | §8 frontend (card, editor, serving the JS file) | implemented; pure functions tested with vitest, behaviour checked on the dev HA (Phases 4 and 7) |
 | Human docs | README and five pages in `docs/`: `setup.md` (install, first message, card, panel, upgrading, uninstalling), `actions.md` (actions, watch rules, card), `configuration.md`, `settings.md`, `examples.md` (examples, FAQ, troubleshooting, limitations) (D-164) |
 | Packaging, release, CI run | icon, CI jobs (HA 2026.10.4, HA 2026.9.4, card), HACS and hassfest validation, `docs/dev/RELEASE.md`; the repository is public, CI was reported green on `main` (maintainer, 2026-10-26, `docs/OPEN_QUESTIONS.md`), the README has screenshots (`docs/images`); versions 0.1.0 to 0.4.0 are tagged, the last stable version is 0.4.0 |
@@ -1125,3 +1126,30 @@ Status: built on `release/3.0`: the store, the channel with the lifecycle hooks,
 - Card: option `hide_send_button`; tabs `visibleTabs` (inbox, all, sent); compose view in the dialog (`_composeView`), pure functions `showCompose`, `canSend`, `composeHints`, `rowLine`, `sendError`, `personName`. A row of a message between people without a title has the title "From <name>" or "To <names>" (`rowTitle`) and the text as preview; the tiles use `tileTitle` ("From <name>", never the text). The row tile shows the sender's `entity_picture` (`rowAvatar`: an http(s) address or a path, else the first letter of the name; a sent item shows its one recipient; any other message keeps the icon of its severity, D-287).
 - Look on push and popup (D-285): `messages.send` sets the banner `title` to the sender's friendly name, `icon` to `PERSON_MESSAGE_ICON` (`mdi:message-alert`) and `icon_url` to the sender's `entity_picture`; the push channel's lock screen rules apply unchanged. `item_fields` leaves title and icon out of the inbox item for source `person`.
 - Tests: `tests/hub/test_inbox_messages_store.py`, `tests/hub/test_send_message.py`, `tests/card/inbox-card.test.js`, `tests/card/welcome.test.js`.
+
+## 30. Custom channels (Phase 24, D-301 to D-303)
+
+Channels the user adds, each mapped to one notify call. Field table, behaviour and step two: `docs/dev/channels/PLAN.md`.
+
+### 30.1 Model and storage
+Config subentry `channel` (title: the name), edited by `ChannelSubentryFlow` (`hub/flows.py`) and the Channels page. `hub/custom.py` holds the pure parts: `CustomChannelConfig`, `configs()`, `check()`, `stored()`, `is_custom()` (`custom_[a-z0-9_]{1,40}`). A subentry with damaged data or a `target_mode` other than `fixed` gives no channel. Stores of banners, deliveries and trace are version 3 (D-302), so an older release raises on load (`KeyedStore`).
+
+### 30.2 Runtime
+`ChannelRegistry.sync_custom` follows the subentries at setup and on every entry update; a channel keeps its object, so its cap survives an edit (not a reload). `get()` returns `UnavailableChannel` for any unknown name. `CustomNotifyChannel` (`hub/channels/custom.py`) checks the destination, applies its cap, and calls `notify.send_message` or `notify.<service>`. The engine plans it without recipients (ledger recipient `""`); an update of a sent row is suppressed with `already_sent` in `_held_back`, so the row stays `sent`.
+
+### 30.3 Interfaces
+- Actions: `channels` of `notify` and `clear_notifications` accept the pattern; the handler refuses an ID that does not exist (`unknown_channel`, `unknown_channel_hint`). `async_describe_channels` replaces the two action descriptions while a custom channel exists (N-128).
+- Policies: `policy_channel()` allows them in Escalation, Reminder, Deliver, Fallback and Quiet hours; `target_keys` gives them no target; a deleted channel does not stop a policy (`channel_unavailable` for that channel), and Needs attention reports `channel_missing`.
+- WebSocket (admin): `heads_up/custom_channels` (ID to name), `heads_up/channel_test` (`channel_id`; one send past every policy, traced; result and reason). `panel_config` adds `custom_channels` and `choices.notify_entities`.
+- Overview: attention `channel_target_missing` and `policy_channel`; the reach table has a column per channel; `panel_data.channel_order` appends them.
+- Panel: `panel/custom_channels.js` is the section of the Channels page; `withChannels` in the panel root names the channels on every page.
+- Diagnostics leave out `service_target` and `service_data`.
+
+### 30.4 Parity (rule 9)
+Watch rules have no channel fields (D-100). Policies add custom channels to rule messages as to action messages (`test_a_deliver_policy_reaches_it_from_an_action_and_a_watch_rule`). No source exception.
+
+### 30.5 Blast radius
+Restart: after the code update; adding or editing a channel needs none. Notification path: new calls to notify entities and actions. Dashboard: nothing until a channel is created; then a row on the Channels page, a column on the Overview table.
+
+### 30.6 Tests
+`tests/hub/test_custom_channels.py`, `tests/card/custom-channels.test.js`, `dev/smoke.py channels` and `channels_verify`.

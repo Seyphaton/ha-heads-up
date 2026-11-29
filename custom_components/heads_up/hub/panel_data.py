@@ -428,6 +428,8 @@ def _policy_inputs(entry: Any, hub: Any) -> list[dict[str, Any]]:
             invalid = next(iter(errors.values()), None)
         policy = parse_policy(sub)
         problem = hub.policy_problem(policy) if policy is not None and invalid is None else None
+        if policy is not None and not (invalid or problem):
+            problem = "channel_missing" if hub.channels.missing(policy.channels) else None
         out.append({"name": sub.title, "invalid": invalid, "problem": problem})
     return out
 
