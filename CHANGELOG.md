@@ -21,6 +21,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - On the Overview, a warning or critical message without an Acknowledge button no longer stays in the status card after everyone it was sent to has dismissed it. Restart Home Assistant after the update.
 - Show path now lists only the latest appearance of a watch rule message, not the earlier ones. The Help page and the guides now say that it reads oldest first.
 - The Activity numbers now time the acknowledgement and the end of a watch rule message from its latest appearance, not from its first one. Numbers recorded before the update do not change.
+- When an Only if or a Faster while condition changes, a reminder that has not repeated yet no longer repeats at once for a watch rule that shows again, or after a new severity. Its time now counts from when the reminder started. Restart Home Assistant after the update.
 - Heads Up recognizes an Apple device by its manufacturer, so an iPad or a Mac gets the same push settings as an iPhone, whatever system name it reports.
 
 ## [3.0.1] - 2026-11-25

@@ -1950,3 +1950,9 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Fix (maintainer, "Yes, fix it"): the Activity history times the acknowledgement and the end from the latest appearance (the engine keeps its start in memory; after a restart the creation time stands in). Stored counts are not rewritten.
 - Fix: the Help page and two guide passages said Show path reads newest first; it reads oldest first since D-250. The order is unchanged.
 - Parity (rule 9): one status card and one history, tested for an action and a watch rule.
+
+## D-300 A condition change counts a reminder from its timer (2026-11-29, maintainer)
+- Context: found with D-299. When an Only if or Faster while changed, the next reminder of a message without a repeat so far was planned from the creation of the message. A watch rule that showed again, or a message with a new severity, was reminded at once. Reproduced in tests for both.
+- Decision (maintainer, "Yes, check it"): test and fix it.
+- Build: the re-plan counts from the timer row's `updated_at` (armed, or last repeat). This also covers a held message that was released and a policy added later. A reminder that is overdue by that count still repeats at once.
+- Parity (rule 9): tested for a watch rule and for an action.

@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from ..test_rules import add_rule, set_state
 from .conftest import AddDevice
 from .helpers import settle
 from .policy_support import (
@@ -24,6 +27,12 @@ from .policy_support import (
 
 X = "input_boolean.window"
 WHEN_X = {"entity_id": X, "state": "on"}
+FASTER: dict[str, Any] = {
+    "type": "reminder",
+    "every_minutes": 60,
+    "max_count": 12,
+    "faster_while": {"condition": WHEN_X, "every_minutes": 15},
+}
 
 
 @pytest.fixture(autouse=True)
@@ -207,6 +216,56 @@ async def test_faster_while_repeats_at_once_when_the_faster_rhythm_is_already_du
     assert len(pushes(home.anna)) == 2
     await wait(hass, entry, freezer, 15.1)
     assert len(pushes(home.anna)) == 3
+
+
+async def test_a_rhythm_change_does_not_repeat_at_once_when_a_watch_rule_shows_again(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    mobile_app_device: AddDevice,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    home = await make_household(hass, mobile_app_device)
+    hass.states.async_set(X, "off")
+    await set_state(hass, "off")
+    await add_policy(hass, entry, "Warnings", **FASTER)
+    to_anna = {"push": {"recipients": ["person.anna"]}}
+    await add_policy(hass, entry, "Push", type="deliver", channels=["push"], targets=to_anna)
+    add_rule(hass, entry, severity="warning")
+    await hass.async_block_till_done()
+    for state in ("on", "off"):
+        await set_state(hass, state)
+        await settle(hass, entry)
+    await wait(hass, entry, freezer, 24 * 60)
+    await set_state(hass, "on")  # the second appearance
+    await settle(hass, entry)
+    assert len(pushes(home.anna)) == 2
+    await wait(hass, entry, freezer, 1)
+    await switch(hass, entry, "on")
+    await wait(hass, entry, freezer, 0.1)
+    assert len(pushes(home.anna)) == 2
+    await wait(hass, entry, freezer, 14)  # 15 minutes after the second appearance
+    assert len(pushes(home.anna)) == 3
+
+
+async def test_a_rhythm_change_counts_from_the_severity_change_that_restarted_the_reminder(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    mobile_app_device: AddDevice,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    home = await make_household(hass, mobile_app_device)
+    hass.states.async_set(X, "off")
+    await add_policy(hass, entry, "Warnings", **FASTER)
+    await send(hass, entry, severity="info")
+    await wait(hass, entry, freezer, 120)
+    await send(hass, entry, severity="warning")
+    sent = len(pushes(home.anna))
+    await wait(hass, entry, freezer, 1)
+    await switch(hass, entry, "on")
+    await wait(hass, entry, freezer, 0.1)
+    assert len(pushes(home.anna)) == sent
+    await wait(hass, entry, freezer, 14)
+    assert len(pushes(home.anna)) == sent + 1
 
 
 async def test_runs_alongside_keeps_its_own_rhythm(
