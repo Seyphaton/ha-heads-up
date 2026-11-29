@@ -592,6 +592,17 @@ export function canSend(draft) {
 }
 
 // The channels each chosen person does not accept, so the dialog can say so before sending.
+// The channels the compose dialog offers: the built-in ones (mail only with a mail service),
+// then the custom channels somebody can receive, as `inbox_recipients` lists them (D-304).
+export function composeChannels(mail, custom) {
+  return [...MESSAGE_CHANNELS.filter((c) => c !== "mail" || mail), ...(custom ?? []).map((c) => c.id)];
+}
+
+// What a channel is called: the word of the card, else the name the user gave a custom one.
+export function channelLabel(channel, words, names) {
+  return words[channel] ?? names?.[channel] ?? channel;
+}
+
 export function composeHints(people, chosen, channels) {
   return people
     .filter((p) => chosen.includes(p.person))
@@ -636,10 +647,10 @@ export function visibleText(item, config) {
   return config.titles_only ? "" : item.text;
 }
 
-export function timelineText(entry, strings) {
+export function timelineText(entry, strings, names) {
   const what = strings.timeline[entry.kind] ?? entry.kind;
   if (!entry.channel) return what;
-  return fill(strings.with_channel, { what, channel: strings.channels[entry.channel] ?? entry.channel });
+  return fill(strings.with_channel, { what, channel: channelLabel(entry.channel, strings.channels, names) });
 }
 
 export function severityColor(severity) {
@@ -1027,11 +1038,13 @@ class HeadsUpInboxCard extends Base {
     this._recipients = null;
     this._recipientsError = null;
     this._mailOn = false;
+    this._custom = [];
     this._call({ type: "heads_up/inbox_recipients" }).then((result) => {
       if (!this._composing) return;
       if (result) {
         this._recipients = result.recipients;
         this._mailOn = result.mail === true;
+        this._custom = result.custom ?? [];
       }
       else this._recipientsError = "error_send";
       this._renderCompose();
@@ -1079,6 +1092,11 @@ class HeadsUpInboxCard extends Base {
     this._restoreFocus(this._overlayRoot, focus);
   }
 
+  // The names of the custom channels the compose dialog offers, by ID.
+  _customNames() {
+    return Object.fromEntries((this._custom ?? []).map((c) => [c.id, c.name]));
+  }
+
   _composeView() {
     const s = STRINGS;
     const draft = this._composing;
@@ -1107,9 +1125,9 @@ class HeadsUpInboxCard extends Base {
       ));
     }
     const hints = composeHints(people ?? [], draft.to, draft.channels).map((hint) =>
-      h("div", { class: "hint", text: fill(s.skip_note, { name: hint.name, channels: hint.channels.map((c) => s.via[c]).join(", ") }) }),
+      h("div", { class: "hint", text: fill(s.skip_note, { name: hint.name, channels: hint.channels.map((c) => channelLabel(c, s.via, this._customNames())).join(", ") }) }),
     );
-    const via = h("div", { class: "chips2", role: "group", "aria-label": s.send_via }, MESSAGE_CHANNELS.filter((c) => c !== "mail" || this._mailOn).map((c) =>
+    const via = h("div", { class: "chips2", role: "group", "aria-label": s.send_via }, composeChannels(this._mailOn, this._custom).map((c) =>
       h("button", {
         class: "pill", "data-key": `via:${c}`, "aria-pressed": String(draft.channels.includes(c)),
         "aria-disabled": c === "inbox" ? "true" : null, title: c === "inbox" ? s.inbox_always : null,
@@ -1123,7 +1141,7 @@ class HeadsUpInboxCard extends Base {
           draft.channels = draft.channels.includes(c) ? draft.channels.filter((x) => x !== c) : [...draft.channels, c];
           this._renderCompose();
         },
-        text: s.via[c],
+        text: channelLabel(c, s.via, this._customNames()),
       }),
     ));
     const counter = h("div", { class: "count", text: fill(s.characters, { n: draft.text.length, max: MAX_MESSAGE }) });
@@ -1153,7 +1171,7 @@ class HeadsUpInboxCard extends Base {
     const names = Object.fromEntries((this._recipients ?? []).map((p) => [p.person, p.name]));
     const skipped = new Map();
     for (const row of result.skipped ?? []) {
-      skipped.set(row.person, [...(skipped.get(row.person) ?? []), s.via[row.channel] ?? row.channel]);
+      skipped.set(row.person, [...(skipped.get(row.person) ?? []), channelLabel(row.channel, s.via, this._customNames())]);
     }
     const lines = [...skipped].map(([person, channels]) =>
       h("div", { class: "hint", text: fill(s.not_delivered, { name: names[person] ?? personName(this._hass?.states, person), channels: channels.join(", ") }) }),
@@ -1514,7 +1532,7 @@ class HeadsUpInboxCard extends Base {
     const open = this._open.has(item.message_id);
     const text = visibleText(item, this._config);
     const line = rowLine(item, this._hass?.states, s);
-    const via = item.copy ? item.via.map((c) => h("span", { class: "chip", text: s.channels[c] ?? c })) : [];
+    const via = item.copy ? item.via.map((c) => h("span", { class: "chip", text: channelLabel(c, s.channels, this._state.channel_names) })) : [];
     const chips = [
       ...via,
       item.needs_action ? h("span", { class: "chip crit" }, [icon("mdi:alert"), document.createTextNode(s.chip_needs_action)]) : null,
@@ -1556,7 +1574,7 @@ class HeadsUpInboxCard extends Base {
 
   _detail(item, text) {
     const s = STRINGS;
-    const lines = item.timeline.map((e) => h("li", { text: `${formatClock(e.at, this._language)} ${timelineText(e, s)}` }));
+    const lines = item.timeline.map((e) => h("li", { text: `${formatClock(e.at, this._language)} ${timelineText(e, s, this._state.channel_names)}` }));
     if (item.resolved && item.resolved_reason) {
       lines.push(h("li", { text: fill(s.ended_because, { reason: s.reasons[item.resolved_reason] ?? item.resolved_reason }) }));
     }

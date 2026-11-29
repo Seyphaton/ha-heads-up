@@ -383,7 +383,7 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - 2026-11-21: Phase 18 (new Overview, D-244, D-245) approved and built on `release/2.0`: status card, Coming up, reach table, audience members and presence times, Overview page, tour in the page, quick shortcuts; Last actions and Top sources reworked after review. `make check`, `make hassfest` and `make dev-smoke` green; checked in the browser pane at desktop and phone width, light and dark, in the three states. Pushed on the maintainer's approval.
 - 2026-11-21: Phase 19 (history store, D-246) approved and built on `release/2.0`: store `heads_up.stats`, recording hooks, `panel_stats`, the Activity cards, Clear history, diagnostics. Checks as above; pushed on the maintainer's approval. Not verified: real devices, German, French and Spanish text on screen, keyboard and screen reader.
 - 2026-11-24: Phase 22 (personal inbox, D-264 to D-277) approved by the maintainer and built on `release/3.0` (from `main` at `520e7e3`), local, not pushed: store, channel, WebSocket commands, sensor, card, All notifications, settings on the channel rows. `make check`, `make hassfest` and `make dev-smoke` green. Phase end waits for the maintainer's approval; Phase 23 is not approved.
-- 2026-11-29: Phase 24 (custom channels, D-301, D-302, `docs/dev/channels/PLAN.md`) approved by the maintainer ("Build it"); built on `feature/custom-channels` from `main` at `a5cbcce`.
+- 2026-11-29: Phase 24 (custom channels, D-301, D-302, `docs/dev/channels/PLAN.md`) approved by the maintainer ("Build it"); built on `feature/custom-channels` from `main` at `a5cbcce`. Step two approved the same day ("Build step two", D-304).
 
 ## D-068 `empty` and `not_empty` operators; State is not prefilled
 - Date: 2026-10-27. Phase 11 requested and approved by the maintainer.
@@ -1984,3 +1984,26 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Extra data is sent as written, without placeholders.
 - On the Channels page the own channels come after the Save button of the built-in settings, and each saves itself.
 - A version of the integration that finds a `target_mode` other than `fixed` ignores the channel, so a later per-person channel is never sent to a fixed destination.
+
+## D-304 Custom channels, step two: a destination per person (2026-11-29, maintainer)
+- Context: the maintainer asked where per-recipient targets are set ("Build step two"). D-301 left them for a second step.
+- Decision (from D-301, "Either, set by channel"): each channel chooses at creation between a fixed destination, an own notify entity or action per person, and one notify action with a `target` value per person.
+- Decision ("Tick and enter"): a person receives such a channel only when it is among their accepted channels and their destination is entered. No custom channel is accepted by default.
+- Decision ("Covered by default"): a Presence policy with no channel selected covers the channels with a destination per person, existing policies included. A selection covers only what it names.
+- Decision ("Include them"): messages between people can go over these channels.
+- Alternatives: entering a destination switches the channel on; Presence only when chosen; messages later.
+- Parity (rule 9): policies add the channel to rule messages as to action messages; tested for both. Messages between people have no watch rule counterpart, as before (D-279).
+- Blast radius: restart after the update; notification path touched; household members can send text to the services behind these channels while messages are on; existing Presence policies act on a new channel per person.
+
+## D-305 Custom channels, step two: build choices to confirm (2026-11-29)
+- Context: choices made while building D-304.
+- A channel per person takes `audience` and `recipients` (persons only) like popup; a call that gives it nobody fails (`channel_needs_target`); an explicit `to` for a fixed channel is refused (`channel_takes_no_target`).
+- The shared `recipients` or `audience` of a call reach every channel per person of the call.
+- A person without a destination is skipped with `no_destination`, which counts as reaching nobody for `heads_up_delivery_failed`; a Fallback treats it like a missing mail address.
+- Extra data of the channel also goes to a person's own notify action.
+- The cap per minute counts all sends of a channel, over all people.
+- An update never sends again, also after a dismissal; the end of a snooze does, as for mail.
+- With "all notifications" on, a delivery to a person leaves an inbox copy.
+- A Presence selection of exactly push, popup, mail and inbox is stored when channels per person exist, so it does not cover them.
+- A profile keeps the destination of a deleted channel.
+- The compose window lists a channel per person only when somebody listed can receive it; the result never holds a destination.

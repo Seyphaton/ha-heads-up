@@ -32,4 +32,5 @@
 
 ## hassfest
 - `make hassfest` runs `ghcr.io/home-assistant/hassfest` with `--platform linux/amd64`; the image has no arm64 variant (N-30).
+- `make dev-smoke` includes `channels_person`, `channels` and `channels_verify`.
 - The branch with custom channels raises the store versions (D-302): an instance that ran it does not load on an older branch. Either `make dev-reset`, or run the branch on a copy: copy `dev/ha-config` elsewhere and set `HU_DEV_CONFIG=<copy>` for every compose and make call.

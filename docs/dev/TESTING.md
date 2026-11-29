@@ -53,6 +53,8 @@
 | `tests/hub/test_push_actions.py` | press round trip: dismiss, snooze, own button, user from the person or the event, mismatch, stale, wrong recipient, foreign actions, untrusted tag, listener removed on unload |
 | `tests/hub/test_policy_matching.py` | severity and tag matching, empty lists, `policy` field (name, none, disabled), duplicates |
 | `tests/hub/test_custom_channels.py` | custom channels (D-301): form, both destinations, templates, failures, no repeat on update, cap, unknown ID, action forms, policies and a watch rule, quiet setting, summary, deleted channel, restart, WebSocket commands, diagnostics |
+| `tests/hub/test_custom_channels_person.py` | channels per person (D-304): forms, both modes, skips, call targets, updates and snooze, inbox copy, policies and a watch rule, Presence, messages between people, panel commands, diagnostics |
+| `tests/card/custom-channels-person.test.js` | the per-person parts of the panel pages and the inbox card (pure functions) |
 | `tests/card/custom-channels.test.js` | the channel form of the panel (pure functions), channel names, Message Log and Test send with a custom channel |
 | `tests/hub/test_policy_chain.py` | stage order, skip stops the chain, stubs pass, unknown stage |
 | `tests/hub/test_policy_flow.py` | policy form: both types, targets per channel, unknown names, duplicates, reserved name, reconfigure |

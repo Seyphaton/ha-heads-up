@@ -24,8 +24,11 @@ async def async_get_config_entry_diagnostics(
             {
                 "type": s.subentry_type,
                 "title": s.title,
-                # The target and the extra data of a custom channel can hold secrets (D-301).
-                "data": async_redact_data(dict(s.data), {"service_target", "service_data"}),
+                # The target and the extra data of a custom channel, and a person's destinations,
+                # can hold secrets (D-301, D-304).
+                "data": async_redact_data(
+                    dict(s.data), {"service_target", "service_data", "custom_targets"}
+                ),
             }
             for s in entry.subentries.values()
         ],

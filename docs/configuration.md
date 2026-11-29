@@ -10,7 +10,7 @@ The panel's Channels page lists banner, push, popup, speech, Persistent Notifica
 
 <img src="images/channels.png" width="600" alt="The Channels page: one row per channel with a summary of its settings, and a button to the Severities page">
 
-A call names its channels in `channels`. Push, popup, mail and inbox take `recipients` or `audience`, speech takes `speakers`. The banner takes `recipients` or `audience` too, or shows to everyone without them. The Persistent Notification and your own channels take no target.
+A call names its channels in `channels`. Push, popup, mail, inbox and your own channels with a destination per person take `recipients` or `audience`, speech takes `speakers`. The banner takes `recipients` or `audience` too, or shows to everyone without them. The Persistent Notification and your own channels with a fixed destination take no target.
 
 | Channel | Target in `notify` | Shortcut action |
 |---|---|---|
@@ -20,7 +20,8 @@ A call names its channels in `channels`. Push, popup, mail and inbox take `recip
 | `speak` | `speakers` (speakers, Assist satellites, groups, areas) | `speak` |
 | `mail` | `audience` or `recipients` (persons, `Global address`) | none |
 | `persistent` | none | none |
-| `custom_<id>` | none | none |
+| `custom_<id>`, fixed destination | none | none |
+| `custom_<id>`, per person | `audience` or `recipients` (persons) | none |
 
 The panel's Channels page sets the options below, except the push level and the popup style of each severity, which are on the Severities page. They are stored in the integration options; [Settings](settings.md) lists every option with its default.
 
@@ -261,7 +262,7 @@ With the switch Let people send short messages to each other on (Channels page, 
 <img src="images/push-person-message.png" width="450" alt="An iPhone push of a message from one person to another: the sender's name as the title, the message text and the Home Assistant icon">
 
 - The text is plain text, 1 to 1000 characters. The severity is always Info, so a message does not get through Do Not Disturb.
-- The sender picks the channels: inbox (always), push notification, popup on screens and, while a mail service is set on the Channels page, mail. Speech is not offered. A mail goes only to a person whose profile accepts mail and has an address; the mail uses the subject and body templates of the Channels page, with the sender's name as the title. The recipient's accepted channels decide: a channel a person does not accept is skipped for them, the inbox item is still made, and the dialog says so. Quiet hours and the other policies apply as for any message.
+- The sender picks the channels: inbox (always), push notification, popup on screens, while a mail service is set on the Channels page mail, and [your own channels](#destinations-per-person) that somebody has set up for themselves. Speech is not offered. A mail goes only to a person whose profile accepts mail and has an address; the mail uses the subject and body templates of the Channels page, with the sender's name as the title. The recipient's accepted channels decide: a channel a person does not accept is skipped for them, the inbox item is still made, and the dialog says so. Quiet hours and the other policies apply as for any message.
 - On push and popup a message reads like a chat message: the title is the sender's name, the sender's picture (the person's `entity_picture`) is the sender icon when the push setting for the lock screen is Full, and the notification icon is the Heads Up icon. On iOS the sender icon makes it a communication notification. Without a picture, no sender icon is sent.
 - Inbox in the form is always on and cannot be switched off. Hovering over it or selecting it says so.
 - You can write to yourself. You get an inbox item and a Sent entry.
@@ -307,33 +308,64 @@ The sensor `sensor.heads_up_inbox_<person>` counts the unread items of one perso
 
 ## Your own channels
 
-A channel of your own sends one notify call to a fixed destination, for example a TV, a family chat or a gateway that offers a notify entity or action. Calls and policies name it by an ID that starts with `custom_`.
+A channel of your own sends a notify call, for example to a TV, a family chat or a gateway that offers a notify entity or action. Calls and policies name it by an ID that starts with `custom_`.
+
+Choose when you add a channel who it reaches. You cannot change this later.
+
+| Who it reaches (`target_mode`) | Where it sends | Takes recipients |
+|---|---|---|
+| One fixed destination (`fixed`, default) | One notify entity or action, set on the channel. | no |
+| Each person's own notify entity or action (`person_target`) | What each person's profile holds for the channel. | yes |
+| One notify action, a target value per person (`person_value`) | The channel's action, with the person's values as `target`. | yes |
 
 ### Add a channel
 
 1. Open the panel, Configuration, Channels, section Your channels, and press Add channel. Without the panel, use Add channel on the integration page.
 2. Enter a name.
 3. Leave the ID empty to have it made from the name, or enter your own. You cannot change it later.
-4. Choose a notify entity or a notify action, then save.
-5. Open the channel and press Send test. One test message goes to the destination, whatever your policies say.
+4. Choose who it reaches.
+5. For a fixed destination, choose a notify entity or a notify action. For a value per person, choose the notify action.
+6. Save.
+
+For a destination per person, set up the people next. See [Destinations per person](#destinations-per-person). Then open the channel and press Send test. One test message goes out, whatever your policies say; with a destination per person you choose whom to test with.
 
 | Field | Default | Meaning |
 |---|---|---|
-| Name | required | The name in the panel and in the channel lists of the action forms. |
+| Name | required | The name in the panel, the inbox card and the channel lists of the action forms. |
 | ID (`channel_id`) | `custom_` and the name | `custom_` followed by up to 40 lowercase letters, digits or `_`. Fixed once the channel exists. |
-| Send to | Notify entity | A notify entity, called with `notify.send_message`, or a notify action such as `notify.family`. |
-| Target (`service_target`) | none | Notify action only: passed as `target`, up to 20 values. |
-| Extra data (`service_data`) | none | Notify action only: a mapping passed as `data`. It is sent as written, without placeholders. |
+| Send to (`target_kind`) | Notify entity | Fixed destination only: a notify entity, called with `notify.send_message`, or a notify action such as `notify.family`. |
+| Target (`service_target`) | none | Fixed notify action only: passed as `target`, up to 20 values. |
+| Extra data (`service_data`) | none | Notify actions only: a mapping passed as `data`. It is sent as written, without placeholders. |
 | Title | the title of the message | A template of at most 200 characters. |
 | Message | the text of the message | A template of at most 2000 characters. |
 | When Quiet hours says send quietly (`quiet`) | `send` | `send` sends as usual. `skip` leaves the delivery out. |
-| Messages per minute (`per_minute`) | 10 | 1 to 600. More are skipped with `rate_limited`. Critical messages are always sent. |
+| Messages per minute (`per_minute`) | 10 | 1 to 600 sends, counted over all recipients. More are skipped with `rate_limited`. Critical messages are always sent. |
 
-The templates take `{severity}`, `{title}` (the title, or the message when there is none), `{message}`, `{id}` and `{tag}`.
+The templates take `{severity}`, `{title}` (the title, or the message when there is none), `{message}`, `{id}` and `{tag}`. With a destination per person they also take `{person}` (the name) and `{person_id}` (the part of the entity ID after `person.`).
 
 A notify entity takes a title and a message only. An entity that does not support titles gets the title as the first line of the message.
 
+### Destinations per person
+
+1. Open the panel, Configuration, Recipients, and select a person.
+2. Under Accepted channels, tick the channel.
+3. Under Own channel destinations, enter where it reaches this person: a notify entity or action, or one or more values separated by commas, such as a chat ID.
+4. Save.
+
+A person receives the channel only when both are done. Unticking the channel keeps the destination. A person who has not ticked it is skipped with `channel_not_accepted`, and a person without a destination with `no_destination`. In the recipient profile form on the integration page, the destinations are entered as a mapping:
+
+```yaml
+custom_family_chat:
+  values: ["123456"]
+custom_my_app:
+  entity_id: notify.anna_app
+```
+
+A person's own notify action is written as `service: my_action`.
+
 ### Use a channel
+
+A channel with a fixed destination needs nothing but its name in `channels`:
 
 ```yaml
 action: heads_up.notify
@@ -345,26 +377,46 @@ data:
   channels: [banner, custom_tv]
 ```
 
-The call needs a channel with the ID `custom_tv`; a call that names a channel that does not exist fails and lists the ones you have. `recipients` and `audience` of the call apply to the other channels only. Watch rules reach your channels through policies.
+A channel with a destination per person needs `recipients` or `audience`, like push:
+
+```yaml
+action: heads_up.notify
+data:
+  id: dinner
+  message: Dinner is ready.
+  severity: info
+  channels: [custom_family_chat]
+  recipients: [person.anna]
+```
+
+- A call that names a channel that does not exist fails and lists the ones you have.
+- A call that gives a channel per person nobody to send to fails.
+- `recipients` and `audience` of the call do not reach a channel with a fixed destination.
+- Watch rules reach your channels through policies.
 
 ### What a channel of your own does not do
 
 - It has no buttons, so nobody can acknowledge, snooze or dismiss from it. An escalation that goes only there cannot be answered there.
 - It takes nothing back. When the message ends, what was sent stays at the destination.
-- An update of a message that was sent there does not send it again. An escalation and a reminder do.
+- An update of a message that was sent there does not send it again. An escalation and a reminder do, and so does the end of a snooze for a channel per person.
 - A sent delivery means that the notify call raised no error. Heads Up cannot tell whether the destination showed it.
-- It keeps no copy in the inbox.
-- Presence policies do not act on it.
+- With a fixed destination, it keeps no copy in the inbox and Presence policies do not act on it.
 - The push setting for the lock screen does not apply: the destination gets what the templates give.
 
-### Policies, deleting and failures
+### Channels of your own, policies and messages
 
 Escalation, Reminder, Deliver, Fallback and Quiet hours can name your channels. A Quiet hours policy with no channel selected covers them too. Summarize holds their deliveries like those of every channel.
+
+A policy that adds a channel per person needs an audience or recipients for it, or takes them from the call. A [Presence](#presence) policy covers channels per person: all of them when it has no channel selected.
+
+With [messages between people](#messages-between-people) on, the compose window of the inbox card offers each channel per person that somebody has set up. With the inbox setting for all notifications on, a delivery to a person leaves a copy in their inbox.
 
 The panel does not delete a channel while a policy names it. If you delete it on the integration page, calls that name the channel fail. A policy that names it still delivers on its other channels, and Needs attention lists the policy.
 
 | Reason | Meaning |
 |---|---|
+| `channel_not_accepted` | The person has not ticked the channel. |
+| `no_destination` | The person has no destination for the channel. |
 | `target_missing` | The notify entity does not exist. |
 | `target_unavailable` | The notify entity is unavailable. |
 | `service_not_found` | The notify action does not exist. |
@@ -374,7 +426,7 @@ The panel does not delete a channel while a policy names it. If you delete it on
 | `already_sent` | An update of a message that was already sent there. |
 | `channel_unavailable` | The channel was deleted. |
 
-Extra data and targets are stored in the integration settings in plain text. The diagnostics leave both out.
+Destinations, extra data and targets are stored in the integration settings in plain text. The diagnostics leave them out.
 
 ## Severities
 
@@ -422,11 +474,12 @@ Every person has a recipient profile without any setup. Their Companion app devi
 - Primary device: listed first. A push still goes to every device of the person.
 - Accepted channels: banner, push, popup and inbox by default. A channel you remove is skipped for that person. Mail is off until you add it.
 - Mail address: where mail to this person goes.
+- Own channel destinations: where each of [your own channels](#destinations-per-person) with a destination per person reaches this person. Such a channel is off until you add it to the accepted channels.
 - Where this person is: by default, where Home Assistant says the person is. For Home that is the person's state `home`; for another zone, the zone the person entity is in. For any zone you can choose an input boolean or binary sensor instead: the person counts as in that zone while it is `on`. Use it when the location comes from a rule of your own, for example a template binary sensor that also checks the alarm. Zones without a choice keep Home Assistant's location. It applies to At home, Not home, Last to leave, First home, audiences by zone and the Presence policy. An unavailable entity counts as unknown presence. In Home Assistant's own form the entity for Home is "Home from" and the others are "Other zones from", one `zone.work: binary_sensor.anna_at_work` per line.
 
 <img src="images/recipient-location.png" width="600" alt="Where this person is: Home follows Home Assistant and is in the zone now; Work follows input_boolean.admin_at_work, which is off now">
 
-The panel lists each person with a column per channel (Banner, Push, Popup, Mail, Inbox): a tick when the person accepts the channel and it can work, a dash when the profile does not accept it, and a warning mark when it is accepted but cannot work (push without a usable device, popup without a Home Assistant user, mail without an address). Point at the mark for the reason. On a narrow screen the phones and channels are written under the name, for example "Push: !". A person who receives nothing is greyed out with a "disabled" badge. Select a person to open their settings under the row: devices, added and removed devices, the primary device, a missing notify service, the missing Home Assistant user, the mail address, where the person is and the accepted channels. A profile that equals the detected devices is not stored. A person with no usable device is skipped on push (`no_usable_device`). A renamed device keeps working: the service is worked out from the device's current name each time.
+The panel lists each person with a column per channel (Banner, Push, Popup, Mail, Inbox and your channels with a destination per person): a tick when the person accepts the channel and it can work, a dash when the profile does not accept it, and a warning mark when it is accepted but cannot work (push without a usable device, popup without a Home Assistant user, mail without an address, your own channel without a destination). Point at the mark for the reason. On a narrow screen the phones and channels are written under the name, for example "Push: !". A person who receives nothing is greyed out with a "disabled" badge. Select a person to open their settings under the row: devices, added and removed devices, the primary device, a missing notify service, the missing Home Assistant user, the mail address, where the person is and the accepted channels. A profile that equals the detected devices is not stored. A person with no usable device is skipped on push (`no_usable_device`). A renamed device keeps working: the service is worked out from the device's current name each time.
 
 Speaker groups are named sets of speakers, Assist satellites and areas for speech. Every group is a sensor, and a call names the group by the entity ID of that sensor, for example `sensor.heads_up_group_ground_floor`. The sensor shows how many speakers reach the group now. The panel lists each group with that ID and the number of speakers; select a group to change it, and Add opens a new group under the list. An area stands for the speakers and satellites assigned to it in Home Assistant, and a call names an area by its area ID.
 
@@ -600,11 +653,11 @@ Between two times of day, or while an entity of your choice is on, deliveries ou
 
 ### Presence
 
-Holds or drops a delivery depending on where people are. Push, popup, mail and inbox are checked for each recipient. Speech is checked for the household.
+Holds or drops a delivery depending on where people are. Push, popup, mail, inbox and [your own channels](#your-own-channels) with a destination per person are checked for each recipient. Speech is checked for the household.
 
 | Field | Default | Meaning |
 |---|---|---|
-| Channels it covers | push, popup, mail, inbox | Add Speak for speakers. The banner is never held. |
+| Channels it covers | push, popup, mail, inbox and your channels per person | Add Speak for speakers. With a selection, only the selected channels are covered. The banner is never held. |
 | Zone | Home | The zone that is checked. If a person's recipient profile names an entity for this zone, that entity counts instead of Home Assistant's location. |
 | Push, popup, mail, inbox: when the recipient | is not in the zone | Or: is in the zone. |
 | Speech: when … of this audience is in the zone | nobody, everyone | Nobody or somebody, of everyone or of a list of persons. |

@@ -12,7 +12,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
-- Channels of your own: add one on the Channels page, map it to a notify entity or a notify action, and name it as `custom_<id>` in `heads_up.notify`, `heads_up.clear_notifications` and in Escalation, Reminder, Deliver, Fallback and Quiet hours policies. Each channel has one fixed destination, templates for title and message, a limit per minute and a test button. See [Your own channels](docs/configuration.md#your-own-channels). Restart Home Assistant after the update.
+- Channels of your own: add one on the Channels page, map it to a notify entity or a notify action, and name it as `custom_<id>` in `heads_up.notify`, `heads_up.clear_notifications` and in Escalation, Reminder, Deliver, Fallback and Quiet hours policies. A channel sends to one fixed destination, or to each person: their own notify entity or action, or one action with a value per person, set on the Recipients page. Channels per person take recipients and audiences, work with Presence and can carry messages between people. Each channel has templates for title and message, a limit per minute and a test button. See [Your own channels](docs/configuration.md#your-own-channels). Restart Home Assistant after the update.
 
 ### Changed
 

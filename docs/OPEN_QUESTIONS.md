@@ -188,13 +188,16 @@
 - Push badge for the inbox (D-268): not built. The iOS key is `data.push.badge`; a silent update is documented as the message `delete_alert`, but how to set the number with it is not, and the app resets the badge to 0 on launch by default (N-115). Android: no documented key. Needs a device check before it can be planned.
 - Summarize by channel (D-271): Summarize holds whole messages (banner and every channel). A `channels` scope needs per-delivery hold records, so a household can keep the inbox or the banner out of a summary. Today only For and Not for narrow it.
 
-## Custom channels (D-301 to D-303, `docs/dev/channels/PLAN.md`)
-- Step two, per person: `target_mode` `person_entity` or `person_value`, a map in the recipient profile, audiences and Presence. Not built.
+## Custom channels (D-301 to D-305, `docs/dev/channels/PLAN.md`)
+- The integration page's profile form takes the destinations per person as one mapping, and its policy form names the target fields of a custom channel by their raw keys.
+- Users cannot enter their own destination; only an administrator can.
 - Scripts or other actions as a destination (for example buttons through `telegram_bot.send_message`).
 - Not checked with a real destination: any real notify integration, a real notify entity; only the dev stubs and fakes.
 - The cap per minute starts again after a restart or reload.
-- The Help page and the introduction do not mention custom channels.
+- Not seen on screen: the per-person screens in German, French and Spanish, narrow screens, the Help question.
 - `notify_services` offers `send_message` in the mail service picker; it is no mail service.
 
 ## Found while building Phase 24, not fixed
 - Mail and speech: every second update of a message sends again. The first update records the row as `skipped` (`already_sent`), so the next update no longer sees `sent`. Reproduced for mail with a temporary test (four calls with one ID, two mails); speech follows the same path, not run. Custom channels keep the `sent` row.
+- `scripts/docs_check.py` also reads Markdown under `.claude/worktrees/`, so `make check` fails while a worktree with `node_modules` exists.
+- The policy flow has no target fields for `inbox` (`TARGET_CHANNELS_WITH_FIELDS` in `hub/flows.py`), although the panel can send them for a policy that names its own recipients. Seen in the source, not tested.

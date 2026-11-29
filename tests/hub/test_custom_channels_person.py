@@ -1,4 +1,4 @@
-"""Custom channels with a destination for each person (D-304 to D-306)."""
+"""Custom channels with a destination for each person (D-304, D-305)."""
 
 from typing import Any
 
@@ -16,6 +16,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
+from custom_components.heads_up.diagnostics import async_get_config_entry_diagnostics
 from custom_components.heads_up.hub.panel_data import attention
 
 from ..test_rules import add_rule, rule_id, set_state
@@ -463,3 +464,13 @@ async def test_a_dry_run_lists_the_people_and_sends_nothing(
         (BEN, "sent"),
     ]
     assert chat == []
+
+
+async def test_diagnostics_hide_the_destinations_of_people(
+    hass: HomeAssistant, entry: MockConfigEntry, chat: list[ServiceCall]
+) -> None:
+    await household(hass, entry)
+    await send(hass, entry)
+    found = await async_get_config_entry_diagnostics(hass, entry)
+    for secret in ("111", "222", "333"):
+        assert f"'{secret}'" not in str(found)

@@ -608,9 +608,9 @@ The event `heads_up_delivery_failed` carries the same reasons. See [Mail](config
 
 ### A message did not arrive on a channel of your own
 
-1. Open the panel, Configuration, Channels, open the channel and press Send test.
+1. Open the panel, Configuration, Channels, open the channel and press Send test. With a destination per person, choose the person; if they are not offered, enter their destination on the Recipients page and tick the channel there.
 2. Open the message in the Message Log and read the reason of the channel.
-3. Look up the reason under [Your own channels](configuration.md#policies-deleting-and-failures).
+3. Look up the reason under [Your own channels](configuration.md#channels-of-your-own-policies-and-messages).
 
 An update of a message that was sent there is not sent again.
 

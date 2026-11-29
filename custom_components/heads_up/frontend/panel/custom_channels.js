@@ -4,7 +4,16 @@
 export const STRINGS = {
   en: {
     heading: "Your channels",
-    intro: "A channel of your own sends one notify call to a fixed destination.",
+    intro: "A channel of your own sends a notify call: to one fixed destination, or to a destination for each person.",
+    mode: "Who it reaches",
+    modes: { fixed: "One fixed destination", person_target: "Each person's own entity or action", person_value: "One action, a value per person" },
+    mode_hint: "Cannot be changed later.",
+    own_each: "Each person's own entity or action",
+    value_each: "a value per person",
+    profile_hint: "Each person ticks this channel and enters their destination on the Recipients page.",
+    person_placeholders: " With a destination per person also {person} and {person_id}.",
+    test_person: "Test with",
+    test_nobody: "Nobody has entered a destination for this channel.",
     col_channel: "Channel",
     col_target: "Sends to",
     none: "No channels of your own.",
@@ -41,6 +50,7 @@ export const STRINGS = {
     invalid: "This channel cannot be used. Save it again.",
     used_by: "Used by {names}. Remove it from those policies first.",
     errors: {
+      target_mode_unknown: "Choose who the channel reaches.",
       name_required: "Enter a name.",
       name_exists: "Another channel already has this name.",
       channel_id_invalid: "The ID is custom_ followed by up to 40 lowercase letters, digits or _.",
@@ -59,7 +69,16 @@ export const STRINGS = {
   },
   de: {
     heading: "Eigene Kanäle",
-    intro: "Ein eigener Kanal sendet einen Notify-Aufruf an ein festes Ziel.",
+    intro: "Ein eigener Kanal sendet einen Notify-Aufruf: an ein festes Ziel oder an ein Ziel je Person.",
+    mode: "Wen er erreicht",
+    modes: { fixed: "Ein festes Ziel", person_target: "Eigene Entität oder Aktion je Person", person_value: "Eine Aktion, ein Wert je Person" },
+    mode_hint: "Später nicht änderbar.",
+    own_each: "Eigene Entität oder Aktion je Person",
+    value_each: "ein Wert je Person",
+    profile_hint: "Jede Person wählt diesen Kanal auf der Seite Empfänger aus und trägt ihr Ziel ein.",
+    person_placeholders: " Bei einem Ziel je Person auch {person} und {person_id}.",
+    test_person: "Testen mit",
+    test_nobody: "Niemand hat ein Ziel für diesen Kanal eingetragen.",
     col_channel: "Kanal",
     col_target: "Sendet an",
     none: "Keine eigenen Kanäle.",
@@ -96,6 +115,7 @@ export const STRINGS = {
     invalid: "Dieser Kanal ist nicht nutzbar. Speichere ihn erneut.",
     used_by: "Verwendet von {names}. Entferne ihn zuerst aus diesen Richtlinien.",
     errors: {
+      target_mode_unknown: "Wähle, wen der Kanal erreicht.",
       name_required: "Gib einen Namen ein.",
       name_exists: "Ein anderer Kanal hat diesen Namen bereits.",
       channel_id_invalid: "Die ID ist custom_ gefolgt von bis zu 40 Kleinbuchstaben, Ziffern oder _.",
@@ -114,7 +134,16 @@ export const STRINGS = {
   },
   fr: {
     heading: "Vos canaux",
-    intro: "Un canal à vous envoie un appel notify à une destination fixe.",
+    intro: "Un canal à vous envoie un appel notify : à une destination fixe ou à une destination par personne.",
+    mode: "Qui il atteint",
+    modes: { fixed: "Une destination fixe", person_target: "L'entité ou l'action de chaque personne", person_value: "Une action, une valeur par personne" },
+    mode_hint: "Non modifiable ensuite.",
+    own_each: "L'entité ou l'action de chaque personne",
+    value_each: "une valeur par personne",
+    profile_hint: "Chaque personne coche ce canal et saisit sa destination sur la page Destinataires.",
+    person_placeholders: " Avec une destination par personne aussi {person} et {person_id}.",
+    test_person: "Tester avec",
+    test_nobody: "Personne n'a saisi de destination pour ce canal.",
     col_channel: "Canal",
     col_target: "Envoie à",
     none: "Aucun canal à vous.",
@@ -151,6 +180,7 @@ export const STRINGS = {
     invalid: "Ce canal est inutilisable. Enregistrez-le de nouveau.",
     used_by: "Utilisé par {names}. Retirez-le d'abord de ces règles.",
     errors: {
+      target_mode_unknown: "Choisissez qui le canal atteint.",
       name_required: "Saisissez un nom.",
       name_exists: "Un autre canal porte déjà ce nom.",
       channel_id_invalid: "L'ID est custom_ suivi d'au plus 40 minuscules, chiffres ou _.",
@@ -169,7 +199,16 @@ export const STRINGS = {
   },
   es: {
     heading: "Tus canales",
-    intro: "Un canal propio envía una llamada notify a un destino fijo.",
+    intro: "Un canal propio envía una llamada notify: a un destino fijo o a un destino por persona.",
+    mode: "A quién llega",
+    modes: { fixed: "Un destino fijo", person_target: "La entidad o acción de cada persona", person_value: "Una acción, un valor por persona" },
+    mode_hint: "No se puede cambiar después.",
+    own_each: "La entidad o acción de cada persona",
+    value_each: "un valor por persona",
+    profile_hint: "Cada persona marca este canal y escribe su destino en la página Destinatarios.",
+    person_placeholders: " Con un destino por persona también {person} y {person_id}.",
+    test_person: "Probar con",
+    test_nobody: "Nadie ha escrito un destino para este canal.",
     col_channel: "Canal",
     col_target: "Envía a",
     none: "No hay canales propios.",
@@ -206,6 +245,7 @@ export const STRINGS = {
     invalid: "Este canal no se puede usar. Guárdalo de nuevo.",
     used_by: "Usado por {names}. Quítalo antes de esas políticas.",
     errors: {
+      target_mode_unknown: "Elige a quién llega el canal.",
       name_required: "Escribe un nombre.",
       name_exists: "Otro canal ya tiene este nombre.",
       channel_id_invalid: "El ID es custom_ seguido de hasta 40 letras minúsculas, cifras o _.",
@@ -225,6 +265,8 @@ export const STRINGS = {
 };
 
 export const PLACEHOLDERS = ["severity", "title", "message", "id", "tag"];
+export const PERSON_PLACEHOLDERS = ["person", "person_id"]; // a channel with a destination each
+export const MODES = ["fixed", "person_target", "person_value"];
 const PREFIX = "custom_";
 
 export function fill(template, params) {
@@ -232,7 +274,7 @@ export function fill(template, params) {
 }
 
 export function blankValues() {
-  return { name: "", channel_id: "", target_kind: "entity", entity_id: "", service: "", target: "", data: "", title: "", message: "", quiet: "send", per_minute: 10 };
+  return { name: "", channel_id: "", target_mode: "fixed", target_kind: "entity", entity_id: "", service: "", target: "", data: "", title: "", message: "", quiet: "send", per_minute: 10 };
 }
 
 export function fromChannel(channel) {
@@ -241,6 +283,7 @@ export function fromChannel(channel) {
     ...blankValues(),
     name: channel.name,
     channel_id: data.channel_id || "",
+    target_mode: data.target_mode || "fixed",
     target_kind: data.target_kind || "entity",
     entity_id: data.entity_id || "",
     service: data.service || "",
@@ -264,16 +307,32 @@ export function parseData(text) {
   }
 }
 
-// What goes to the channel flow: the fields of the chosen kind, optional ones only when set.
+// What a channel of these values sends to: "entity", "service" or nothing of its own.
+export function kindOf(values) {
+  if (values.target_mode === "person_target") return "";
+  return values.target_mode === "person_value" ? "service" : values.target_kind;
+}
+
+// Extra data goes to a notify action: the channel's, or a person's own one.
+export function takesData(values) {
+  return values.target_mode !== "fixed" || values.target_kind === "service";
+}
+
+// What goes to the channel flow: the fields of the chosen mode and kind, optional ones only
+// when set. The mode is chosen when the channel is added.
 export function toFlowData(values, isNew) {
-  const data = { name: String(values.name).trim(), target_kind: values.target_kind, quiet: values.quiet, per_minute: Number(values.per_minute) };
+  const data = { name: String(values.name).trim(), quiet: values.quiet, per_minute: Number(values.per_minute) };
   if (isNew && String(values.channel_id).trim()) data.channel_id = String(values.channel_id).trim();
-  if (values.target_kind === "entity") {
-    if (values.entity_id) data.entity_id = values.entity_id;
-  } else {
-    if (values.service) data.service = values.service;
-    const targets = String(values.target || "").split(",").map((v) => v.trim()).filter(Boolean);
+  if (isNew) data.target_mode = values.target_mode;
+  const kind = kindOf(values);
+  if (kind) data.target_kind = kind;
+  if (kind === "entity" && values.entity_id) data.entity_id = values.entity_id;
+  if (kind === "service" && values.service) data.service = values.service;
+  if (values.target_mode === "fixed" && kind === "service") {
+    const targets = splitValues(values.target);
     if (targets.length) data.service_target = targets;
+  }
+  if (takesData(values)) {
     const extra = parseData(values.data);
     if (extra) data.service_data = extra;
   }
@@ -281,10 +340,14 @@ export function toFlowData(values, isNew) {
   return data;
 }
 
-function templateProblem(text, limit) {
+export function splitValues(text) {
+  return String(text || "").split(",").map((v) => v.trim()).filter(Boolean);
+}
+
+function templateProblem(text, limit, allowed) {
   const value = String(text || "");
   if (value.length > limit) return "custom_template_too_long";
-  return [...value.matchAll(/\{(\w*)\}/g)].some((m) => !PLACEHOLDERS.includes(m[1])) ? "custom_template_placeholder" : null;
+  return [...value.matchAll(/\{(\w*)\}/g)].some((m) => !allowed.includes(m[1])) ? "custom_template_placeholder" : null;
 }
 
 // The problems the page can see before saving, as the error codes of the server.
@@ -293,19 +356,30 @@ export function validate(values, isNew) {
   if (!String(values.name).trim()) found.push("name_required");
   const id = String(values.channel_id || "").trim();
   if (isNew && id && !/^custom_[a-z0-9_]{1,40}$/.test(id.startsWith(PREFIX) ? id : PREFIX + id)) found.push("channel_id_invalid");
-  if (values.target_kind === "entity") {
-    if (!values.entity_id) found.push("notify_entity_required");
-  } else {
-    if (!values.service) found.push("notify_service_required");
-    if (parseData(values.data) === null) found.push("service_data_not_mapping");
-  }
+  const kind = kindOf(values);
+  if (kind === "entity" && !values.entity_id) found.push("notify_entity_required");
+  if (kind === "service" && !values.service) found.push("notify_service_required");
+  if (takesData(values) && parseData(values.data) === null) found.push("service_data_not_mapping");
+  const allowed = values.target_mode === "fixed" ? PLACEHOLDERS : [...PLACEHOLDERS, ...PERSON_PLACEHOLDERS];
   for (const [key, limit] of [["title", 200], ["message", 2000]]) {
-    const problem = templateProblem(values[key], limit);
+    const problem = templateProblem(values[key], limit, allowed);
     if (problem && !found.includes(problem)) found.push(problem);
   }
   const rate = Number(values.per_minute);
   if (!Number.isInteger(rate) || rate < 1 || rate > 600) found.push("per_minute_range");
   return found;
+}
+
+// Where a channel sends, in words, for its row.
+export function destinationText(channel, t) {
+  if (channel.mode === "person_target") return t.own_each;
+  if (channel.mode === "person_value") return `${channel.destination} · ${t.value_each}`;
+  return channel.destination;
+}
+
+// The persons a channel per person can be tested with: those who entered a destination.
+export function testPersons(channel, profiles) {
+  return (profiles || []).filter((p) => (p.custom_targets || {})[channel.channel_id]).map((p) => ({ value: p.person, label: p.name }));
 }
 
 // The section of the Channels page. It keeps its own state and repaints only itself.
@@ -384,16 +458,21 @@ export function section(ctx) {
     box.append(ui.field(t.name, ui.textInput(values.name, set("name"))));
     if (own) box.append(hint(fill(t.id_fixed, { id: values.channel_id })));
     else box.append(ui.field(t.id, ui.textInput(values.channel_id, set("channel_id"), { placeholder: PREFIX, spellcheck: false, autocapitalize: "off" }), t.id_hint));
-    box.append(ui.field(t.kind, ui.selectInput(["entity", "service"].map((k) => ({ value: k, label: t.kinds[k] })), values.target_kind, (v) => { values.target_kind = v; message = ""; render(); })));
-    if (values.target_kind === "entity") {
+    if (!own) box.append(ui.field(t.mode, ui.selectInput(MODES.map((k) => ({ value: k, label: t.modes[k] })), values.target_mode, (v) => { values.target_mode = v; message = ""; render(); }), t.mode_hint));
+    if (values.target_mode !== "fixed") box.append(hint(t.profile_hint));
+    if (values.target_mode === "fixed") box.append(ui.field(t.kind, ui.selectInput(["entity", "service"].map((k) => ({ value: k, label: t.kinds[k] })), values.target_kind, (v) => { values.target_kind = v; message = ""; render(); })));
+    const kind = kindOf(values);
+    if (kind === "entity") {
       const options = (data.choices.notify_entities || []).map((e) => ({ value: e.id, label: `${e.name} (${e.id})` }));
       if (values.entity_id && !options.some((o) => o.value === values.entity_id)) options.push({ value: values.entity_id, label: values.entity_id });
       box.append(ui.field(t.entity, choose("entity_id", options)));
-    } else {
+    } else if (kind === "service") {
       const names = (data.choices.notify_services || []).filter((n) => n !== "send_message");
       if (values.service && !names.includes(values.service)) names.push(values.service);
       box.append(ui.field(t.service, choose("service", names.map((n) => ({ value: n, label: `notify.${n}` })))));
-      box.append(wide(ui.field(t.target, ui.textInput(values.target, set("target"), { spellcheck: false, autocapitalize: "off" }), t.target_hint)));
+      if (values.target_mode === "fixed") box.append(wide(ui.field(t.target, ui.textInput(values.target, set("target"), { spellcheck: false, autocapitalize: "off" }), t.target_hint)));
+    }
+    if (takesData(values)) {
       const extra = el("textarea", { value: values.data, rows: 4, spellcheck: false });
       extra.addEventListener("input", () => set("data")(extra.value));
       box.append(wide(ui.field(t.data, extra, t.data_hint)));
@@ -401,7 +480,7 @@ export function section(ctx) {
     box.append(wide(ui.field(t.title_template, ui.textInput(values.title, set("title")), t.title_hint)));
     const body = el("textarea", { value: values.message, rows: 3 });
     body.addEventListener("input", () => set("message")(body.value));
-    box.append(wide(ui.field(t.message_template, body, t.message_hint)), hint(t.placeholders));
+    box.append(wide(ui.field(t.message_template, body, t.message_hint)), hint(values.target_mode === "fixed" ? t.placeholders : t.placeholders + t.person_placeholders));
     box.append(ui.field(t.quiet, ui.selectInput(["send", "skip"].map((k) => ({ value: k, label: t.quiet_options[k] })), values.quiet, set("quiet"))));
     box.append(ui.field(t.per_minute, ui.numberInput(values.per_minute, (v) => set("per_minute")(Number.isNaN(v) ? "" : v), { min: 1, max: 600 }), t.per_minute_hint));
     box.append(hint(t.limits));
@@ -413,10 +492,21 @@ export function section(ctx) {
     if (own) {
       const result = el("div", { className: "hint tl-wide" });
       result.setAttribute("role", "status");
+      const persons = testPersons(own, data.profiles);
+      let person = persons[0]?.value;
+      if (own.mode !== "fixed") {
+        if (persons.length) box.append(ui.field(t.test_person, ui.selectInput(persons, person, (v) => { person = v; })));
+        else box.append(hint(t.test_nobody));
+      }
       test.addEventListener("click", async () => {
+        if (own.mode !== "fixed" && !person) {
+          result.className = "hint tl-wide problems";
+          result.textContent = t.test_nobody;
+          return;
+        }
         result.textContent = "…";
         try {
-          const sent = await hass().callWS({ type: "heads_up/channel_test", channel_id: own.channel_id });
+          const sent = await hass().callWS({ type: "heads_up/channel_test", channel_id: own.channel_id, ...(person ? { person } : {}) });
           result.className = `hint tl-wide ${sent.result === "sent" ? "ok" : "problems"}`;
           result.textContent = sent.result === "sent" ? t.test_sent : fill(t.test_failed, { reason: fmt.reasonText(sent.reason, s) });
         } catch (err) {
@@ -446,7 +536,7 @@ export function section(ctx) {
       const isOpen = open === channel.channel_id;
       const isNew = channel.channel_id === "new";
       const note = channel.problem === "missing" ? t.missing : channel.problem === "invalid" ? t.invalid : "";
-      const target = el("span", { textContent: [channel.destination, note].filter(Boolean).join(" · ") });
+      const target = el("span", { textContent: [isNew ? "" : destinationText(channel, t), note].filter(Boolean).join(" · ") });
       const { item } = ui.tableRow({
         id,
         lead: [
