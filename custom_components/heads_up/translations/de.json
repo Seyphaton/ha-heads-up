@@ -317,6 +317,13 @@
         "send": "Senden",
         "skip": "Überspringen"
       }
+    },
+    "custom_target_mode": {
+      "options": {
+        "fixed": "Ein festes Ziel",
+        "person_target": "Eigene Notify-Entität oder -Aktion je Person",
+        "person_value": "Eine Notify-Aktion, ein Zielwert je Person"
+      }
     }
   },
   "entity": {
@@ -377,6 +384,12 @@
     },
     "unknown_channel_hint": {
       "message": "Den Kanal \"{name}\" gibt es nicht. Meintest du \"{suggestion}\"? Eigene Kanäle: {valid}."
+    },
+    "channel_needs_target": {
+      "message": "Der Kanal \"{name}\" sendet an Personen: Gib Empfänger oder Zielgruppe an."
+    },
+    "channel_takes_no_target": {
+      "message": "Der Kanal \"{name}\" hat ein festes Ziel und nimmt keines an."
     }
   },
   "issues": {
@@ -880,6 +893,7 @@
           "data": {
             "name": "Name",
             "channel_id": "ID",
+            "target_mode": "Wen er erreicht",
             "target_kind": "Senden an",
             "entity_id": "Notify-Entität",
             "service": "Notify-Aktion",
@@ -895,9 +909,10 @@
             "service": "Die Notify-Aktion ohne notify., zum Beispiel telegram_family.",
             "service_target": "Optional. Wird der Aktion als target übergeben.",
             "service_data": "Optional. Wird der Aktion als data übergeben.",
-            "title": "Leer: der Titel der Meldung. Erlaubte Platzhalter: {allowed}.",
-            "message": "Leer: der Text der Meldung. Erlaubte Platzhalter: {allowed}.",
-            "per_minute": "Meldungen über dieser Zahl werden übersprungen. Kritische Meldungen werden immer gesendet."
+            "title": "Leer: der Titel der Meldung. Erlaubte Platzhalter: {allowed}. Bei einem Ziel je Person auch person und person_id.",
+            "message": "Leer: der Text der Meldung. Erlaubte Platzhalter: {allowed}. Bei einem Ziel je Person auch person und person_id.",
+            "per_minute": "Meldungen über dieser Zahl werden übersprungen. Kritische Meldungen werden immer gesendet.",
+            "target_mode": "Später nicht änderbar. Bei einem Ziel pro Person trägst du es in jedem Empfängerprofil ein."
           }
         },
         "reconfigure": {
@@ -919,8 +934,8 @@
             "service": "Die Notify-Aktion ohne notify., zum Beispiel telegram_family.",
             "service_target": "Optional. Wird der Aktion als target übergeben.",
             "service_data": "Optional. Wird der Aktion als data übergeben.",
-            "title": "Leer: der Titel der Meldung. Erlaubte Platzhalter: {allowed}.",
-            "message": "Leer: der Text der Meldung. Erlaubte Platzhalter: {allowed}.",
+            "title": "Leer: der Titel der Meldung. Erlaubte Platzhalter: {allowed}. Bei einem Ziel je Person auch person und person_id.",
+            "message": "Leer: der Text der Meldung. Erlaubte Platzhalter: {allowed}. Bei einem Ziel je Person auch person und person_id.",
             "per_minute": "Meldungen über dieser Zahl werden übersprungen. Kritische Meldungen werden immer gesendet."
           }
         }
@@ -940,7 +955,8 @@
         "custom_template_too_long": "Die Vorlage ist zu lang.",
         "custom_template_placeholder": "Verwende nur die Platzhalter {allowed}.",
         "quiet_unknown": "Wähle senden oder überspringen.",
-        "per_minute_range": "Eine ganze Zahl von 1 bis 600."
+        "per_minute_range": "Eine ganze Zahl von 1 bis 600.",
+        "target_mode_unknown": "Wähle, wen der Kanal erreicht."
       },
       "abort": {
         "reconfigure_successful": "Die Neukonfiguration war erfolgreich."
@@ -1219,7 +1235,8 @@
             "channels": "Akzeptierte Kanäle",
             "mail_address": "E-Mail-Adresse",
             "home_entity": "Zu Hause laut",
-            "zone_entities": "Andere Zonen laut"
+            "zone_entities": "Andere Zonen laut",
+            "custom_targets": "Ziele eigener Kanäle"
           },
           "data_description": {
             "enabled": "Aus: Diese Person erhält auf keinem Kanal etwas, auch keine kritischen Meldungen und auch nicht, wenn sie direkt genannt wird. Banner ohne Ziel bleiben auf ihrem Dashboard sichtbar.",
@@ -1229,7 +1246,8 @@
             "channels": "Kanäle, die diese Person erreichen dürfen. Ein ausgelassener Kanal wird für sie übersprungen.",
             "mail_address": "Wohin die Mail dieser Person geht: die Adresse, die als Ziel des Benachrichtigungsdienstes von der Kanäle-Seite übergeben wird. Aktiviere oben E-Mail bei den Kanälen. Leer: Mail an diese Person scheitert mit no_mail_address.",
             "home_entity": "Optional: ein Eingabe-Schalter oder binärer Sensor, der sagt, dass diese Person zu Hause ist, solange er an ist. Leer: der eigene Zustand der Person, wie Home Assistant ihn meldet. Gilt für At home, Not home, Last to leave, First home, Zielgruppen nach der Zone Home und die Richtlinie Anwesenheit.",
-            "zone_entities": "Optional, für andere Zonen als Home: je Zone ein Eingabe-Schalter oder binärer Sensor, der sagt, dass diese Person in der Zone ist, solange er an ist, eine Zeile je Zone, zum Beispiel zone.work: binary_sensor.anna_at_work. Eine nicht genannte Zone nutzt den eigenen Zustand der Person, wie Home Assistant ihn meldet: die Zone, in der die Person ist."
+            "zone_entities": "Optional, für andere Zonen als Home: je Zone ein Eingabe-Schalter oder binärer Sensor, der sagt, dass diese Person in der Zone ist, solange er an ist, eine Zeile je Zone, zum Beispiel zone.work: binary_sensor.anna_at_work. Eine nicht genannte Zone nutzt den eigenen Zustand der Person, wie Home Assistant ihn meldet: die Zone, in der die Person ist.",
+            "custom_targets": "Je Kanal-ID: entity_id oder service, oder values. Zum Beispiel custom_chat mit values, die eine Chat-ID enthalten."
           }
         },
         "reconfigure": {
@@ -1243,7 +1261,8 @@
             "channels": "Akzeptierte Kanäle",
             "mail_address": "E-Mail-Adresse",
             "home_entity": "Zu Hause laut",
-            "zone_entities": "Andere Zonen laut"
+            "zone_entities": "Andere Zonen laut",
+            "custom_targets": "Ziele eigener Kanäle"
           },
           "data_description": {
             "enabled": "Aus: Diese Person erhält auf keinem Kanal etwas, auch keine kritischen Meldungen und auch nicht, wenn sie direkt genannt wird. Banner ohne Ziel bleiben auf ihrem Dashboard sichtbar.",
@@ -1253,7 +1272,8 @@
             "channels": "Kanäle, die diese Person erreichen dürfen. Ein ausgelassener Kanal wird für sie übersprungen.",
             "mail_address": "Wohin die Mail dieser Person geht: die Adresse, die als Ziel des Benachrichtigungsdienstes von der Kanäle-Seite übergeben wird. Aktiviere oben E-Mail bei den Kanälen. Leer: Mail an diese Person scheitert mit no_mail_address.",
             "home_entity": "Optional: ein Eingabe-Schalter oder binärer Sensor, der sagt, dass diese Person zu Hause ist, solange er an ist. Leer: der eigene Zustand der Person, wie Home Assistant ihn meldet. Gilt für At home, Not home, Last to leave, First home, Zielgruppen nach der Zone Home und die Richtlinie Anwesenheit.",
-            "zone_entities": "Optional, für andere Zonen als Home: je Zone ein Eingabe-Schalter oder binärer Sensor, der sagt, dass diese Person in der Zone ist, solange er an ist, eine Zeile je Zone, zum Beispiel zone.work: binary_sensor.anna_at_work. Eine nicht genannte Zone nutzt den eigenen Zustand der Person, wie Home Assistant ihn meldet: die Zone, in der die Person ist."
+            "zone_entities": "Optional, für andere Zonen als Home: je Zone ein Eingabe-Schalter oder binärer Sensor, der sagt, dass diese Person in der Zone ist, solange er an ist, eine Zeile je Zone, zum Beispiel zone.work: binary_sensor.anna_at_work. Eine nicht genannte Zone nutzt den eigenen Zustand der Person, wie Home Assistant ihn meldet: die Zone, in der die Person ist.",
+            "custom_targets": "Je Kanal-ID: entity_id oder service, oder values. Zum Beispiel custom_chat mit values, die eine Chat-ID enthalten."
           }
         }
       },
@@ -1265,7 +1285,9 @@
         "channels_required": "Mindestens einen Kanal wählen.",
         "mail_address_too_long": "Die Adresse darf höchstens 254 Zeichen lang sein.",
         "home_entity_invalid": "Wähle einen Eingabe-Schalter oder einen binären Sensor.",
-        "zone_entities_invalid": "Jede Zeile braucht eine Zone (zone.…) und einen Eingabe-Schalter oder binären Sensor."
+        "zone_entities_invalid": "Jede Zeile braucht eine Zone (zone.…) und einen Eingabe-Schalter oder binären Sensor.",
+        "custom_target_invalid": "Ein Ziel eines eigenen Kanals ist dafür nicht gültig.",
+        "notify_service_unknown": "Diese Notify-Aktion gibt es nicht."
       },
       "abort": {
         "reconfigure_successful": "Die Neukonfiguration war erfolgreich."

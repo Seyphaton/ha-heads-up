@@ -54,8 +54,11 @@ def cell_of(
     """One row of the preview as a state and the reason behind it."""
     result, reason = row["result"], row.get("reason")
     custom = hub.channels.get(channel)
-    if isinstance(custom, CustomNotifyChannel) and (problem := custom.problem()) is not None:
-        return "not_set_up", problem
+    if isinstance(custom, CustomNotifyChannel):
+        # A person without a destination is left to the result below (skipped).
+        problem = custom.problem(row.get("person"))
+        if problem not in (None, "no_destination"):
+            return "not_set_up", problem
     if channel == "mail" and not options.get(OPT_MAIL_SERVICE):
         return "not_set_up", "no_mail_service"
     if result == "held":
@@ -102,7 +105,8 @@ def _cell(
         found = who.get(key)
         if found is None or _RANK[state] > _RANK[found["state"]]:
             who[key] = {"key": key, "state": state, "reason": reason, "until": row.get("until")}
-    if channel in (CHANNEL_BANNER, "persistent") or is_custom(channel):
+    fixed = is_custom(channel) and not hub.channels.per_person(channel)
+    if channel in (CHANNEL_BANNER, "persistent") or fixed:
         # No target: the message goes to everyone who has the dashboard or the bell, or to the
         # one destination of a custom channel.
         first: dict[str, Any] | None = next((r for r in rows if r["channel"] == channel), None)
@@ -204,6 +208,8 @@ async def reach(hass: HomeAssistant, hub: HubEngine, options: Mapping[str, Any])
         channel: {"audience": EVERYONE} for channel in ("push", "popup", "mail", "inbox")
     }
     targets[SPEAK] = {"recipients": speakers}
+    for channel in hub.channels.personal_ids():
+        targets[channel] = {"audience": EVERYONE}
     channels = [*CHANNELS, *hub.channels.custom_ids()]
     cells: dict[str, dict[str, Any]] = {channel: {} for channel in channels}
     for severity in SEVERITY_ORDER:

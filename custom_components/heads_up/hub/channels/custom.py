@@ -1,7 +1,8 @@
-"""A custom channel: one notify call per message, to the destination the user chose (D-301).
+"""A custom channel: a notify call per message, or per person, to the destination the user chose
+(D-301, D-304).
 
-No recipients, no buttons and nothing to take back: what a notify service or entity accepted
-cannot be recalled, so an update does not send again.
+No buttons and nothing to take back: what a notify service or entity accepted cannot be
+recalled, so an update does not send again.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from homeassistant.util import dt as dt_util
 
 from ...const import OPT_SEVERITY_DISPLAY
 from ...models import Banner
-from ..custom import CustomChannelConfig
+from ..custom import CustomChannelConfig, Destination
 from .base import Capabilities, Outcome, Result, Target
 from .mail import SEVERITY_WORDS, render
 
@@ -35,37 +36,58 @@ WINDOW = timedelta(seconds=60)
 
 class CustomNotifyChannel:
     available = True
-    capabilities = Capabilities(
-        title=True, buttons=False, clear=False, replace=False, per_user=False
-    )
 
     def __init__(
         self, hass: HomeAssistant, manager: BannerManager, config: CustomChannelConfig
     ) -> None:
         self._hass = hass
         self._manager = manager
-        self.config = config
+        self.apply(config)
         self.name = config.channel_id
         # Kept when the settings change, so editing a channel does not reset its cap.
         self._times: deque[datetime] = deque()
         self._warned: float = -WARN_EVERY
 
+    def apply(self, config: CustomChannelConfig) -> None:
+        """Take the settings of the subentry, at the start and after every change."""
+        self.config = config
+        self.capabilities = Capabilities(
+            title=True, buttons=False, clear=False, replace=False, per_user=config.per_person
+        )
+
     @property
     def skips_quiet(self) -> bool:
         return self.config.quiet == "skip"
 
-    def problem(self) -> str | None:
-        """Why a call to the destination would not arrive, as a reason code."""
-        if self.config.target_kind == "service":
-            return "service_not_found" if self.config.missing(self._hass) else None
-        state = self._hass.states.get(self.config.entity_id)
+    def destination(self, person: str | None = None) -> Destination | None:
+        """Where a send goes; None when a channel per person has nothing for this person."""
+        if not self.config.per_person:
+            return self.config.destination_for()
+        hub = self._manager.hub
+        if hub is None or person is None:
+            return None
+        return self.config.destination_for(
+            hub.resolver.profile(person).custom_targets.get(self.name)
+        )
+
+    def problem(self, person: str | None = None) -> str | None:
+        """Why a send would not arrive, as a reason code."""
+        destination = self.destination(person)
+        if destination is None:
+            return "no_destination"
+        if destination.kind == "service":
+            return "service_not_found" if destination.missing(self._hass) else None
+        state = self._hass.states.get(destination.entity_id)
         if state is None:
             return "target_missing"
         return "target_unavailable" if state.state == STATE_UNAVAILABLE else None
 
-    def _texts(self, message: Banner) -> tuple[str | None, str]:
+    def _texts(self, message: Banner, person: str | None) -> tuple[str | None, str]:
         words = SEVERITY_WORDS.get(self._hass.config.language, SEVERITY_WORDS["en"])
         shown = (self._manager.options.get(OPT_SEVERITY_DISPLAY) or {}).get(message.severity) or {}
+        name = ""
+        if person and (found := self._hass.states.get(person)):
+            name = str(found.attributes.get("friendly_name") or person)
         values = {
             "severity": shown.get("label") or words.get(message.severity, message.severity),
             "title": message.title or message.message,
@@ -73,18 +95,23 @@ class CustomNotifyChannel:
             "id": message.id,
             "tag": message.tag or "",
         }
+        if self.config.per_person:
+            values["person"] = name
+            values["person_id"] = person.split(".", 1)[1] if person and "." in person else ""
         # An empty template is the message's own field, so a message without a title stays one.
         title = render(self.config.title, values) if self.config.title else message.title
         body = render(self.config.message, values) if self.config.message else message.message
         return title or None, body
 
-    def call_for(self, message: Banner) -> tuple[str, dict[str, Any]]:
+    def call_for(
+        self, message: Banner, destination: Destination, person: str | None = None
+    ) -> tuple[str, dict[str, Any]]:
         """The `notify` action and its data."""
-        title, body = self._texts(message)
-        if self.config.target_kind == "entity":
-            state = self._hass.states.get(self.config.entity_id)
+        title, body = self._texts(message, person)
+        if destination.kind == "entity":
+            state = self._hass.states.get(destination.entity_id)
             features = int(state.attributes.get(ATTR_SUPPORTED_FEATURES) or 0) if state else 0
-            data: dict[str, Any] = {"entity_id": self.config.entity_id, "message": body}
+            data: dict[str, Any] = {"entity_id": destination.entity_id, "message": body}
             if title and features & NotifyEntityFeature.TITLE:
                 data["title"] = title
             elif title:
@@ -93,11 +120,11 @@ class CustomNotifyChannel:
         data = {"message": body}
         if title:
             data["title"] = title
-        if self.config.service_target:
-            data["target"] = list(self.config.service_target)
-        if self.config.service_data:
-            data["data"] = dict(self.config.service_data)
-        return self.config.service, data
+        if destination.target:
+            data["target"] = list(destination.target)
+        if destination.data:
+            data["data"] = dict(destination.data)
+        return destination.service, data
 
     def _allowed(self, message: Banner) -> bool:
         """Count one send against the cap per minute. Critical is counted, never held back."""
@@ -112,12 +139,16 @@ class CustomNotifyChannel:
     async def deliver(self, message: Banner, target: Target) -> Outcome:
         if target.quiet and self.skips_quiet:
             return Outcome(Result.SKIPPED, "quiet_hours")
-        if (problem := self.problem()) is not None:
-            self._warn("%s of channel %s: %s", self.config.destination, self.name, problem)
+        person = target.person
+        destination = self.destination(person)
+        if destination is None:
+            return Outcome(Result.SKIPPED, "no_destination")
+        if (problem := self.problem(person)) is not None:
+            self._warn("%s of channel %s: %s", destination.text, self.name, problem)
             return Outcome(Result.FAILED, problem)
         if not self._allowed(message):
             return Outcome(Result.SKIPPED, "rate_limited")
-        action, data = self.call_for(message)
+        action, data = self.call_for(message, destination, person)
         try:
             await self._hass.services.async_call("notify", action, data, blocking=True)
         except ServiceNotFound:

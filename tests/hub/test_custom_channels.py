@@ -33,8 +33,10 @@ CHAT = "custom_chat"
 
 
 def channel_data(channel_id: str, **data: Any) -> dict[str, Any]:
-    if "service" in data:
-        kind: dict[str, Any] = {"target_kind": "service"}
+    if data.get("target_mode") == "person_target":
+        kind: dict[str, Any] = {}
+    elif "service" in data:
+        kind = {"target_kind": "service"}
     else:
         kind = {"target_kind": "entity", "entity_id": "notify.tv"}
     return {"channel_id": channel_id, "target_mode": "fixed", **kind, **data}
@@ -370,8 +372,9 @@ async def test_a_custom_channel_takes_no_target(
 ) -> None:
     set_person(hass, "person.anna", "home")
     await add_channel(hass, entry)
-    with pytest.raises(vol.Invalid):
+    with pytest.raises(ServiceValidationError) as err:
         await call(hass, entry, to={TV: {"recipients": ["person.anna"]}})
+    assert err.value.translation_key == "channel_takes_no_target"
     # The shared recipients are for the channels that take people.
     await call(hass, entry, channels=["banner", TV], recipients=["person.anna"])
     assert len(tv) == 1
@@ -571,7 +574,10 @@ async def test_the_panel_lists_tests_and_warns(
     await add_policy(hass, entry, "To the TV", type="deliver", channels=[TV])
     client = await hass_ws_client(hass)
 
-    assert (await ws(client, 1, "custom_channels"))["result"] == {TV: "Tv", CHAT: "Chat"}
+    assert (await ws(client, 1, "custom_channels"))["result"] == [
+        {"id": TV, "name": "Tv", "per_person": False},
+        {"id": CHAT, "name": "Chat", "per_person": False},
+    ]
 
     config = (await ws(client, 2, "panel_config"))["result"]
     listed = {c["channel_id"]: c for c in config["custom_channels"]}

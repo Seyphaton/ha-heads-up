@@ -380,8 +380,13 @@ def _expand_targets(data: dict[str, Any]) -> dict[str, Any]:
     to = dict(data.get("to", {}))
     shared = {k: data[k] for k in ("audience", "recipients") if k in data}
     for channel in data["channels"]:
-        if channel in to or channel == "persistent" or is_custom(channel):
-            continue  # a custom channel has its own destination (D-301)
+        if is_custom(channel):
+            # Whether it takes people depends on the channel, so the handler decides.
+            if shared and channel not in to:
+                data[SHARED_TARGET] = dict(shared)
+            continue
+        if channel in to or channel == "persistent":
+            continue
         if channel == "speak":
             if "speakers" in data:
                 to[channel] = {"recipients": data["speakers"]}
@@ -496,7 +501,7 @@ NOTIFY_SCHEMA = vol.All(
             vol.Required("channels"): vol.All(cv.ensure_list, [_channel], vol.Length(min=1)),
             # Accepted but not offered in the form or the docs (D-185): Test send, tests and the
             # stored messages use it. Open: a per-channel target for callers (OPEN_QUESTIONS).
-            vol.Optional("to"): {vol.In(CHANNELS): TARGET_SCHEMA},
+            vol.Optional("to"): {_channel: TARGET_SCHEMA},
             vol.Optional("dismiss"): WHO_CAN,
             vol.Optional("snooze"): WHO_CAN,
             vol.Optional("audience"): NAME,
@@ -837,6 +842,31 @@ def _check_channels(hub: HubEngine | None, channels: list[str]) -> None:
     raise _unknown("unknown_channel", missing[0], hub.channels.custom_ids(), CUSTOM_PREFIX)
 
 
+def _custom_targets(
+    hub: HubEngine, data: dict[str, Any], to: dict[str, dict[str, Any]]
+) -> dict[str, dict[str, Any]]:
+    """The targets of the custom channels (D-304). One with a destination per person needs
+    people, its own `to` or those of the call; one fixed destination takes none, so the shared
+    recipients and audience do not reach it. Removes the shared target from `data`."""
+    shared = data.pop(SHARED_TARGET, None)
+    to = dict(to)
+    for channel in (c for c in data["channels"] if is_custom(c)):
+        if not hub.channels.per_person(channel):
+            if channel in to:
+                raise _channel_error("channel_takes_no_target", channel)
+        elif channel not in to:
+            if shared is None:
+                raise _channel_error("channel_needs_target", channel)
+            to[channel] = dict(shared)
+    return to
+
+
+def _channel_error(key: str, channel: str) -> ServiceValidationError:
+    return ServiceValidationError(
+        translation_domain=DOMAIN, translation_key=key, translation_placeholders={"name": channel}
+    )
+
+
 def _response(result: dict[str, Any], planned: list[Planned] | None) -> dict[str, Any]:
     counts = HubEngine.counts(planned) if planned is not None else {}
     reasons = HubEngine.reasons(planned) if planned is not None else []
@@ -864,6 +894,7 @@ async def _notify(call: ServiceCall) -> ServiceResponse:
         raise _hub_off()
     dry_run = data.pop("dry_run", False)
     _check_channels(hub, data["channels"])
+    to = _custom_targets(hub, data, to)
     to, policy = _check_names(hub, to, data.get("policy"))
     if policy is not None:
         data["policy"] = policy
@@ -931,6 +962,8 @@ def _shortcut(channel: str) -> Callable[[ServiceCall], Coroutine[Any, Any, Servi
     return handler
 
 
+# Where the schema leaves the shared recipients for the custom channels of a call.
+SHARED_TARGET = "_shared_target"
 # The actions whose form offers every channel, the custom ones included.
 CHANNEL_FORMS = ("notify", "clear_notifications")
 # The custom channels the forms list now.

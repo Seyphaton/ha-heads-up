@@ -31,6 +31,7 @@ from ..const import (
     ZONE_KINDS,
 )
 from .audiences import BUILTINS, Audience, parse_audience
+from .custom import configs as custom_configs
 from .identity import AREA_PREFIX, GROUP_PREFIX, dangling_name
 from .presence import PresenceTracker, in_zone, is_unknown
 from .recipients import (
@@ -81,6 +82,8 @@ class HubResolver:
         self._audiences: dict[str, Audience] = {}
         self._groups: dict[str, Group] = {}
         self._profiles: dict[str, StoredProfile] = {}
+        # The custom channels with a destination for each person (D-304).
+        self._personal: set[str] = set()
         # Set by the integration: the audience an entity of its own stands for (D-186).
         # Every audience name with the entity ID of its sensor; a call names it by the ID (D-198).
         self.audience_entities: Callable[[], dict[str, str]] = lambda: {}
@@ -101,6 +104,7 @@ class HubResolver:
         self._groups = {g.key: g for g in groups if g is not None}
         profiles = (parse_profile(s) for s in subentries.values())
         self._profiles = {p.person: p for p in profiles if p is not None}
+        self._personal = {c.channel_id for c in custom_configs(subentries.values()) if c.per_person}
         self.presence.refresh()  # a changed home entity takes effect at once
 
     def household(self, audience_key: str) -> list[str]:
@@ -455,6 +459,8 @@ class HubResolver:
             out.skipped.append(Skipped(person, "channel_not_accepted"))
         elif channel == CHANNEL_MAIL and not profile.mail_address:
             out.skipped.append(Skipped(person, "no_mail_address"))
+        elif channel in self._personal and channel not in profile.custom_targets:
+            out.skipped.append(Skipped(person, "no_destination"))
         elif channel != "push":
             out.recipients.append(Recipient(person, "person", person))
         elif not profile.devices:

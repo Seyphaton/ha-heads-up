@@ -219,6 +219,7 @@ def custom_channels(hass: HomeAssistant, hub: Any, subs: list[Any]) -> list[dict
                 "subentry_id": sub.subentry_id,
                 "data": dict(sub.data),
                 "destination": config.destination if config else "",
+                "mode": config.target_mode if config else "fixed",
                 "problem": "invalid"
                 if config is None
                 else ("missing" if config.missing(hass) else None),
@@ -314,6 +315,7 @@ async def editors(hass: HomeAssistant, manager: BannerManager, entry: Any) -> di
                 "enabled": profile.enabled,
                 "channels": list(profile.channels),
                 "mail_address": profile.mail_address,
+                "custom_targets": {k: dict(v) for k, v in profile.custom_targets.items()},
                 "home_entity": profile.home_entity,
                 "zone_entities": dict(profile.zone_entities),
                 "devices": [
@@ -357,6 +359,8 @@ async def editors(hass: HomeAssistant, manager: BannerManager, entry: Any) -> di
         else {}
     )
     if hub:
+        for channel in hub.channels.personal_ids():
+            known[channel] = hub.recipients.known(channel)
         # The persons of the "people" target of a policy whose channels come from the call (D-181).
         known["people"] = hub.recipients.known("popup")
         # Speech is offered by key: a group and an area are not undone by a rename (D-199).

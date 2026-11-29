@@ -101,6 +101,7 @@ NOBODY_REASONS = frozenset(
         "no_user",
         "presence_unknown",
         "no_mail_address",
+        "no_destination",
         RATE_LIMITED,
     }
 )
@@ -141,6 +142,13 @@ def source_key(banner: Banner) -> str:
 
 # The channels that deliver to a person and so leave a copy (the banner too, by its people).
 MIRROR_CHANNELS = ("push", "popup", "mail")
+
+
+def _mirrors(channel: str) -> bool:
+    """Whether a delivery to a person on this channel leaves an inbox copy: a custom channel
+    does when it reaches a person (the caller checks that there is one)."""
+    return channel in MIRROR_CHANNELS or is_custom(channel)
+
 
 # How the reason a message ended is kept on an inbox item (the rest is `cleared`).
 INBOX_REASONS = {
@@ -196,7 +204,13 @@ class HubEngine:
         self.chain = Chain()
         self.chain.replace(QuietHoursStage(self.policies, hass))
         self.chain.replace(
-            PresenceStage(hass, self.policies, self.resolver.zone_entity, self.resolver.household)
+            PresenceStage(
+                hass,
+                self.policies,
+                self.resolver.zone_entity,
+                self.resolver.household,
+                self.channels.personal_ids,
+            )
         )
         self._unsub_arrival: CALLBACK_TYPE | None = None
         self._unsub_quiet: CALLBACK_TYPE | None = None
@@ -355,7 +369,9 @@ class HubEngine:
                     result, reason = Result.SKIPPED, "no_recipients"
                 planned.append(Planned(channel, "", result, reason))
                 continue
-            if channel not in TARGET_CHANNELS:  # persistent and custom: no recipients
+            personal = self.channels.per_person(channel)
+            if channel not in TARGET_CHANNELS and not personal:
+                # Persistent and a custom channel with one destination: no recipients.
                 if waiting:
                     planned.append(Planned(channel, "", Result.HELD, "waiting_for_condition"))
                 elif available and is_custom(channel) and (channel, "") in delivered:
@@ -392,7 +408,7 @@ class HubEngine:
         delivered: frozenset[tuple[str, str]],
     ) -> Planned:
         """A recipient that speech or mail already reached is skipped on an update (D-166)."""
-        reason = NOT_REPEATED_ON_UPDATE.get(channel)
+        reason = "already_sent" if is_custom(channel) else NOT_REPEATED_ON_UPDATE.get(channel)
         if available and reason and (channel, who.key) in delivered:
             return Planned(channel, who.key, Result.SKIPPED, reason, who)
         return self._planned(channel, who.key, available, who)
@@ -897,7 +913,8 @@ class HubEngine:
                     held_back = self._held_back(step.banner, item, step.target, update)
                     if held_back is not None:
                         outcome = Outcome(Result.SKIPPED, held_back)
-                        if row is not None and row.state is State.SENT:
+                        sent = (State.SENT, State.CLEARED) if is_custom(item.channel) else ()
+                        if row is not None and (row.state is State.SENT or row.state in sent):
                             # The earlier delivery stays: a later clear still takes it back.
                             self._suppressed(banner.id, item, held_back)
                             results.append((item, outcome))
@@ -959,7 +976,7 @@ class HubEngine:
         for item, outcome in results:
             if outcome.result is not Result.SENT:
                 continue
-            if item.channel in MIRROR_CHANNELS and item.who is not None and item.who.person:
+            if _mirrors(item.channel) and item.who is not None and item.who.person:
                 reached.setdefault(item.who.person, []).append(item.channel)
             elif item.channel == CHANNEL_BANNER:
                 for person in self._banner_persons(banner):
@@ -1038,9 +1055,10 @@ class HubEngine:
         if item.channel == CHANNEL_BANNER:
             return None
         if update and is_custom(item.channel):
-            # Nothing can be replaced there. Suppressed here, so the sent row stays.
+            # Nothing can be replaced there. Suppressed here, so the row stays as it is; a row
+            # cleared by a dismissal or snooze is sent again when the snooze ends, not here.
             row = self.ledger.rows.get((banner.id, item.channel, item.recipient))
-            if row is not None and row.state is State.SENT:
+            if row is not None and row.state in (State.SENT, State.CLEARED):
                 return "already_sent"
         if update and self.limiter.duplicate(banner, item.channel, item.recipient):
             return DUPLICATE
@@ -1652,7 +1670,7 @@ class HubEngine:
                 outcome = Outcome(Result.SKIPPED, RATE_LIMITED)
             else:
                 outcome = await self.channels.get(channel).deliver(step.banner, step.target)
-                if outcome.result is Result.SENT and row.person and channel in MIRROR_CHANNELS:
+                if outcome.result is Result.SENT and row.person and _mirrors(channel):
                     self._mirror_one(banner, channel, row.person)  # a held delivery, now sent
             self._record(message_id, channel, recipient, outcome, row.person, "released")
 
@@ -1971,11 +1989,13 @@ class HubEngine:
             )
         return planned
 
-    async def test_channel(self, message: Banner) -> Outcome:
+    async def test_channel(self, message: Banner, person: str | None = None) -> Outcome:
         """One real send to the channel of the message, past every policy: whether the
         destination works (D-301)."""
-        outcome = await self.channels.get(message.channels[0]).deliver(message, Target(""))
-        self._trace(message.id, message.channels[0], "", outcome.result.value, outcome.reason)
+        key = person or ""
+        target = Target(key, "person" if person else "", person)
+        outcome = await self.channels.get(message.channels[0]).deliver(message, target)
+        self._trace(message.id, message.channels[0], key, outcome.result.value, outcome.reason)
         return outcome
 
     def note(self, message_id: str, channel: str, recipient: str, result: str, reason: str) -> None:
