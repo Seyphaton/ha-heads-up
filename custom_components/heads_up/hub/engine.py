@@ -872,7 +872,7 @@ class HubEngine:
             if (
                 resume
                 and row is not None
-                and (row.hold or (row.state is State.SENT and not resend))
+                and (row.hold or (row.state is State.SENT and not row.waiting and not resend))
             ):
                 continue  # sent or held before the restart: never send twice
             repeat = NOT_REPEATED_ON_UPDATE.get(item.channel)
@@ -942,6 +942,16 @@ class HubEngine:
                 channel.warn_missing(item.recipient)  # type: ignore[attr-defined]
             if item.channel == "speak" and not startup and outcome.reason in NO_SPEAKER:
                 await warn_speech(self.hass, item.recipient, outcome.reason or "")
+            # An update made the message wait again: what went out stays where it is, so a
+            # clear or a dismissal during the wait still takes it back (D-312).
+            waits = (
+                row is not None
+                and row.state is State.SENT
+                and outcome.reason == "waiting_for_condition"
+            )
+            if row is not None and waits:
+                row.waiting = True
+                self.ledger.put(row)
             self._record(
                 banner.id,
                 item.channel,
@@ -949,6 +959,7 @@ class HubEngine:
                 outcome,
                 item.who.person if item.who else None,
                 origin,
+                keep_row=waits,
             )
             results.append((item, outcome))
         if not startup:
