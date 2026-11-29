@@ -386,7 +386,7 @@ Every policy that fits a message acts. There is no order and no mode. The Polici
 A fourth table, Only when named, lists manual policies. Four rules decide what happens when policies meet:
 
 1. Where two calming policies disagree, the calmer result counts: a summary, then drop, then wait, then send quietly.
-2. Escalations and reminders count from when the message was created. Reminders on one channel share the shortest rhythm, and each reminder keeps its own count.
+2. Escalations and reminders count from when the message was created. A watch rule that shows again, and a new severity, start them again. Reminders on one channel share the shortest rhythm, and each reminder keeps its own count.
 3. A Get through entry keeps the messages it fits out of every summary. Quiet hours do not apply to them for the people the entry covers.
 4. Presence is never passed: nothing is spoken into an empty house.
 
@@ -502,6 +502,7 @@ While nobody acknowledges, the policy repeats the notification.
 - Only people who still have the notification are reminded. Someone who dismissed or snoozed it is left out, and when a snooze ends they are notified again. When nobody is left the reminder stops.
 - Reminders also repeat what Deliver, Escalation and Fallback sent. Reminders repeat the push with the same tag, so the phone replaces it.
 - With Only if, a reminder whose condition is false skips that repeat and tries again after its time.
+- When an Only if or a Faster while condition changes, the next repeat is counted from the last repeat, or from when the reminder started if it has not repeated yet. If that time has passed, it repeats at once.
 
 ### Quiet hours
 

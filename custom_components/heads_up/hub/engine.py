@@ -1266,11 +1266,11 @@ class HubEngine:
                 continue
             if policy.type == "reminder":
                 # Faster while: the next repeat follows the rhythm in force now.
-                banner = self.lookup(row.message_id)
-                if banner is None:
+                if self.lookup(row.message_id) is None:
                     continue
-                start = row.updated_at if row.count else banner.created_at
-                due = start + timedelta(minutes=self.policies.every_minutes(policy))
+                # Counted from the start of the timer or its last repeat, never from the creation
+                # of the message: a watch rule that shows again was created long before.
+                due = row.updated_at + timedelta(minutes=self.policies.every_minutes(policy))
                 row.due = max(due, now)
                 self.ledger.put(row)
                 self._schedule(row)
