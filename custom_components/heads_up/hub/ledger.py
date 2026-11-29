@@ -56,6 +56,14 @@ class Delivery:
     # A sent row whose message waits for its condition again (D-312): what went out is still
     # there, and the next appearance sends it anew, also after a restart.
     waiting: bool = False
+    # A row that is held, skipped or failed after an earlier delivery went out: that one is
+    # still with the recipient, so a clear and a dismissal take it back (D-313).
+    earlier: bool = False
+
+    @property
+    def with_recipient(self) -> bool:
+        """Whether the recipient has a delivery of this message that can be taken back."""
+        return self.state is State.SENT or self.earlier
 
     @property
     def key(self) -> tuple[str, str, str]:
@@ -86,6 +94,7 @@ class Delivery:
             count=int(raw.get("count", 0)),
             hold=raw.get("hold"),
             waiting=bool(raw.get("waiting", False)),
+            earlier=bool(raw.get("earlier", False)),
         )
 
 
