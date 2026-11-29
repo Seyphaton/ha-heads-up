@@ -15,8 +15,9 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from ...const import CHANNEL_BANNER, POLICY_CHANNELS
+from ...const import CHANNEL_BANNER
 from ...models import Banner
+from ..custom import is_custom, policy_channel
 from .models import Policy
 
 CHANNELS_FROM = ("policy", "call", "failed")
@@ -42,7 +43,7 @@ def check(data: dict[str, Any], kind: str) -> dict[str, str]:
         channels = data.get("channels") or []
         if not channels:
             errors["channels"] = "channels_required"
-        elif any(c not in POLICY_CHANNELS for c in channels):
+        elif not all(policy_channel(c) for c in channels):
             errors["channels"] = "channel_unknown"
     return errors
 
@@ -54,7 +55,8 @@ def target_keys(data: dict[str, Any]) -> list[str]:
         return []
     if (data.get("channels_from") or "policy") != "policy":
         return [PEOPLE_KEY, SPEAK_KEY]
-    return [c for c in data.get("channels") or [] if c != "persistent"]
+    chosen = data.get("channels") or []
+    return [c for c in chosen if c != "persistent" and not is_custom(c)]
 
 
 def _call_people(banner: Banner) -> dict[str, Any] | None:

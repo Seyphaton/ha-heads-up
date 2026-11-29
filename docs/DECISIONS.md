@@ -383,6 +383,7 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - 2026-11-21: Phase 18 (new Overview, D-244, D-245) approved and built on `release/2.0`: status card, Coming up, reach table, audience members and presence times, Overview page, tour in the page, quick shortcuts; Last actions and Top sources reworked after review. `make check`, `make hassfest` and `make dev-smoke` green; checked in the browser pane at desktop and phone width, light and dark, in the three states. Pushed on the maintainer's approval.
 - 2026-11-21: Phase 19 (history store, D-246) approved and built on `release/2.0`: store `heads_up.stats`, recording hooks, `panel_stats`, the Activity cards, Clear history, diagnostics. Checks as above; pushed on the maintainer's approval. Not verified: real devices, German, French and Spanish text on screen, keyboard and screen reader.
 - 2026-11-24: Phase 22 (personal inbox, D-264 to D-277) approved by the maintainer and built on `release/3.0` (from `main` at `520e7e3`), local, not pushed: store, channel, WebSocket commands, sensor, card, All notifications, settings on the channel rows. `make check`, `make hassfest` and `make dev-smoke` green. Phase end waits for the maintainer's approval; Phase 23 is not approved.
+- 2026-11-29: Phase 24 (custom channels, D-301, D-302, `docs/dev/channels/PLAN.md`) approved by the maintainer ("Build it"); built on `feature/custom-channels` from `main` at `a5cbcce`.
 
 ## D-068 `empty` and `not_empty` operators; State is not prefilled
 - Date: 2026-10-27. Phase 11 requested and approved by the maintainer.
@@ -1956,3 +1957,20 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Decision (maintainer, "Yes, check it"): test and fix it.
 - Build: the re-plan counts from the timer row's `updated_at` (armed, or last repeat). This also covers a held message that was released and a policy added later. A reminder that is overdue by that count still repeats at once.
 - Parity (rule 9): tested for a watch rule and for an action.
+
+## D-301 Custom channels: scope of the first step (2026-11-29, maintainer)
+- Context: the maintainer wants channels that are not predefined, added by the user and mapped to a notify call. Phase 24; plan `docs/dev/channels/PLAN.md`.
+- Decision: step one gives each custom channel one fixed destination. Per-person targets may follow; storage and call names must allow them without migration or changed calls. When they come, each channel chooses between an own notify entity or service per person and a `target` value for one shared service.
+- Decision: targets are notify entities and `notify.<name>` services. No scripts.
+- Decision: a Quiet hours "send quietly" follows a setting per channel, `send` or `skip`; new channels start with `send`.
+- Decision: calls name a channel `custom_<id>`, set at creation and never changed.
+- Build choices (proposed with the design, not objected to): no buttons and no clear; an update does not send again; title and message templates with the mail placeholders that need no person; a per-minute cap per channel (default 10, critical passes); the entity state is checked before the call.
+- Alternatives: fixed and per person at once; scripts as a third target; services only; channel IDs without prefix or named by an entity ID.
+- Parity (rule 9): custom channels are hub channels, so watch rules reach them through policies only (D-100); tested for a watch rule and an action.
+- Blast radius: restart after the update; notification path touched (new calls to notify entities and services); nothing changes until a channel is created.
+
+## D-302 Custom channels raise the store versions (2026-11-29, maintainer)
+- Context: an older release does not know a custom channel and can fail on stored messages that name one.
+- Decision (maintainer, "Raise versions"): the stores of banners, deliveries and trace become version 3, so an older release refuses them. The data layout does not change.
+- Alternative: no raise and an upgrade note. Not chosen, although the raise blocks a downgrade for users who never create a channel.
+- Consequences: going back needs a Home Assistant backup from before the update. A dev instance that ran this branch needs `make dev-reset` before it can run an older branch.

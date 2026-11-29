@@ -305,6 +305,18 @@
         "everyone": "Tous ceux qu'il atteint",
         "only": "Seulement ceux-ci"
       }
+    },
+    "custom_target_kind": {
+      "options": {
+        "entity": "Entité de notification",
+        "service": "Action de notification"
+      }
+    },
+    "custom_quiet": {
+      "options": {
+        "send": "Envoyer",
+        "skip": "Ignorer"
+      }
     }
   },
   "entity": {
@@ -359,6 +371,12 @@
     },
     "area_needs_id": {
       "message": "La pièce « {name} » se désigne par son ID de zone. Utilisez {entity_id}."
+    },
+    "unknown_channel": {
+      "message": "Le canal \"{name}\" n'existe pas. Canaux personnalisés : {valid}."
+    },
+    "unknown_channel_hint": {
+      "message": "Le canal \"{name}\" n'existe pas. Vouliez-vous dire \"{suggestion}\" ? Canaux personnalisés : {valid}."
     }
   },
   "issues": {
@@ -850,6 +868,84 @@
     }
   },
   "config_subentries": {
+    "channel": {
+      "entry_type": "Canal",
+      "initiate_flow": {
+        "user": "Ajouter un canal"
+      },
+      "step": {
+        "user": {
+          "title": "Ajouter un canal",
+          "description": "Un canal à vous qui envoie un appel notify à une destination fixe. Les appels et les règles le désignent par son ID.",
+          "data": {
+            "name": "Nom",
+            "channel_id": "ID",
+            "target_kind": "Envoyer à",
+            "entity_id": "Entité de notification",
+            "service": "Action de notification",
+            "service_target": "Cible",
+            "service_data": "Données supplémentaires",
+            "title": "Titre",
+            "message": "Message",
+            "quiet": "Quand les heures calmes demandent un envoi discret",
+            "per_minute": "Messages par minute"
+          },
+          "data_description": {
+            "channel_id": "Commence par custom_ et ne peut plus être modifié. Vide : formé à partir du nom.",
+            "service": "L'action notify sans notify., par exemple telegram_family.",
+            "service_target": "Facultatif. Transmis à l'action comme target.",
+            "service_data": "Facultatif. Transmis à l'action comme data.",
+            "title": "Vide : le titre du message. Variables autorisées : {allowed}.",
+            "message": "Vide : le texte du message. Variables autorisées : {allowed}.",
+            "per_minute": "Les messages au-delà de ce nombre sont ignorés. Les messages critiques sont toujours envoyés."
+          }
+        },
+        "reconfigure": {
+          "title": "Modifier le canal",
+          "description": "Un canal à vous qui envoie un appel notify à une destination fixe. Les appels et les règles le désignent par son ID.",
+          "data": {
+            "name": "Nom",
+            "target_kind": "Envoyer à",
+            "entity_id": "Entité de notification",
+            "service": "Action de notification",
+            "service_target": "Cible",
+            "service_data": "Données supplémentaires",
+            "title": "Titre",
+            "message": "Message",
+            "quiet": "Quand les heures calmes demandent un envoi discret",
+            "per_minute": "Messages par minute"
+          },
+          "data_description": {
+            "service": "L'action notify sans notify., par exemple telegram_family.",
+            "service_target": "Facultatif. Transmis à l'action comme target.",
+            "service_data": "Facultatif. Transmis à l'action comme data.",
+            "title": "Vide : le titre du message. Variables autorisées : {allowed}.",
+            "message": "Vide : le texte du message. Variables autorisées : {allowed}.",
+            "per_minute": "Les messages au-delà de ce nombre sont ignorés. Les messages critiques sont toujours envoyés."
+          }
+        }
+      },
+      "error": {
+        "name_required": "Saisissez un nom.",
+        "name_exists": "Un autre canal porte déjà ce nom.",
+        "channel_id_invalid": "L'ID est custom_ suivi d'au plus 40 minuscules, chiffres ou _.",
+        "channel_id_exists": "Un autre canal a déjà cet ID.",
+        "target_kind_unknown": "Choisissez où envoyer.",
+        "notify_entity_required": "Choisissez une entité de notification.",
+        "notify_entity_not_found": "Cette entité de notification n'existe pas.",
+        "notify_service_required": "Choisissez une action de notification.",
+        "notify_service_unknown": "Cette action de notification n'existe pas.",
+        "service_target_too_long": "Au plus 20 cibles de 254 caractères.",
+        "service_data_not_mapping": "Les données supplémentaires doivent être des clés et des valeurs.",
+        "custom_template_too_long": "Le modèle est trop long.",
+        "custom_template_placeholder": "Utilisez seulement les variables {allowed}.",
+        "quiet_unknown": "Choisissez envoyer ou ignorer.",
+        "per_minute_range": "Un nombre entier de 1 à 600."
+      },
+      "abort": {
+        "reconfigure_successful": "La reconfiguration a réussi."
+      }
+    },
     "rule": {
       "entry_type": "Règle de surveillance",
       "initiate_flow": {

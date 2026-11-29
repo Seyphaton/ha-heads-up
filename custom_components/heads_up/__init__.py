@@ -36,7 +36,7 @@ from .hub.panel import wanted as panel_wanted
 from .hub.rename import follow_renames
 from .manager import BannerManager
 from .sensor import group_entity_ids
-from .services import async_setup_services
+from .services import async_describe_channels, async_setup_services
 from .storage import banner_store, inbox_store, stats_store, trace_store
 from .switch import policy_entity_ids
 from .websocket import async_setup_websocket
@@ -77,6 +77,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HeadsUpConfigEntry) -> b
     if manager.hub is not None:
         sync_policy_issues(hass, manager.hub)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await async_describe_channels(hass, manager.hub)
     await async_add_card(hass)
     await async_sync_panel(hass, panel_wanted(manager.options))
     return True
@@ -107,6 +108,7 @@ def _start_hub(hass: HomeAssistant, entry: HeadsUpConfigEntry, manager: BannerMa
     hub.channels.register(InboxChannel(hub, manager))
     hub.channels.register(PersistentChannel(hass))
     hub.channels.register(MailChannel(hass, hub, manager))
+    hub.sync_channels(entry.subentries, manager)
     manager.subscribe_transitions(hub.on_transition)
 
 
@@ -124,11 +126,13 @@ async def _async_entry_updated(hass: HomeAssistant, entry: HeadsUpConfigEntry) -
         manager.hub.resolver.sync(entry.subentries)
         manager.hub.policies.sync(entry.subentries)
         manager.hub.sync_identity(entry.subentries)
+        manager.hub.sync_channels(entry.subentries, manager)
         manager.hub.on_policies_changed()
         sync_policy_issues(hass, manager.hub)
         notify_audiences_changed(hass)
         async_dispatcher_send(hass, SIGNAL_POLICIES)
     manager.sync_rules(entry.subentries)
+    await async_describe_channels(hass, manager.hub)
     await async_sync_panel(hass, panel_wanted(manager.options))
 
 
@@ -138,6 +142,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: HeadsUpConfigEntry) -> 
         clear_policy_issues(hass)
         await async_remove_card(hass)
         await async_sync_panel(hass, False)
+        await async_describe_channels(hass, None)
         if entry.runtime_data.hub is not None:
             await entry.runtime_data.hub.async_unload()
         await entry.runtime_data.async_unload()

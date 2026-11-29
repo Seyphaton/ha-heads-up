@@ -18,7 +18,8 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from ...const import CHANNEL_BANNER, CHANNEL_INBOX, HOLD_QUIET, POLICY_CHANNELS, WEEKDAYS
+from ...const import CHANNEL_BANNER, CHANNEL_INBOX, HOLD_QUIET, WEEKDAYS
+from ..custom import policy_channel
 from . import clock
 from .chain import Hold, Skip, Step
 from .models import Policy
@@ -76,7 +77,7 @@ def entity_window(hass: HomeAssistant, entity_id: str) -> tuple[bool, datetime |
 
 def check(data: dict[str, Any]) -> dict[str, str]:
     errors: dict[str, str] = {}
-    if any(c not in POLICY_CHANNELS for c in data.get("channels") or []):
+    if not all(policy_channel(c) for c in data.get("channels") or []):
         errors["channels"] = "channel_unknown"
     if entity := data.get("quiet_entity"):
         if str(entity).split(".", 1)[0] not in QUIET_ENTITY_DOMAINS:
