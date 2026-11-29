@@ -78,6 +78,10 @@ CUSTOM_ID_PATTERN: Final = re.compile(r"^custom_[a-z0-9_]{1,40}$")
 CUSTOM_TARGET_KINDS: Final = ("entity", "service")
 CUSTOM_QUIET: Final = ("send", "skip")  # what "send quietly" of Quiet hours does
 CUSTOM_PLACEHOLDERS: Final = ("severity", "title", "message", "id", "tag")
+CUSTOM_PERSON_PLACEHOLDERS: Final = ("person", "person_id")  # a channel with a destination each
+# One destination for the channel, or one per person: an own notify entity or action, or an own
+# `target` value of one shared action. Chosen when the channel is added (D-301, D-304).
+CUSTOM_TARGET_MODES: Final = ("fixed", "person_target", "person_value")
 CUSTOM_RATE_DEFAULT: Final = 10  # sends per minute and channel; critical passes
 CUSTOM_RATE_RANGE: Final = (1, 600)
 MAX_CUSTOM_TARGETS: Final = 20

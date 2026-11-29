@@ -24,7 +24,13 @@ from ..const import (
     canonical_severity,
 )
 from ..models import Banner
-from ..services import NOTIFY_SCHEMA, _check_channels, _check_names, banner_people
+from ..services import (
+    NOTIFY_SCHEMA,
+    _check_channels,
+    _check_names,
+    _custom_targets,
+    banner_people,
+)
 from .engine import HubEngine
 
 TEST_TAG = "test"
@@ -50,7 +56,8 @@ def check(hub: HubEngine, payload: dict[str, Any]) -> dict[str, Any]:
         raise TestSendError("invalid_format", str(err)) from err
     try:
         _check_channels(hub, data["channels"])
-        to, policy = _check_names(hub, data.get("to", {}), data.get("policy"))
+        targets = _custom_targets(hub, data, data.get("to", {}))
+        to, policy = _check_names(hub, targets, data.get("policy"))
     except ServiceValidationError as err:
         raise TestSendError(str(err.translation_key), str(err)) from err
     # The stored spelling, as the action uses it: a pasted call may name an audience by its sensor.

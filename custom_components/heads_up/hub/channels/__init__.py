@@ -68,7 +68,7 @@ class ChannelRegistry:
         for config in configs:
             if (channel := self._custom.get(config.channel_id)) is None:
                 channel = make(config)
-            channel.config = config
+            channel.apply(config)
             found[config.channel_id] = channel
         self._custom = found
 
@@ -77,6 +77,14 @@ class ChannelRegistry:
 
     def custom_ids(self) -> list[str]:
         return list(self._custom)
+
+    def per_person(self, name: str) -> bool:
+        """Whether this is a custom channel with a destination for each person."""
+        channel = self._custom.get(name)
+        return channel is not None and channel.config.per_person
+
+    def personal_ids(self) -> list[str]:
+        return [i for i, c in self._custom.items() if c.config.per_person]
 
     def missing(self, names: Iterable[str]) -> list[str]:
         """The custom channels among these names that do not exist."""

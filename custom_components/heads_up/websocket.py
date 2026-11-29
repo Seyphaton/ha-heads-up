@@ -5,7 +5,7 @@ Banner IDs travel as `banner_id` because `id` is the WebSocket message ID.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import probatio as vol
 from homeassistant.components.websocket_api import async_register_command
@@ -45,6 +45,7 @@ from .const import (
 )
 from .frontend import async_popup_url
 from .hub import checker, messages, panel_config, panel_data, panel_test, reach, settings, welcome
+from .hub.custom import is_custom
 from .hub.engine import HubEngine
 from .hub.identity import GROUP_PREFIX
 from .hub.migration import fold_back
@@ -802,15 +803,24 @@ def ws_conversion_items_dismiss(
 def ws_custom_channels(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """The names of the custom channels, for the panel's own lists (D-301)."""
+    """The custom channels, for the panel's own lists (D-301, D-304)."""
     if (entry := _entry(hass, connection, msg["id"])) is None:
         return
     hub = entry.runtime_data.hub
     listed = hub.channels.custom() if hub is not None else []
-    connection.send_result(msg["id"], {c.channel_id: c.name for c in listed})
+    connection.send_result(
+        msg["id"],
+        [{"id": c.channel_id, "name": c.name, "per_person": c.per_person} for c in listed],
+    )
 
 
-@websocket_command({vol.Required("type"): "heads_up/channel_test", vol.Required("channel_id"): str})
+@websocket_command(
+    {
+        vol.Required("type"): "heads_up/channel_test",
+        vol.Required("channel_id"): str,
+        vol.Optional("person"): cv.entity_domain("person"),
+    }
+)
 @require_admin
 @async_response
 async def ws_channel_test(
@@ -827,7 +837,12 @@ async def ws_channel_test(
     if config is None:
         connection.send_error(msg["id"], "not_found", f"Channel {channel_id} not found")
         return
-    outcome = await hub.test_channel(panel_test.channel_message(channel_id, config.name))
+    person = msg.get("person") if config.per_person else None
+    if config.per_person and person is None:
+        connection.send_error(msg["id"], "invalid_format", "Name the person to test with")
+        return
+    message = panel_test.channel_message(channel_id, config.name)
+    outcome = await hub.test_channel(message, person)
     connection.send_result(msg["id"], {"result": outcome.result.value, "reason": outcome.reason})
 
 
@@ -1191,6 +1206,21 @@ def _messages_on(hass: HomeAssistant) -> bool:
     return bool(entries and entries[0].options.get(OPT_INBOX_MESSAGES))
 
 
+MAX_MESSAGE_CHANNELS = 20
+
+
+def _message_channel(value: Any) -> str:
+    """A channel of a message between people: a built-in one or a custom one (D-304)."""
+    if isinstance(value, str) and is_custom(value):
+        return value
+    return cast(str, vol.In(MESSAGE_CHANNELS)(value))
+
+
+def _channel_names(hub: Any) -> dict[str, str]:
+    """What the card calls a custom channel that an item was delivered by (D-304)."""
+    return {c.channel_id: c.name for c in hub.channels.custom() if c.per_person}
+
+
 def _inbox_state(
     hub: HubEngine, persons: list[str], limit: int = INBOX_PAGE, messages: bool = False
 ) -> dict[str, Any]:
@@ -1200,6 +1230,7 @@ def _inbox_state(
         "has_person": bool(persons),
         "all_notifications": hub.inbox_all,
         "messages": messages,
+        "channel_names": _channel_names(hub),
         "items": [i.to_client() for i in items],
         "total": total,
         "more": total > len(items),
@@ -1237,6 +1268,7 @@ def ws_inbox_list(hass: HomeAssistant, connection: ActiveConnection, msg: dict[s
             "has_person": bool(persons),
             "all_notifications": hub.inbox_all,
             "messages": _messages_on(hass),
+            "channel_names": _channel_names(hub),
             "items": [i.to_client() for i in items],
             "total": total,
             "more": msg["offset"] + len(items) < total,
@@ -1332,6 +1364,7 @@ MESSAGE_ERRORS = {
     "no_person": "Your user is not linked to a person",
     "ambiguous_person": "Your user is linked to more than one person",
     "mail_off": "No mail service is set on the Channels page",
+    "unknown_channel": "This channel cannot carry a message",
 }
 
 
@@ -1343,7 +1376,7 @@ MESSAGE_ERRORS = {
         ),
         vol.Required("text"): vol.All(str, vol.Length(max=MAX_MESSAGE)),
         vol.Optional("channels", default=["inbox", "push"]): vol.All(
-            [vol.In(MESSAGE_CHANNELS)], vol.Length(max=len(MESSAGE_CHANNELS))
+            [_message_channel], vol.Length(max=MAX_MESSAGE_CHANNELS)
         ),
     }
 )
@@ -1368,6 +1401,10 @@ async def ws_send_message(
         return
     if "mail" in msg["channels"] and not manager.options.get(OPT_MAIL_SERVICE):
         connection.send_error(msg["id"], "mail_off", MESSAGE_ERRORS["mail_off"])
+        return
+    if any(is_custom(c) and not hub.channels.per_person(c) for c in msg["channels"]):
+        # A channel with one destination reaches no person, and a deleted one reaches nobody.
+        connection.send_error(msg["id"], "unknown_channel", MESSAGE_ERRORS["unknown_channel"])
         return
     text = msg["text"].strip()
     if not text:
@@ -1397,16 +1434,24 @@ def ws_inbox_recipients(
     if not _messages_on(hass):
         connection.send_error(msg["id"], "messages_off", MESSAGE_ERRORS["messages_off"])
         return
+    personal = [c for c in hub.channels.custom() if c.per_person]
     people = []
+    offered: set[str] = set()
     for state in sorted(hass.states.async_all("person"), key=lambda s: s.entity_id):
         profile = hub.resolver.profile(state.entity_id)
         if not profile.enabled:
             continue
-        channels = [c for c in MESSAGE_CHANNELS if c in profile.channels]
+        channels: list[str] = [c for c in MESSAGE_CHANNELS if c in profile.channels]
         if "push" in channels and not profile.usable:
             channels.remove("push")  # no phone to push to
         if "mail" in channels and not profile.mail_address:
             channels.remove("mail")  # accepts mail but has no address
+        channels += [
+            c.channel_id
+            for c in personal
+            if c.channel_id in profile.channels and c.channel_id in profile.custom_targets
+        ]
+        offered.update(channels)
         people.append(
             {
                 "person": state.entity_id,
@@ -1416,7 +1461,9 @@ def ws_inbox_recipients(
             }
         )
     mail = bool(_mail_service(hass))
-    connection.send_result(msg["id"], {"recipients": people, "mail": mail})
+    # Only the custom channels somebody here can receive; never their destinations.
+    custom = [{"id": c.channel_id, "name": c.name} for c in personal if c.channel_id in offered]
+    connection.send_result(msg["id"], {"recipients": people, "mail": mail, "custom": custom})
 
 
 @websocket_command({vol.Required("type"): "heads_up/inbox_clear"})

@@ -7,7 +7,7 @@ checks of "Needs attention" are pure functions over plain data, so each one has 
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -35,7 +35,7 @@ from ..const import (
 )
 from ..manager import BannerManager
 from .activity import ActivityLog
-from .custom import CustomChannelConfig
+from .custom import CustomChannelConfig, is_custom
 from .ledger import State
 from .policies import deliver, escalation, fallback, presence, quiet, reminder, summarize
 from .policies.convert import can_overlap, covered
@@ -216,7 +216,9 @@ def _which(policy: Policy) -> dict[str, list[str]]:
     return {"severities": sorted(policy.severities), "tags": sorted(policy.tags)}
 
 
-def check_escalation_traps(policies: list[Policy]) -> list[Attention]:
+def check_escalation_traps(
+    policies: list[Policy], personal: Collection[str] = ()
+) -> list[Attention]:
     """Setups where an escalation can be caught before any message runs into it (D-235 O3, O4):
     a Quiet hours policy that fits its messages without an Always-gets-through entry for
     everyone, or a Presence policy on one of its channels (Presence is never passed)."""
@@ -234,7 +236,7 @@ def check_escalation_traps(policies: list[Policy]) -> list[Attention]:
                     Attention("escalation_quiet", "warning", esc.name, hold.name, "policies")
                 )
             elif hold.type == "presence" and (
-                not esc.channels or set(esc.channels) & set(presence_channels(hold))
+                not esc.channels or set(esc.channels) & set(presence_channels(hold, personal))
             ):
                 found.append(
                     Attention("escalation_presence", "warning", esc.name, hold.name, "policies")
@@ -242,18 +244,22 @@ def check_escalation_traps(policies: list[Policy]) -> list[Attention]:
     return found
 
 
-def check_presence_conflicts(policies: list[Policy]) -> list[Attention]:
+def check_presence_conflicts(
+    policies: list[Policy], personal: Collection[str] = ()
+) -> list[Attention]:
     """Two Presence policies that hold the same messages while a person is in and while they
     are not in the same zone: those messages never arrive (D-235 O6)."""
     live = [p for p in policies if p.enabled and p.apply == "auto" and p.type == "presence"]
     found = []
     for i, first in enumerate(live):
         for second in live[i + 1 :]:
-            shared = set(presence_channels(first)) & set(presence_channels(second))
+            shared = set(presence_channels(first, personal)) & set(
+                presence_channels(second, personal)
+            )
             if (
                 first.zone == second.zone
                 and first.presence_when != second.presence_when
-                and shared & set(PRESENCE_PEOPLE_CHANNELS)
+                and shared & {*PRESENCE_PEOPLE_CHANNELS, *personal}
                 and can_overlap(_which(first), _which(second))
             ):
                 found.append(
@@ -329,6 +335,30 @@ def check_custom_channels(
     ]
 
 
+def check_person_destinations(
+    channels: list[CustomChannelConfig], profiles: list[dict[str, Any]], hass: HomeAssistant
+) -> list[Attention]:
+    """A person whose own notify entity or action for a channel does not exist (error)."""
+    found = []
+    for config in (c for c in channels if c.target_mode == "person_target"):
+        for p in profiles:
+            if not p["enabled"] or config.channel_id not in p["channels"]:
+                continue
+            destination = config.destination_for(p["targets"].get(config.channel_id))
+            if destination is not None and destination.missing(hass):
+                found.append(
+                    Attention(
+                        "channel_person_missing",
+                        "error",
+                        config.name,
+                        p["name"],
+                        "recipients",
+                        ref=f"{config.channel_id}|{p['person']}",
+                    )
+                )
+    return found
+
+
 def check_mail_service(service: str, exists: bool) -> list[Attention]:
     """The notify service that sends mail is not registered (error): it was renamed or removed
     in the integration that provides it. Nothing here can repair another integration's name."""
@@ -366,6 +396,7 @@ def attention(hass: HomeAssistant, manager: BannerManager, entry: Any) -> list[d
                     "person": state.entity_id,
                     "enabled": profile.enabled,
                     "channels": list(profile.channels),
+                    "targets": dict(profile.custom_targets),
                     "devices": [
                         {"name": d.name, "device_id": d.device_id, "service_found": d.service_found}
                         for d in profile.devices
@@ -404,12 +435,14 @@ def attention(hass: HomeAssistant, manager: BannerManager, entry: Any) -> list[d
         service = str(manager.options.get(OPT_MAIL_SERVICE) or "")
         found += check_mail_service(service, hass.services.has_service("notify", service))
         found += check_custom_channels(hub.channels.custom(), hass)
+        found += check_person_destinations(hub.channels.custom(), profiles, hass)
         found += check_critical_escalation(hub.policies.all())
         found += check_quiet_entities(hub.policies.all(), states)
         found += check_failures(hub.log.latest(), dt_util.utcnow())
         found += check_escalation_log(hub.log.latest(), dt_util.utcnow())
-        found += check_escalation_traps(hub.policies.all())
-        found += check_presence_conflicts(hub.policies.all())
+        personal = hub.channels.personal_ids()
+        found += check_escalation_traps(hub.policies.all(), personal)
+        found += check_presence_conflicts(hub.policies.all(), personal)
     return [item.as_dict() for item in found]
 
 
@@ -563,7 +596,8 @@ def _dismissed_by_all(manager: BannerManager, banner: Any) -> bool:
     users: set[str | None] = set()
     for row in hub.ledger.for_message(banner.id):
         # A dismissal takes the push back, so a cleared row is still a recipient.
-        if row.channel not in PERSON_CHANNELS or row.state in (State.SKIPPED, State.FAILED):
+        reaches = row.channel in PERSON_CHANNELS or (row.person and is_custom(row.channel))
+        if not reaches or row.state in (State.SKIPPED, State.FAILED):
             continue
         person = row.person or (row.recipient if row.recipient.startswith("person.") else None)
         users.add(hub.resolver.user_of_person(person) if person else None)
