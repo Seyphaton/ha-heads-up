@@ -22,6 +22,7 @@ from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 from custom_components.heads_up.const import DOMAIN
 from custom_components.heads_up.diagnostics import async_get_config_entry_diagnostics
 from custom_components.heads_up.hub.custom import suggested_id
+from custom_components.heads_up.hub.panel_data import attention
 
 from ..test_rules import add_rule, rule_id, set_state
 from .helpers import set_person, settle
@@ -276,7 +277,7 @@ async def test_a_notify_action_gets_target_and_data(
 
 
 @pytest.mark.parametrize(
-    ("state", "reason"), [(None, "entity_missing"), ("unavailable", "entity_unavailable")]
+    ("state", "reason"), [(None, "target_missing"), ("unavailable", "target_unavailable")]
 )
 async def test_an_entity_that_cannot_receive_is_a_failed_delivery(
     hass: HomeAssistant,
@@ -506,6 +507,8 @@ async def test_a_policy_naming_a_deleted_channel_says_so(
     hub = entry.runtime_data.hub
     (policy,) = hub.policies.ordered()
     assert hub.policy_problem(policy) == "channel_missing"
+    found = attention(hass, entry.runtime_data, entry)
+    assert ("policy_channel", "To the TV") in [(a["kind"], a["subject"]) for a in found]
     await call(hass, entry, channels=["banner"])
     assert tv == []
 

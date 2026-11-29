@@ -2,7 +2,7 @@
   "domain": "hub_stub",
   "name": "Heads Up hub stub (dev only)",
   "codeowners": [],
-  "dependencies": [],
+  "dependencies": ["notify"],
   "after_dependencies": ["media_player"],
   "documentation": "https://example.invalid/hub_stub",
   "iot_class": "calculated",
