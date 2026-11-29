@@ -53,6 +53,9 @@ class Delivery:
     # Why a delivery in state held waits: "quiet_hours" (due = release time) or "away" (due =
     # deadline, released on arrival). Rows of earlier layouts have none.
     hold: str | None = None
+    # A sent row whose message waits for its condition again (D-312): what went out is still
+    # there, and the next appearance sends it anew, also after a restart.
+    waiting: bool = False
 
     @property
     def key(self) -> tuple[str, str, str]:
@@ -82,6 +85,7 @@ class Delivery:
             person=raw.get("person"),
             count=int(raw.get("count", 0)),
             hold=raw.get("hold"),
+            waiting=bool(raw.get("waiting", False)),
         )
 
 

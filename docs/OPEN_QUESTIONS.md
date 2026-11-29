@@ -188,6 +188,5 @@
 - Push badge for the inbox (D-268): not built. The iOS key is `data.push.badge`; a silent update is documented as the message `delete_alert`, but how to set the number with it is not, and the app resets the badge to 0 on launch by default (N-115). Android: no documented key. Needs a device check before it can be planned.
 - Summarize by channel (D-271): Summarize holds whole messages (banner and every channel). A `channels` scope needs per-delivery hold records, so a household can keep the inbox or the banner out of a summary. Today only For and Not for narrow it.
 
-## Waiting messages (found 2026-11-29 with D-311, reproduced for push with a temporary test)
-- An update that makes a shown message wait again sets its push row from `sent` to `held`. A clear during the wait then sends no `clear_notification`, so the push stays on the phone. Popup and the persistent notification take the same path in the code and were not tried. Open: keep the sent rows during a wait, or take the notifications back when the wait starts.
-
+## Notifications left behind by Quiet hours (found 2026-11-29 with D-312, reproduced for push with a temporary test)
+- An update that Quiet hours drop or hold writes `skipped` or `held` over a `sent` push row. A later clear then sends no `clear_notification`, so the push stays on the phone. Other chain skips and holds (Presence) take the same path in the code and were not tried. Open: keep the sent row, as `_held_back` and D-312 do; a held update then needs a place to wait next to it.

@@ -1976,3 +1976,13 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Parity (rule 9): dismissal and change tested for a watch rule (mail through a Deliver policy; a rule keeps its dismissal). A waiting action message that an update shows has no rule counterpart: a rule only appears.
 - Tests: `tests/hub/test_update_not_repeated.py`.
 - Blast radius: restart needed; notification path touched; no dashboard or storage change.
+
+## D-312 A new wait keeps the sent rows (2026-11-29, maintainer)
+- Context: found with D-311. An update that made a shown message wait again wrote `held` over its `sent` rows. A clear during the wait sent no `clear_notification`, and a dismissal did not take the push back. Reproduced for push and the persistent notification.
+- Decision (maintainer, "Yes, fix it"): fix it.
+- Build: a delivery that would wait for the condition leaves a `sent` row as it is and marks it with the new field `waiting`. The trace and the response still say `held`. A restart skips `sent` rows, except marked ones, so a condition that turned true while Heads Up was not loaded still delivers the update once. The next real delivery writes a new row without the mark.
+- Not chosen: taking the notifications back when the wait starts (a change of what recipients see).
+- Storage: one optional field in `heads_up.deliveries`, false when missing; older code ignores it. No version change.
+- Parity (rule 9): only an action can update a message into a wait; a watch rule that stops showing ends its message and takes the notifications back.
+- Tests: `tests/hub/test_update_not_repeated.py`.
+- Blast radius: restart needed; notification path touched; no dashboard change.

@@ -12,6 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from custom_components.heads_up.const import DOMAIN
 from custom_components.heads_up.hub.channels import speak
 
+from ..test_restart import restart
 from ..test_rules import add_rule, rule_id, set_state
 from .conftest import AddDevice
 from .helpers import FakeSpeakers, PersistentCapture, set_person, settle
@@ -463,3 +464,93 @@ async def test_a_held_message_that_an_update_shows_is_summarized_with_the_new_te
     (summary,) = summaries(entry)
     assert "New text" in summary.message and "Old text" not in summary.message
     assert len(mailbox) == 1
+
+
+# A wait takes nothing back, and forgets nothing (D-312) -------------------------------------
+
+
+async def shown_then_waiting(
+    hass: HomeAssistant, entry: MockConfigEntry, freezer: FrozenDateTimeFactory
+) -> None:
+    """A message on push and the bell that was shown, then updated and waits again."""
+    hass.states.async_set(SENSOR, "on")
+    for message in ("Leak", "Leak, now worse"):
+        await hass.services.async_call(
+            DOMAIN,
+            "notify",
+            {
+                "id": "m",
+                "message": message,
+                "channels": ["push", "persistent"],
+                "to": {"push": {"recipients": [ANNA]}},
+                "dismiss": "user",
+            }
+            | condition(SENSOR, **{"for": 60}),
+            blocking=True,
+        )
+        await settle(hass, entry)
+        if message == "Leak":
+            await wait(hass, entry, freezer, 1.1)
+    assert not entry.runtime_data.banners["m"].active
+
+
+def taken_back(phone: Any) -> int:
+    return sum(c.data["message"] == "clear_notification" for c in phone.calls)
+
+
+async def clear(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    await hass.services.async_call(DOMAIN, "clear_notifications", {"id": "m"}, blocking=True)
+    await settle(hass, entry)
+
+
+@pytest.mark.parametrize("restarted", [False, True])
+async def test_a_clear_during_a_new_wait_takes_back_what_was_delivered(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    mobile_app_device: AddDevice,
+    persistent_capture: PersistentCapture,
+    freezer: FrozenDateTimeFactory,
+    restarted: bool,
+) -> None:
+    set_person(hass, ANNA, "home", user_id="anna-id")
+    phone = await mobile_app_device("Anna's phone", user_id="anna-id", person_entity_id=ANNA)
+    await shown_then_waiting(hass, entry, freezer)
+    if restarted:
+        await restart(hass, entry)
+        await settle(hass, entry)
+    dismissed = len(persistent_capture.dismiss)
+    await clear(hass, entry)
+    assert taken_back(phone) == 1
+    assert len(persistent_capture.dismiss) == dismissed + 1
+
+
+async def test_a_dismissal_during_a_new_wait_takes_the_push_back(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    mobile_app_device: AddDevice,
+    persistent_capture: PersistentCapture,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    set_person(hass, ANNA, "home", user_id="anna-id")
+    phone = await mobile_app_device("Anna's phone", user_id="anna-id", person_entity_id=ANNA)
+    await shown_then_waiting(hass, entry, freezer)
+    await dismiss(hass, entry)
+    assert taken_back(phone) == 1
+
+
+async def test_a_restart_during_a_wait_still_delivers_the_update_once(
+    hass: HomeAssistant, entry: MockConfigEntry, mobile_app_device: AddDevice
+) -> None:
+    set_person(hass, ANNA, "home", user_id="anna-id")
+    phone = await mobile_app_device("Anna's phone", user_id="anna-id", person_entity_id=ANNA)
+    hass.states.async_set(SENSOR, "on")
+    hass.states.async_set(OTHER, "off")
+    await notify(hass, entry, "push", ANNA, "Leak", **condition(SENSOR))
+    await notify(hass, entry, "push", ANNA, "Leak, now worse", **condition(OTHER))
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    hass.states.async_set(OTHER, "on")  # turns true while Heads Up is not loaded
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await settle(hass, entry)
+    await restart(hass, entry)  # and nothing is sent a second time
+    await settle(hass, entry)
+    assert [c.data["message"] for c in pushes(phone)] == ["Leak", "Leak, now worse"]
