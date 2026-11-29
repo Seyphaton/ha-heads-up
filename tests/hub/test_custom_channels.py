@@ -17,8 +17,10 @@ from pytest_homeassistant_custom_component.common import (
     async_capture_events,
     async_mock_service,
 )
+from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
 from custom_components.heads_up.const import DOMAIN
+from custom_components.heads_up.diagnostics import async_get_config_entry_diagnostics
 from custom_components.heads_up.hub.custom import suggested_id
 
 from ..test_rules import add_rule, rule_id, set_state
@@ -541,3 +543,64 @@ async def test_the_inbox_keeps_no_copy_of_a_fixed_destination(
     await add_channel(hass, entry)
     await call(hass, entry)
     assert entry.runtime_data.hub.inbox.people() == []
+
+
+# The panel -------------------------------------------------------------------------------
+
+
+async def ws(client: Any, number: int, kind: str, **data: Any) -> dict[str, Any]:
+    await client.send_json({"id": number, "type": f"heads_up/{kind}", **data})
+    return dict(await client.receive_json())
+
+
+async def test_the_panel_lists_tests_and_warns(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    tv: list[ServiceCall],
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    await add_channel(hass, entry)
+    await add_channel(hass, entry, CHAT, service="family", service_data={"token": "secret"})
+    await add_policy(hass, entry, "To the TV", type="deliver", channels=[TV])
+    client = await hass_ws_client(hass)
+
+    assert (await ws(client, 1, "custom_channels"))["result"] == {TV: "Tv", CHAT: "Chat"}
+
+    config = (await ws(client, 2, "panel_config"))["result"]
+    listed = {c["channel_id"]: c for c in config["custom_channels"]}
+    assert listed[TV]["used_by"] == ["To the TV"] and listed[TV]["problem"] is None
+    assert listed[CHAT]["problem"] == "missing"
+    assert {"id": "notify.tv", "name": "notify.tv"} in config["choices"]["notify_entities"]
+
+    tried = await ws(client, 3, "channel_test", channel_id=TV)
+    assert tried["result"] == {"result": "sent", "reason": None} and len(tv) == 1
+    tried = await ws(client, 4, "channel_test", channel_id=CHAT)
+    assert tried["result"] == {"result": "failed", "reason": "service_not_found"}
+    assert (await ws(client, 5, "channel_test", channel_id="custom_no"))["error"][
+        "code"
+    ] == "not_found"
+
+    attention = (await ws(client, 6, "panel_overview"))["result"]["attention"]
+    assert [(a["kind"], a["subject"]) for a in attention if a["page"] == "channels"] == [
+        ("channel_target_missing", "Chat")
+    ]
+
+    reach = (await ws(client, 7, "panel_reach"))["result"]
+    assert reach["channels"][-2:] == [TV, CHAT]
+    assert reach["cells"][TV]["info"]["state"] == "shown"
+    assert reach["cells"][CHAT]["info"]["state"] == "not_set_up"
+
+    planned = await ws(client, 8, "hub_plan", message="x", severity="info", channels=[TV])
+    assert {r["channel"] for r in planned["result"]["rows"]} == {TV}  # the policy adds a row
+    refused = await ws(client, 9, "hub_plan", message="x", channels=["custom_no"])
+    assert refused["error"]["code"] == "unknown_channel"
+
+
+async def test_diagnostics_hide_the_target_and_the_extra_data(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    await add_channel(
+        hass, entry, CHAT, service="family", service_target=["123"], service_data={"token": "s3"}
+    )
+    found = await async_get_config_entry_diagnostics(hass, entry)
+    assert "s3" not in str(found) and "123" not in str(found["subentries"])

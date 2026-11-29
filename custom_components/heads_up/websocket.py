@@ -796,6 +796,41 @@ def ws_conversion_items_dismiss(
     connection.send_result(msg["id"], {})
 
 
+@websocket_command({vol.Required("type"): "heads_up/custom_channels"})
+@require_admin
+@callback
+def ws_custom_channels(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The names of the custom channels, for the panel's own lists (D-301)."""
+    if (entry := _entry(hass, connection, msg["id"])) is None:
+        return
+    hub = entry.runtime_data.hub
+    listed = hub.channels.custom() if hub is not None else []
+    connection.send_result(msg["id"], {c.channel_id: c.name for c in listed})
+
+
+@websocket_command({vol.Required("type"): "heads_up/channel_test", vol.Required("channel_id"): str})
+@require_admin
+@async_response
+async def ws_channel_test(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """One real test message to one custom channel, past every policy (D-301)."""
+    if (manager := _manager(hass, connection, msg["id"])) is None:
+        return
+    if (hub := manager.hub) is None:
+        connection.send_error(msg["id"], "hub_off", "The hub is switched off")
+        return
+    channel_id = msg["channel_id"]
+    config = next((c for c in hub.channels.custom() if c.channel_id == channel_id), None)
+    if config is None:
+        connection.send_error(msg["id"], "not_found", f"Channel {channel_id} not found")
+        return
+    outcome = await hub.test_channel(panel_test.channel_message(channel_id, config.name))
+    connection.send_result(msg["id"], {"result": outcome.result.value, "reason": outcome.reason})
+
+
 @websocket_command({vol.Required("type"): "heads_up/hub_test_send", **_TEST_CALL})
 @require_admin
 @async_response
@@ -1416,6 +1451,8 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
         ws_hub_test_send_yaml,
         ws_panel_config,
         ws_channels_set,
+        ws_custom_channels,
+        ws_channel_test,
         ws_severity_display,
         ws_panel_overview,
         ws_panel_reach,

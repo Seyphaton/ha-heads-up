@@ -1111,9 +1111,7 @@ class HubEngine:
         """Why a policy cannot run now, as a stable reason code (D-111). Home Assistant cannot
         stop a user from deleting an audience, group or custom channel a policy names, so this
         is checked when the policy fires and reported instead."""
-        if policy.type in ("escalation", "deliver", "fallback") and self.channels.missing(
-            policy.channels
-        ):
+        if self.channels.missing(policy.channels):
             return "channel_missing"
         for target in policy.targets.values():
             audience = target.get("audience")
@@ -1973,6 +1971,13 @@ class HubEngine:
                 message.id, item.channel, item.recipient, outcome.result.value, outcome.reason
             )
         return planned
+
+    async def test_channel(self, message: Banner) -> Outcome:
+        """One real send to the channel of the message, past every policy: whether the
+        destination works (D-301)."""
+        outcome = await self.channels.get(message.channels[0]).deliver(message, Target(""))
+        self._trace(message.id, message.channels[0], "", outcome.result.value, outcome.reason)
+        return outcome
 
     def note(self, message_id: str, channel: str, recipient: str, result: str, reason: str) -> None:
         """A trace entry for something that is not a delivery (a press, for example)."""
