@@ -101,7 +101,7 @@ NOBODY_REASONS = frozenset(
 )
 
 
-# Channels whose `update` does not deliver again to a recipient that already got the message, with
+# Channels an update does not deliver on again to a recipient that already got the message, with
 # the reason the trace shows (speech: said once; mail: cannot be replaced).
 NOT_REPEATED_ON_UPDATE = {"speak": "already_spoken", "mail": "already_sent"}
 
@@ -338,8 +338,8 @@ class HubEngine:
         """What delivering this message would do now. Sends nothing.
 
         `delivered` holds what the message had already been sent to before a call replaced it:
-        speech and mail are not repeated for those recipients, as `update` of the channel
-        decides at delivery (D-166)."""
+        speech and mail are not repeated for those recipients, as `_send` does at delivery
+        (D-166)."""
         planned: list[Planned] = []
         for channel in message.channels:
             available = self.channels.get(channel).available
@@ -384,7 +384,8 @@ class HubEngine:
         available: bool,
         delivered: frozenset[tuple[str, str]],
     ) -> Planned:
-        """A recipient that speech or mail already reached is skipped on an update (D-166)."""
+        """A recipient that speech or mail already reached is skipped on an update, as `_send`
+        does at delivery (D-166)."""
         reason = NOT_REPEATED_ON_UPDATE.get(channel)
         if available and reason and (channel, who.key) in delivered:
             return Planned(channel, who.key, Result.SKIPPED, reason, who)
@@ -861,6 +862,23 @@ class HubEngine:
                 and (row.hold or (row.state is State.SENT and not resend))
             ):
                 continue  # sent or held before the restart: never send twice
+            repeat = NOT_REPEATED_ON_UPDATE.get(item.channel)
+            if update and repeat and row is not None and row.state is State.SENT:
+                # Said or mailed already. This comes before the chain, which could hold the
+                # update and send it later. The sent row stays, so that the next update, a
+                # reminder and a clear still find it (D-310).
+                outcome = Outcome(Result.SKIPPED, repeat)
+                self._record(
+                    banner.id,
+                    item.channel,
+                    item.recipient,
+                    outcome,
+                    item.who.person if item.who else None,
+                    origin,
+                    keep_row=True,
+                )
+                results.append((item, outcome))
+                continue
             channel = self.channels.get(item.channel)
             outcome = Outcome(item.result, item.reason)
             if item.result is Result.SENT:
@@ -1957,21 +1975,25 @@ class HubEngine:
         outcome: Outcome,
         person: str | None = None,
         origin: str | None = None,
+        *,
+        keep_row: bool = False,
     ) -> None:
-        state = State(outcome.result.value)
-        self.ledger.put(
-            Delivery(
-                message_id,
-                channel,
-                recipient,
-                state,
-                dt_util.utcnow(),
-                due=outcome.due,
-                ref=outcome.ref,
-                person=person,
-                hold=outcome.hold,
+        """Trace, count and log an outcome, and make it the ledger row of this delivery.
+        `keep_row`: nothing was done, so the row of the earlier delivery stays as it is."""
+        if not keep_row:
+            self.ledger.put(
+                Delivery(
+                    message_id,
+                    channel,
+                    recipient,
+                    State(outcome.result.value),
+                    dt_util.utcnow(),
+                    due=outcome.due,
+                    ref=outcome.ref,
+                    person=person,
+                    hold=outcome.hold,
+                )
             )
-        )
         self._trace(
             message_id,
             channel,

@@ -102,7 +102,7 @@ def _start_hub(hass: HomeAssistant, entry: HeadsUpConfigEntry, manager: BannerMa
     hub.resolver.group_entities = lambda: group_entity_ids(hass, entry)
     hub.policies.policy_entities = lambda: policy_entity_ids(hass, entry)
     hub.channels.register(PushChannel(hass, hub, manager))
-    hub.channels.register(SpeakChannel(hass, hub, manager))
+    hub.channels.register(SpeakChannel(hass, manager))
     hub.channels.register(PopupChannel(hass, hub, manager))
     hub.channels.register(InboxChannel(hub, manager))
     hub.channels.register(PersistentChannel(hass))

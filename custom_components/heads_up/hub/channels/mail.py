@@ -147,10 +147,7 @@ class MailChannel:
         return Outcome(Result.SENT)
 
     async def update(self, message: Banner, target: Target) -> Outcome:
-        # A mail cannot be replaced; an update does not send it again.
-        row = self._hub.ledger.rows.get((message.id, self.name, target.key))
-        if row is not None and row.state.value == "sent":
-            return Outcome(Result.SKIPPED, "already_sent")
+        # A mail cannot be replaced. The engine asks only for a recipient that has none yet.
         return await self.deliver(message, target)
 
     async def clear(self, message_id: str, target: Target, ref: str | None) -> Outcome:

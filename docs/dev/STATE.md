@@ -1,8 +1,9 @@
 # State
 
-Updated 2026-11-29 (Overview and reminder fixes, D-299, D-300). Read this first in a new session, then `docs/DESIGN.md` §0 and §8. Start each phase session with the prompt in `docs/dev/PHASE_PROMPT.md`; its documentation checklist is the definition of done.
+Updated 2026-11-29 (mail and speech repeated on updates, D-310). Read this first in a new session, then `docs/DESIGN.md` §0 and §8. Start each phase session with the prompt in `docs/dev/PHASE_PROMPT.md`; its documentation checklist is the definition of done.
 
 ## Where we are
+- 2026-11-29, mail and speech repeated on updates, fixed (D-310): an update skips a recipient who already has the message and leaves the `sent` row. Restart needed, notification path touched; CHANGELOG `[Unreleased]` Fixed. Local commit on `claude/trusting-archimedes-61f42f`, not pushed, not merged; not checked on a running instance (`make dev-smoke` not run). `feature/custom-channels` (D-301 to D-309) edits `engine.py` too: expect a small merge. Open: two other resend paths in `docs/OPEN_QUESTIONS.md`.
 - 2026-11-29, early reminder fixed (D-300): a change of an Only if or Faster while counts the next repeat from when the reminder started or last repeated. Restart needed, notification path touched; CHANGELOG `[Unreleased]` Fixed. Committed and pushed to `main` on the maintainer's order, no tag, no release; not checked on a running instance.
 - 2026-11-29, two Overview fixes (D-299): a dismissed message without Acknowledge leaves the status card once everyone it went to dismissed it; the path of a message and the Activity timing start at its latest appearance. Restart needed; changes what the Overview shows; CHANGELOG `[Unreleased]` Fixed. Committed and pushed to `main` on the maintainer's order, no tag, no release.
 - 2026-11-28, quiet iOS Live Activity updates (D-298, N-126): a progress push to iOS at the push level passive carries `silent: true`; restart needed, notification path touched; CHANGELOG `[Unreleased]` Fixed. Committed and pushed to `main` on the maintainer's order, no tag, no release; not checked on a device.
