@@ -167,6 +167,8 @@
 - No percentage fallback for devices without Live Updates or Live Activities (live only).
 - Not checked on a device: an iPad or a Mac after D-295.
 - Not checked on a device: the icon and bar color of an iOS Live Activity, and whether an update with a new color changes a running one (D-294, N-124).
+- After a restart, Show path of a conditional message from an action still includes earlier appearances: the start of the latest one is kept in memory (D-299).
+- Seen in the source, not tested: when an Only if or Faster while changes, the next reminder of a message without a repeat so far is planned from its creation time, so for a watch rule that shows again it can be sent at once (`conditions_changed` in `hub/engine.py`, found with D-299).
 - Not checked on a device: silent updates of an iOS Live Activity, how long iOS delays them, and whether they stay silent over local push (D-298, N-126).
 - The push channel cannot tell which devices support live updates; unchecked on a real device.
 - iOS sender icon needs a title: what to send for a message without one is open.

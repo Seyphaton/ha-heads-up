@@ -9,9 +9,12 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
-from custom_components.heads_up.hub.stats import StatsReader, StatsStore
+from custom_components.heads_up.hub.stats import StatsReader, StatsStore, bucket_of
 
-from ..test_rules import add_rule
+from ..test_rules import add_rule, rule_id, set_state
+from .conftest import AddDevice
+from .helpers import settle
+from .policy_support import make_household
 
 
 @pytest.fixture(autouse=True)
@@ -234,3 +237,29 @@ def test_a_period_reads_the_last_days_only() -> None:
         "2026-11-21": {"h": [0] * 24, "sev": {"info": 1}},
     }
     assert StatsReader(stats).read("month", NOW)["numbers"]["notifications"]["value"] == 1
+
+
+async def test_a_watch_rule_is_timed_from_its_latest_appearance(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    mobile_app_device: AddDevice,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    await make_household(hass, mobile_app_device)
+    await set_state(hass, "off")
+    sub = add_rule(hass, entry)
+    await hass.async_block_till_done()
+    stats = entry.runtime_data.hub.stats
+    for _ in range(2):
+        await set_state(hass, "on")
+        await settle(hass, entry)
+        freezer.tick(timedelta(seconds=20))
+        entry.runtime_data.acknowledge(rule_id(sub), "anna-id")
+        await settle(hass, entry)
+        await set_state(hass, "off")
+        await settle(hass, entry)
+        freezer.tick(timedelta(hours=2))
+    today = stats.days[max(stats.days)]
+    twenty_seconds = bucket_of(20)
+    assert today["ack"]["warning"][twenty_seconds] == 2
+    assert today["te"][twenty_seconds] == 2

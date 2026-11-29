@@ -1940,3 +1940,13 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Follows from the push level, not the severity name: severity `passive` by default, `info` on a setup that kept the 1.x levels, and any message sent quietly during Quiet hours.
 - Limits: the start of a Live Activity alerts; iOS may delay or batch silent updates. Android is unchanged (`alert_once`).
 - Parity (rule 9): one push channel, tested for an action and a watch rule.
+
+## D-299 Dismissed messages and repeated appearances on the Overview (2026-11-29, maintainer)
+- Context: the maintainer saw a dismissed push warning, without an Acknowledge button, still under "needs you", and a path of a watch rule message that listed an earlier acknowledgement above the newest send.
+- Decision (maintainer, "All recipients dismissed"): a message that offers no Acknowledge leaves the status card once everyone it was sent to dismissed it. A message with an escalation or reminder policy stays until acknowledged. The message itself stays active. Replaces decision 7 of the Overview plan (D-244) for this case.
+- Not chosen: any one dismissal; a dismissal ends a push-only message; only new card text.
+- Build: a recipient without a known user keeps the message listed, because a dismissal cannot be matched to them (DESIGN §26.1).
+- Fix: the history of a message starts at its latest appearance. A watch rule kept the creation time of its first one.
+- Fix (maintainer, "Yes, fix it"): the Activity history times the acknowledgement and the end from the latest appearance (the engine keeps its start in memory; after a restart the creation time stands in). Stored counts are not rewritten.
+- Fix: the Help page and two guide passages said Show path reads newest first; it reads oldest first since D-250. The order is unchanged.
+- Parity (rule 9): one status card and one history, tested for an action and a watch rule.

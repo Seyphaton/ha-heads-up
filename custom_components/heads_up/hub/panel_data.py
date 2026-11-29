@@ -19,6 +19,7 @@ from ..const import (
     AUDIENCE_SUBENTRY,
     BUILTIN_AUDIENCES,
     CHANNELS,
+    GLOBAL_SNOOZE_KEY,
     HOLD_QUIET,
     OPT_ATTENTION_DISMISSED,
     OPT_MAIL_SERVICE,
@@ -520,12 +521,44 @@ def _item(manager: BannerManager, banner: Any) -> dict[str, Any]:
     }
 
 
+# The channels that reach a person, who can then dismiss what arrived there.
+PERSON_CHANNELS = ("push", "popup", "inbox", "mail")
+
+
+def _dismissed_by_all(manager: BannerManager, banner: Any) -> bool:
+    """Everyone the message went to has dismissed it. A recipient whose user is not known cannot
+    be matched to a dismissal, so the message counts as not dismissed."""
+    if GLOBAL_SNOOZE_KEY in banner.dismissed_by:
+        return True
+    hub = manager.hub
+    if hub is None or not banner.dismissed_by:
+        return False
+    users: set[str | None] = set()
+    for row in hub.ledger.for_message(banner.id):
+        # A dismissal takes the push back, so a cleared row is still a recipient.
+        if row.channel not in PERSON_CHANNELS or row.state in (State.SKIPPED, State.FAILED):
+            continue
+        person = row.person or (row.recipient if row.recipient.startswith("person.") else None)
+        users.add(hub.resolver.user_of_person(person) if person else None)
+    if banner.on_card:
+        # A banner is for the people it names, else for everyone, and only a person with a user
+        # sees it.
+        people = banner.people or hub.resolver.enabled_people(
+            [s.entity_id for s in manager.hass.states.async_all("person")]
+        )
+        users |= {user for p in people if (user := hub.resolver.user_of_person(p))}
+    return bool(users) and users <= set(banner.dismissed_by)
+
+
 def status(manager: BannerManager) -> dict[str, Any]:
-    """The status card: active critical and warning messages nobody has acknowledged (D-244)."""
+    """The status card: active critical and warning messages nobody has acknowledged (D-244).
+    One that offers no Acknowledge also leaves once everyone it went to dismissed it (D-299)."""
     items = [
         _item(manager, b)
         for b in _messages(manager)
-        if b.severity in ("critical", "warning") and not b.acknowledged_by
+        if b.severity in ("critical", "warning")
+        and not b.acknowledged_by
+        and (manager.can_acknowledge_any(b) or not _dismissed_by_all(manager, b))
     ]
     return {"count": len(items), "items": items}
 

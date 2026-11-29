@@ -176,6 +176,8 @@ class HubEngine:
         self.recent = RecentMessages(
             options.get(OPT_RECENT_MESSAGES, DEFAULT_OPTIONS[OPT_RECENT_MESSAGES])
         )
+        # When each shown message appeared, for the Activity timing; empty after a restart.
+        self._shown_since: dict[str, datetime] = {}
         # The names a call may use come from the resolver (H2) and the policy book (H4a).
         self.audiences: AudienceResolver = self.resolver
         self.recipients: RecipientResolver = self.resolver
@@ -645,8 +647,16 @@ class HubEngine:
     def _remember(self, transition: BannerTransition) -> None:
         banner, kind = transition.banner, transition.kind
         now = dt_util.utcnow()
+        # A watch rule keeps one message for every time it shows, so Activity times it from the
+        # latest appearance. After a restart the creation time stands in.
+        if kind in (Kind.APPEARED, Kind.BECAME_VISIBLE) and banner.active and not transition.silent:
+            self._shown_since.setdefault(banner.id, now)
+        since = self._shown_since.get(banner.id, banner.created_at)
+        if transition.ends_message:
+            self._shown_since.pop(banner.id, None)
         if kind in (Kind.APPEARED, Kind.BECAME_VISIBLE):
-            self.recent.seen(banner.id, self._info(banner))
+            appeared = None if transition.silent else now.isoformat()
+            self.recent.seen(banner.id, self._info(banner), appeared)
             if not transition.silent and banner.source != SOURCE_SUMMARY:
                 self._log("created", banner.id, ",".join(banner.channels))
                 self.stats.created(now, banner.severity, banner.tag, source_key(banner))
@@ -659,7 +669,7 @@ class HubEngine:
             self.stats.acknowledged(
                 now,
                 banner.severity,
-                (now - banner.created_at).total_seconds(),
+                (now - since).total_seconds(),
                 self._pending_escalations(banner.id),
             )
         elif kind is Kind.SNOOZED:
@@ -675,9 +685,7 @@ class HubEngine:
             expired = transition.reason == Reason.EXPIRED
             self._log("expired" if expired else "cleared", banner.id, transition.reason)
             if banner.source != SOURCE_SUMMARY:
-                self.stats.ended(
-                    now, str(transition.reason), (now - banner.created_at).total_seconds()
-                )
+                self.stats.ended(now, str(transition.reason), (now - since).total_seconds())
 
     def _inbox_transition(self, transition: BannerTransition) -> None:
         """What happens to the inbox items of a message: acknowledged, dismissed or ended. The
