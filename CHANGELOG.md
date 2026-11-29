@@ -6,8 +6,13 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ### Before you upgrade
 
-- Nothing you need to set up. No action, field or setting changes.
+- Make a backup. The stored messages, delivery records and delivery trace get a new version, so an earlier release does not load them. To go back, restore the backup.
+- Nothing you need to set up.
 - An Apple device that reports a system name other than `iOS`, which can be an iPad or a Mac, now gets the iOS push settings. A push with the critical level then arrives there as an iOS critical alert.
+
+### Added
+
+- Channels of your own: add one on the Channels page, map it to a notify entity or a notify action, and name it as `custom_<id>` in `heads_up.notify`, `heads_up.clear_notifications` and in Escalation, Reminder, Deliver, Fallback and Quiet hours policies. Each channel has one fixed destination, templates for title and message, a limit per minute and a test button. See [Your own channels](docs/configuration.md#your-own-channels). Restart Home Assistant after the update.
 
 ### Changed
 

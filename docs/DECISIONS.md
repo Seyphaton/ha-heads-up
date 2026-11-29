@@ -1974,3 +1974,13 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Decision (maintainer, "Raise versions"): the stores of banners, deliveries and trace become version 3, so an older release refuses them. The data layout does not change.
 - Alternative: no raise and an upgrade note. Not chosen, although the raise blocks a downgrade for users who never create a channel.
 - Consequences: going back needs a Home Assistant backup from before the update. A dev instance that ran this branch needs `make dev-reset` before it can run an older branch.
+
+## D-303 Custom channels: build choices to confirm (2026-11-29)
+- Context: choices made while building Phase 24 that D-301 and D-302 do not cover.
+- A test command sends one message to one channel past every policy, from the channel's form.
+- The cap per minute lets critical messages through, like the push caps.
+- A destination that is missing or unavailable is a failed delivery (`target_missing`, `target_unavailable`) without a call.
+- A deleted channel delivers nothing (`channel_unavailable`); the panel refuses to delete one a policy names. A policy that still names it delivers its other channels, unlike a missing audience (D-111), which stops the policy.
+- Extra data is sent as written, without placeholders.
+- On the Channels page the own channels come after the Save button of the built-in settings, and each saves itself.
+- A version of the integration that finds a `target_mode` other than `fixed` ignores the channel, so a later per-person channel is never sent to a fixed destination.
