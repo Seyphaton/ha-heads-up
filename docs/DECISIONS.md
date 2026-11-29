@@ -1983,7 +1983,7 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - A deleted channel delivers nothing (`channel_unavailable`); the panel refuses to delete one a policy names. A policy that still names it delivers its other channels, unlike a missing audience (D-111), which stops the policy.
 - Extra data is sent as written, without placeholders.
 - On the Channels page the own channels come after the Save button of the built-in settings, and each saves itself.
-- A version of the integration that finds a `target_mode` other than `fixed` ignores the channel, so a later per-person channel is never sent to a fixed destination.
+- A version of the integration that finds a `target_mode` it does not know ignores the channel, so a channel of a later kind is never sent to a wrong destination (step one knew `fixed` only).
 
 ## D-304 Custom channels, step two: a destination per person (2026-11-29, maintainer)
 - Context: the maintainer asked where per-recipient targets are set ("Build step two"). D-301 left them for a second step.
@@ -2002,8 +2002,17 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - A person without a destination is skipped with `no_destination`, which counts as reaching nobody for `heads_up_delivery_failed`; a Fallback treats it like a missing mail address.
 - Extra data of the channel also goes to a person's own notify action.
 - The cap per minute counts all sends of a channel, over all people.
-- An update never sends again, also after a dismissal; the end of a snooze does, as for mail.
+- An update never sends again, also after a dismissal; the end of a snooze does. Since the merge with D-310 the engine rule for speech and mail covers custom channels too (`repeat_reason`, before the policy chain); mail still sends again on an update after a dismissal (D-310, open).
 - With "all notifications" on, a delivery to a person leaves an inbox copy.
 - A Presence selection of exactly push, popup, mail and inbox is stored when channels per person exist, so it does not cover them.
 - A profile keeps the destination of a deleted channel.
 - The compose window lists a channel per person only when somebody listed can receive it; the result never holds a destination.
+
+## D-310 An update leaves the sent row of speech and mail as it is (2026-11-29)
+- Context: found while building custom channels (`feature/custom-channels`, which uses D-301 to D-309). `MailChannel.update` and `SpeakChannel.update` skipped a recipient whose ledger row was `sent`, and the engine then wrote `skipped` over that row. The next update sent again: four calls with one `id` on mail gave two mails, and speech did the same. A chain stage on an update (Quiet hours) wrote over the row too. Reminders and `delivered()` lost the recipient. Reproduced in tests before the fix.
+- Decided without a question (a fix of D-166, no new behaviour): the engine owns the rule. `_send` skips an update (`already_spoken`, `already_sent`) for a recipient whose row is `sent`, before the policy chain and without writing the row. Trace, activity log and history count the skip as before. The `update` methods of the two channels now only deliver.
+- Changed with it: an identical update of such a row is traced as `already_spoken` or `already_sent` instead of `duplicate`, as the response already said.
+- Not covered: an update after a dismissal or during a snooze still sends mail again, because the row is `cleared` then (`docs/OPEN_QUESTIONS.md`).
+- Parity (rule 9): tested for actions and for a watch rule that reaches mail and speech through a Deliver policy.
+- Tests: `tests/hub/test_update_not_repeated.py`.
+- Blast radius: restart needed; notification path touched; no dashboard change; no storage change.

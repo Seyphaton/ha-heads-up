@@ -107,9 +107,21 @@ NOBODY_REASONS = frozenset(
 )
 
 
-# Channels whose `update` does not deliver again to a recipient that already got the message, with
-# the reason the trace shows (speech: said once; mail: cannot be replaced).
+# Channels an update does not deliver on again to a recipient that already got the message, with
+# the reason the trace shows (speech: said once; mail: cannot be replaced). Custom channels
+# cannot replace either (D-301).
 NOT_REPEATED_ON_UPDATE = {"speak": "already_spoken", "mail": "already_sent"}
+
+
+def repeat_reason(channel: str) -> str | None:
+    """Why an update skips a recipient that has the message on this channel; None: it sends."""
+    return "already_sent" if is_custom(channel) else NOT_REPEATED_ON_UPDATE.get(channel)
+
+
+def _has_it(channel: str, row: Delivery) -> bool:
+    """Whether the row says the recipient has the message already. On a custom channel a row
+    cleared by a dismissal or snooze counts too: only the end of a snooze sends again."""
+    return row.state is State.SENT or (is_custom(channel) and row.state is State.CLEARED)
 
 
 @dataclass(frozen=True, slots=True)
@@ -357,8 +369,8 @@ class HubEngine:
         """What delivering this message would do now. Sends nothing.
 
         `delivered` holds what the message had already been sent to before a call replaced it:
-        speech and mail are not repeated for those recipients, as `update` of the channel
-        decides at delivery (D-166)."""
+        speech and mail are not repeated for those recipients, as `_send` does at delivery
+        (D-166)."""
         planned: list[Planned] = []
         for channel in message.channels:
             available = self.channels.get(channel).available
@@ -374,8 +386,10 @@ class HubEngine:
                 # Persistent and a custom channel with one destination: no recipients.
                 if waiting:
                     planned.append(Planned(channel, "", Result.HELD, "waiting_for_condition"))
-                elif available and is_custom(channel) and (channel, "") in delivered:
-                    planned.append(Planned(channel, "", Result.SKIPPED, "already_sent"))
+                elif (
+                    available and (reason := repeat_reason(channel)) and (channel, "") in delivered
+                ):
+                    planned.append(Planned(channel, "", Result.SKIPPED, reason))
                 else:
                     planned.append(self._planned(channel, "", available))
                 continue
@@ -407,8 +421,9 @@ class HubEngine:
         available: bool,
         delivered: frozenset[tuple[str, str]],
     ) -> Planned:
-        """A recipient that speech or mail already reached is skipped on an update (D-166)."""
-        reason = "already_sent" if is_custom(channel) else NOT_REPEATED_ON_UPDATE.get(channel)
+        """A recipient that speech, mail or a custom channel already reached is skipped on an
+        update, as `_send` does at delivery (D-166)."""
+        reason = repeat_reason(channel)
         if available and reason and (channel, who.key) in delivered:
             return Planned(channel, who.key, Result.SKIPPED, reason, who)
         return self._planned(channel, who.key, available, who)
@@ -887,6 +902,23 @@ class HubEngine:
                 and (row.hold or (row.state is State.SENT and not resend))
             ):
                 continue  # sent or held before the restart: never send twice
+            repeat = repeat_reason(item.channel)
+            if update and repeat and row is not None and _has_it(item.channel, row):
+                # Said, mailed or sent already. This comes before the chain, which could hold the
+                # update and send it later. The sent row stays, so that the next update, a
+                # reminder and a clear still find it (D-310).
+                outcome = Outcome(Result.SKIPPED, repeat)
+                self._record(
+                    banner.id,
+                    item.channel,
+                    item.recipient,
+                    outcome,
+                    item.who.person if item.who else None,
+                    origin,
+                    keep_row=True,
+                )
+                results.append((item, outcome))
+                continue
             channel = self.channels.get(item.channel)
             outcome = Outcome(item.result, item.reason)
             if item.result is Result.SENT:
@@ -913,8 +945,7 @@ class HubEngine:
                     held_back = self._held_back(step.banner, item, step.target, update)
                     if held_back is not None:
                         outcome = Outcome(Result.SKIPPED, held_back)
-                        sent = (State.SENT, State.CLEARED) if is_custom(item.channel) else ()
-                        if row is not None and (row.state is State.SENT or row.state in sent):
+                        if row is not None and row.state is State.SENT:
                             # The earlier delivery stays: a later clear still takes it back.
                             self._suppressed(banner.id, item, held_back)
                             results.append((item, outcome))
@@ -1050,16 +1081,9 @@ class HubEngine:
                 )
 
     def _held_back(self, banner: Banner, item: Planned, target: Target, update: bool) -> str | None:
-        """Why a delivery is suppressed: an identical update, a custom channel that already has
-        the message (D-301), or a push over its cap (D-123)."""
+        """Why a delivery is suppressed: an identical update, or a push over its cap (D-123)."""
         if item.channel == CHANNEL_BANNER:
             return None
-        if update and is_custom(item.channel):
-            # Nothing can be replaced there. Suppressed here, so the row stays as it is; a row
-            # cleared by a dismissal or snooze is sent again when the snooze ends, not here.
-            row = self.ledger.rows.get((banner.id, item.channel, item.recipient))
-            if row is not None and row.state in (State.SENT, State.CLEARED):
-                return "already_sent"
         if update and self.limiter.duplicate(banner, item.channel, item.recipient):
             return DUPLICATE
         # A progress bar has its own interval (D-263); the caps would drop updates, the last too.
@@ -2010,21 +2034,25 @@ class HubEngine:
         outcome: Outcome,
         person: str | None = None,
         origin: str | None = None,
+        *,
+        keep_row: bool = False,
     ) -> None:
-        state = State(outcome.result.value)
-        self.ledger.put(
-            Delivery(
-                message_id,
-                channel,
-                recipient,
-                state,
-                dt_util.utcnow(),
-                due=outcome.due,
-                ref=outcome.ref,
-                person=person,
-                hold=outcome.hold,
+        """Trace, count and log an outcome, and make it the ledger row of this delivery.
+        `keep_row`: nothing was done, so the row of the earlier delivery stays as it is."""
+        if not keep_row:
+            self.ledger.put(
+                Delivery(
+                    message_id,
+                    channel,
+                    recipient,
+                    State(outcome.result.value),
+                    dt_util.utcnow(),
+                    due=outcome.due,
+                    ref=outcome.ref,
+                    person=person,
+                    hold=outcome.hold,
+                )
             )
-        )
         self._trace(
             message_id,
             channel,

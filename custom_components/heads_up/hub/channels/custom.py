@@ -160,7 +160,8 @@ class CustomNotifyChannel:
         return Outcome(Result.SENT)
 
     async def update(self, message: Banner, target: Target) -> Outcome:
-        return await self.deliver(message, target)  # the engine skips what was sent already
+        # The engine asks only for a recipient that does not have the message yet.
+        return await self.deliver(message, target)
 
     async def clear(self, message_id: str, target: Target, ref: str | None) -> Outcome:
         return Outcome(Result.SKIPPED, "not_clearable")
