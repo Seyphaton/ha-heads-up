@@ -905,7 +905,7 @@
             "per_minute": "Messages per minute"
           },
           "data_description": {
-            "channel_id": "Starts with custom_ and cannot be changed later. Empty: made from the name.",
+            "channel_id": "Used in calls and cannot be changed later. Empty: made from the name.",
             "service": "The notify action without notify., for example telegram_family.",
             "service_target": "Optional. Passed to the action as target.",
             "service_data": "Optional. Passed to the action as data.",
@@ -943,7 +943,7 @@
       "error": {
         "name_required": "Enter a name.",
         "name_exists": "Another channel already has this name.",
-        "channel_id_invalid": "The ID is custom_ followed by up to 40 lowercase letters, digits or _.",
+        "channel_id_invalid": "The ID has up to 40 lowercase letters, digits or _.",
         "channel_id_exists": "Another channel already has this ID.",
         "target_kind_unknown": "Choose where to send.",
         "notify_entity_required": "Choose a notify entity.",

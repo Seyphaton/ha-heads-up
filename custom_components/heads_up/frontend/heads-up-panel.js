@@ -152,10 +152,22 @@ export function reasonHint(code, s) {
   return (code && s.hint && s.hint[code]) || "";
 }
 
+// A channel of the user's own that has no name here, such as a deleted one, without the prefix
+// of its ID: the prefix belongs to calls, not to the panel (D-315).
+export function shortName(channel) {
+  return String(channel).replace(/^custom_/, "");
+}
+
+function ownFallback(names) {
+  return new Proxy(names, {
+    get: (target, key) => target[key] ?? (typeof key === "string" && key.startsWith("custom_") ? shortName(key) : undefined),
+  });
+}
+
 // The names of the user's own channels, in the tables that name channels (D-301).
 export function withChannels(table, names) {
   const out = { ...table };
-  for (const key of ["channel", "channel_names"]) if (out[key]) out[key] = { ...out[key], ...names };
+  for (const key of ["channel", "channel_names"]) if (out[key]) out[key] = ownFallback({ ...out[key], ...names });
   return out;
 }
 
@@ -459,6 +471,15 @@ class HeadsUpPanel extends Base {
   }
 }
 
-if (typeof customElements !== "undefined" && !customElements.get("heads-up-panel")) {
-  customElements.define("heads-up-panel", HeadsUpPanel);
+// The element is named after the version of the panel files, like the name the server registers.
+// A browser cannot replace a defined element, so a page left open during an update would go on
+// using the old script; a new name makes Home Assistant use the new one.
+export function elementName(url) {
+  const version = new URL(url).searchParams.get("v");
+  return version ? `heads-up-panel-${version.split("-").pop()}` : "heads-up-panel";
+}
+
+const ELEMENT = elementName(import.meta.url);
+if (typeof customElements !== "undefined" && !customElements.get(ELEMENT)) {
+  customElements.define(ELEMENT, HeadsUpPanel);
 }

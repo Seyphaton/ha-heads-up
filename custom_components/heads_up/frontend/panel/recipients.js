@@ -552,7 +552,7 @@ export function mount(container, ctx) {
       row.append(reset);
     }
     box.append(status, row);
-    if (view.subentry_id) box.append(el("div", { className: "hint", textContent: s.common.yaml }), ui.yamlBlock(ui.toYaml({ person: view.person, enabled: values.enabled !== false, channels: values.channels, custom_targets: filledTargets(values.custom_targets), devices: values.manual, removed_devices: values.removed, primary: values.primary || null, mail_address: values.mail_address || null, home_entity: values.home_entity || null, zone_entities: toProfileData(view.person, values, false).zone_entities || null }), s.common));
+    if (view.subentry_id) box.append(el("div", { className: "hint", textContent: s.common.yaml }), ui.yamlBlock(ui.toYaml({ person: view.person, enabled: values.enabled !== false, channels: values.channels.map(ui.shortChannel), destinations: Object.fromEntries(Object.entries(filledTargets(values.custom_targets)).map(([id, value]) => [ui.shortChannel(id), value])), devices: values.manual, removed_devices: values.removed, primary: values.primary || null, mail_address: values.mail_address || null, home_entity: values.home_entity || null, zone_entities: toProfileData(view.person, values, false).zone_entities || null }), s.common));
     return box;
   }
 

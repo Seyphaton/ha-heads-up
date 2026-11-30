@@ -600,7 +600,7 @@ export function composeChannels(mail, custom) {
 
 // What a channel is called: the word of the card, else the name the user gave a custom one.
 export function channelLabel(channel, words, names) {
-  return words[channel] ?? names?.[channel] ?? channel;
+  return words[channel] ?? names?.[channel] ?? String(channel).replace(/^custom_/, "");
 }
 
 export function composeHints(people, chosen, channels) {

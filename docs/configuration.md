@@ -308,7 +308,7 @@ The sensor `sensor.heads_up_inbox_<person>` counts the unread items of one perso
 
 ## Your own channels
 
-A channel of your own sends a notify call, for example to a TV, a family chat or a gateway that offers a notify entity or action. Calls and policies name it by an ID that starts with `custom_`.
+A channel of your own sends a notify call, for example to a TV, a family chat or a gateway that offers a notify entity or action. The panel and the action form show its name. In YAML, calls and policies name it `custom_` followed by its ID; open the channel on the Channels page to see the line to copy.
 
 Choose when you add a channel who it reaches. You cannot change this later.
 
@@ -322,7 +322,7 @@ Choose when you add a channel who it reaches. You cannot change this later.
 
 1. Open the panel, Configuration, Channels, section Your channels, and press Add channel. Without the panel, use Add channel on the integration page.
 2. Enter a name.
-3. Leave the ID empty to have it made from the name, or enter your own. You cannot change it later.
+3. Leave the ID empty to have it made from the name, or enter your own without `custom_`. You cannot change it later.
 4. Choose who it reaches.
 5. For a fixed destination, choose a notify entity or a notify action. For a value per person, choose the notify action.
 6. Save.
@@ -332,7 +332,7 @@ For a destination per person, set up the people next. See [Destinations per pers
 | Field | Default | Meaning |
 |---|---|---|
 | Name | required | The name in the panel, the inbox card and the channel lists of the action forms. |
-| ID (`channel_id`) | `custom_` and the name | `custom_` followed by up to 40 lowercase letters, digits or `_`. Fixed once the channel exists. |
+| ID (`channel_id`) | made from the name | Up to 40 lowercase letters, digits or `_`. Calls write it with the prefix `custom_`, for example `custom_family_chat`; the panel shows the prefix only in the call example of the channel. Fixed once the channel exists. |
 | Send to (`target_kind`) | Notify entity | Fixed destination only: a notify entity, called with `notify.send_message`, or a notify action such as `notify.family`. |
 | Target (`service_target`) | none | Fixed notify action only: passed as `target`, up to 20 values. |
 | Extra data (`service_data`) | none | Notify actions only: a mapping passed as `data`. It is sent as written, without placeholders. |

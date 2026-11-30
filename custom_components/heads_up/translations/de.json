@@ -905,7 +905,7 @@
             "per_minute": "Meldungen pro Minute"
           },
           "data_description": {
-            "channel_id": "Beginnt mit custom_ und kann später nicht geändert werden. Leer: aus dem Namen gebildet.",
+            "channel_id": "Wird in Aufrufen verwendet und kann später nicht geändert werden. Leer: aus dem Namen gebildet.",
             "service": "Die Notify-Aktion ohne notify., zum Beispiel telegram_family.",
             "service_target": "Optional. Wird der Aktion als target übergeben.",
             "service_data": "Optional. Wird der Aktion als data übergeben.",
@@ -943,7 +943,7 @@
       "error": {
         "name_required": "Gib einen Namen ein.",
         "name_exists": "Ein anderer Kanal hat diesen Namen bereits.",
-        "channel_id_invalid": "Die ID ist custom_ gefolgt von bis zu 40 Kleinbuchstaben, Ziffern oder _.",
+        "channel_id_invalid": "Die ID hat bis zu 40 Kleinbuchstaben, Ziffern oder _.",
         "channel_id_exists": "Ein anderer Kanal hat diese ID bereits.",
         "target_kind_unknown": "Wähle, wohin gesendet wird.",
         "notify_entity_required": "Wähle eine Notify-Entität.",

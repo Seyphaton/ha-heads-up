@@ -12,7 +12,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
-- Channels of your own: add one on the Channels page, map it to a notify entity or a notify action, and name it as `custom_<id>` in `heads_up.notify`, `heads_up.clear_notifications` and in Escalation, Reminder, Deliver, Fallback and Quiet hours policies. A channel sends to one fixed destination, or to each person: their own notify entity or action, or one action with a value per person, set on the Recipients page. Channels per person take recipients and audiences, work with Presence and can carry messages between people. Each channel has templates for title and message, a limit per minute and a test button. See [Your own channels](docs/configuration.md#your-own-channels). Restart Home Assistant after the update.
+- Channels of your own: add one on the Channels page, map it to a notify entity or a notify action, and name it as `custom_<id>` in `heads_up.notify`, `heads_up.clear_notifications` and in Escalation, Reminder, Deliver, Fallback and Quiet hours policies. A channel sends to one fixed destination, or to each person: their own notify entity or action, or one action with a value per person, set on the Recipients page. Channels per person take recipients and audiences, work with Presence and can carry messages between people. Each channel has templates for title and message, a limit per minute and a test button. The panel shows these channels by name; the `custom_` ID appears only where you copy it into a call. See [Your own channels](docs/configuration.md#your-own-channels). Restart Home Assistant after the update.
 
 ### Changed
 
@@ -21,6 +21,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- After an update, a Heads Up panel that was left open uses the new version. Before, it kept the old script until a reload, so Test send did not offer your own channels and the panel showed their IDs. Restart Home Assistant after the update.
 - A message with a progress bar now shows its `color` on the iOS Live Activity: the icon and the bar on the Lock Screen take it. Restart Home Assistant after the update.
 - On iOS, an update of a Live Activity with the push level passive is now silent. This also covers a message sent quietly during quiet hours. A new Live Activity still alerts, and iOS may delay or batch silent updates. Restart Home Assistant after the update.
 - On the Overview, a warning or critical message without an Acknowledge button no longer stays in the status card after everyone it was sent to has dismissed it. Restart Home Assistant after the update.

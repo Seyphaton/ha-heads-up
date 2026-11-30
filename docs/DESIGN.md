@@ -1147,7 +1147,7 @@ Config subentry `channel` (title: the name), edited by `ChannelSubentryFlow` (`h
 - Policies: `policy_channel()` allows them in Escalation, Reminder, Deliver, Fallback and Quiet hours; `target_keys` gives them no target; a deleted channel does not stop a policy (`channel_unavailable` for that channel), and Needs attention reports `channel_missing`.
 - WebSocket (admin): `heads_up/custom_channels` (ID to name), `heads_up/channel_test` (`channel_id`; one send past every policy, traced; result and reason). `panel_config` adds `custom_channels` and `choices.notify_entities`.
 - Overview: attention `channel_target_missing` and `policy_channel`; the reach table has a column per channel; `panel_data.channel_order` appends them.
-- Panel: `panel/custom_channels.js` is the section of the Channels page; `withChannels` in the panel root names the channels on every page.
+- Panel: `panel/custom_channels.js` is the section of the Channels page; `withChannels` in the panel root names the channels on every page and shows a channel without a name without its prefix (D-315). The panel element is named `heads-up-panel-<digest>` so that an open page takes a new script (N-129).
 - Diagnostics leave out `service_target` and `service_data`.
 
 ### 30.3a Per person (D-304)

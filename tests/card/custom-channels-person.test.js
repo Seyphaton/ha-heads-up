@@ -104,7 +104,7 @@ describe("the inbox card", () => {
 
   it("calls a custom channel by its name", () => {
     expect(channelLabel("custom_chat", { push: "Push" }, { custom_chat: "Chat" })).toBe("Chat");
-    expect(channelLabel("custom_gone", { push: "Push" }, {})).toBe("custom_gone");
+    expect(channelLabel("custom_gone", { push: "Push" }, {})).toBe("gone");
     const line = timelineText({ kind: "delivered", channel: "custom_chat" }, { timeline: { delivered: "Delivered" }, channels: {}, with_channel: "{what} · {channel}" }, { custom_chat: "Chat" });
     expect(line).toContain("Chat");
   });

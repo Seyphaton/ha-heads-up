@@ -45,7 +45,9 @@ async def test_the_panel_config_names_the_element_and_a_hashed_module(
     await switch(hass, entry, True)
     config = panel(hass).config
     custom = config["_panel_custom"]
-    assert custom["name"] == "heads-up-panel" and custom["embed_iframe"] is False
+    # Named after the version of the files, as the script names the element it defines.
+    digest = config["v"].rsplit("-", 1)[1]
+    assert custom["name"] == f"heads-up-panel-{digest}" and custom["embed_iframe"] is False
     assert custom["module_url"].startswith("/heads_up/heads-up-panel.js?v=")
     assert config["base"] == "/heads_up/panel" and config["v"] in custom["module_url"]
 
