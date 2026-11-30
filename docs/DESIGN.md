@@ -670,7 +670,10 @@ Presence audiences read the person state (`None`, `unknown` and `unavailable` co
 - Popup: global loader under 1 KB, lazy popup code; corner card up to warning, centered modal for critical; one at a time.
 - Speak: announce when the player's state shows the `MEDIA_ANNOUNCE` feature (N-75), else the current volume; no volume changes, no all-clear; text is `tts_message`, else the title or the message, shortened.
 - Persistent notification: `persistent_notification.create` and `dismiss` with an id derived from the message.
-- Updates of speech and mail (D-166, D-310): a recipient whose delivery row is `sent` is skipped (`already_spoken`, `already_sent`) before the policy chain, and the row stays, so later updates, reminders and a clear still find it. Custom channels follow the same rule, and also skip a `cleared` row (§30).
+- Updates of speech and mail (D-166, D-310, D-311): a recipient whose delivery row is `sent` or `cleared` is skipped (`already_spoken`, `already_sent`) before the policy chain; only an escalation sends again. Custom channels follow the same rule (`repeat_reason`, §30). The row is `sent` afterwards, so later updates, reminders and a clear still find it. A Fallback counts these skips as reached.
+- An update that shows a message (D-311): the manager emits `BECAME_VISIBLE` instead of `UPDATED`, so it is delivered once.
+- An update that makes a shown message wait (D-312): its `sent` rows stay, marked `waiting`, so a clear or a dismissal still takes them back, and a restart does not skip them.
+- A held, skipped or failed update over a delivery (D-313): the row is marked `earlier`; a clear, a dismissal, a snooze and a push button still count it as delivered.
 - Banner: unchanged, plus the line "Acknowledged by <first name>" with a card option to hide it.
 - Rate limits: per device and global caps per minute and duplicate suppression, defaults in the options.
 
@@ -1137,7 +1140,7 @@ Channels the user adds, each mapped to one notify call. Field table, behaviour a
 Config subentry `channel` (title: the name), edited by `ChannelSubentryFlow` (`hub/flows.py`) and the Channels page. `hub/custom.py` holds the pure parts: `CustomChannelConfig`, `configs()`, `check()`, `stored()`, `is_custom()` (`custom_[a-z0-9_]{1,40}`). A subentry with damaged data or an unknown `target_mode` gives no channel. Modes `fixed`, `person_target`, `person_value`; `destination_for()` gives the `Destination` of a send. A profile holds `custom_targets` by channel ID and may name custom channels in `channels`. Stores of banners, deliveries and trace are version 3 (D-302), so an older release raises on load (`KeyedStore`).
 
 ### 30.2 Runtime
-`ChannelRegistry.sync_custom` follows the subentries at setup and on every entry update; a channel keeps its object, so its cap survives an edit (not a reload). `get()` returns `UnavailableChannel` for any unknown name. `CustomNotifyChannel` (`hub/channels/custom.py`) checks the destination, applies its cap, and calls `notify.send_message` or `notify.<service>`. The engine plans it without recipients (ledger recipient `""`); an update skips a recipient with a `sent` or `cleared` row (`already_sent`) before the policy chain and keeps the row (`repeat_reason`, D-310).
+`ChannelRegistry.sync_custom` follows the subentries at setup and on every entry update; a channel keeps its object, so its cap survives an edit (not a reload). `get()` returns `UnavailableChannel` for any unknown name. `CustomNotifyChannel` (`hub/channels/custom.py`) checks the destination, applies its cap, and calls `notify.send_message` or `notify.<service>`. The engine plans it without recipients (ledger recipient `""`); an update skips a recipient who has the message (`already_sent`) before the policy chain, as for mail (`repeat_reason`, D-310 to D-313).
 
 ### 30.3 Interfaces
 - Actions: `channels` of `notify` and `clear_notifications` accept the pattern; the handler refuses an ID that does not exist (`unknown_channel`, `unknown_channel_hint`). `async_describe_channels` replaces the two action descriptions while a custom channel exists (N-128).
