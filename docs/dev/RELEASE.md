@@ -66,6 +66,13 @@ State: `release/3.0` was cut from `main` at 2.1.0-beta.3 and has `main` merged i
 3. Rename `[Unreleased]` to `[3.0.0]` with the date, set `version` to `3.0.0`, `make check`, `make hassfest` and `make dev-smoke` green, push, read CI.
 4. Merge `release/3.0` into `main` and push `main`, only on the maintainer's order. Tag `v3.0.0` on `main`, push the tag, create the GitHub release (not a pre-release).
 
+## Releasing 3.1.0
+State: `feature/custom-channels` was cut from `main` at `a5cbcce` (D-301) and holds the delivery fixes D-310 to D-313. Manifest `3.1.0-beta.1` (D-314), CHANGELOG `[Unreleased]`. Not pushed, not merged, not tagged. The first start raises the stores of banners, deliveries and trace to version 3 (D-302); an earlier release does not load them.
+1. Real checks (`docs/OPEN_QUESTIONS.md`, custom channels): a real notify entity and a real notify action, a value per person with a real service, the new panel screens in German, French and Spanish and on a narrow screen; and the open iOS push checks of 3.0.2. While they are open, release `3.1.0-beta.N`.
+2. `v3.1.0-beta.1`, on the maintainer's order: push the branch (`git push -u origin feature/custom-channels`) and read CI (jobs `python`, `python-ha-2026-9`, `card`; workflow `Validate`). Merge into `main` if the maintainer wants the pre-release from `main`. Tag the commit whose manifest says `3.1.0-beta.1` (`git tag -a v3.1.0-beta.1 -m "3.1.0-beta.1"`), push the tag, create the GitHub pre-release (marked as pre-release) with the `[Unreleased]` section as notes, "Before you upgrade" first. Check the asset `heads_up.zip` on it (below).
+3. For 3.1.0: merge `main` into the branch if `main` moved. Rename `[Unreleased]` to `[3.1.0]` with the date, set `version` to `3.1.0`, `make check`, `make hassfest` and `make dev-smoke` green, push, read CI.
+4. Merge into `main` and push `main`, only on the maintainer's order. Tag `v3.1.0` on `main`, push the tag, create the GitHub release (not a pre-release), check `heads_up.zip`.
+
 ## Release asset (from 3.0.1, D-291)
 `hacs.json` sets `zip_release` with `filename` `heads_up.zip`, so every release needs that asset; without it an install of that version fails. The workflow `.github/workflows/release.yml` builds it with `scripts/build_release_zip.sh` (also `make release-zip`, output `dist/heads_up.zip`) and uploads it when a release is published; it fails if `manifest.json` does not match the tag.
 - After publishing a release: open its Actions run `Release asset` and check that `heads_up.zip` is listed among the release assets.

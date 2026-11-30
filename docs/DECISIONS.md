@@ -2048,3 +2048,11 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Parity (rule 9): tested for actions and for a watch rule with push through a Deliver policy.
 - Tests: `tests/hub/test_earlier_delivery.py`.
 - Blast radius: restart needed; notification path touched (more `clear_notification` calls, a notification after a snooze where there was none); no dashboard change.
+
+## D-314 3.1.0-beta.1 prepared (2026-11-30, maintainer)
+- Context: `feature/custom-channels` holds custom channels (Phase 24, D-301 to D-305), the delivery fixes D-310 to D-313, and all of `main`, which carries the unreleased 3.0.2 changes (D-292 to D-300).
+- Decision (maintainer, "prepare release 3.1.0-beta.1"): the next version is a minor version, first as a pre-release. It adds channels (DESIGN §13: additions are minor versions). 3.0.2 is not released on its own.
+- 3.1.0 had been proposed for the push icon setting (D-293, not approved, not built); it needs a later version.
+- Done: manifest `3.1.0-beta.1`; the CHANGELOG keeps `[Unreleased]`; upgrade note in `docs/setup.md`; runbook "Releasing 3.1.0" in `docs/dev/RELEASE.md`. Both parallel branches are merged and the fix session is archived.
+- The store versions rise (D-302) in this minor version: a downgrade needs a backup. The public interface only grows.
+- Not done, each only on the maintainer's order (D-020): push, merge into `main`, tag, GitHub pre-release.

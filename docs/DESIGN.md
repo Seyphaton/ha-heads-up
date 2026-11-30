@@ -2,7 +2,7 @@
 
 Living design document: requirements and architecture. Decisions are referenced as D-nnn (`docs/DECISIONS.md`), API facts as N-nn (row in `docs/dev/HA_API_NOTES.md`), risks as R-n (§14). Where code and this document disagree, fix one of them in the same commit.
 
-## 0. Implementation status (2026-11-22)
+## 0. Implementation status (2026-11-30)
 
 | Part | Status |
 |---|---|
@@ -20,7 +20,7 @@ Living design document: requirements and architecture. Decisions are referenced 
 | §27 history store (24 months, Activity cards, Clear history) | built and tested on `release/2.0` (Phase 19, D-246); about 7 KB a day measured on a synthetic busy household; push levels used are not recorded |
 | §28 2.1.0 richer push (icon, color, sender icon, subtitle, progress with live updates) | built (D-255 to D-263) |
 | §29 personal inbox | in progress on `release/3.0` (Phase 22): the store, the `inbox` channel, its lifecycle hooks, the WebSocket commands, the sensor, the card, the settings and All notifications are built and tested; Phase 23 (messages between people, §29.10) is built and tested |
-| §30 custom channels | built on `feature/custom-channels` (Phase 24, D-301 to D-305): fixed destination and destination per person; checked with stubs on the dev HA 2026.11.2; no real destination; not merged |
+| §30 custom channels | built on `feature/custom-channels` (Phase 24, D-301 to D-305): fixed destination and destination per person; checked with stubs on the dev HA 2026.11.2; no real destination; prepared as `3.1.0-beta.1` (D-314), not merged into `main` |
 | §8 frontend (card, editor, serving the JS file) | implemented; pure functions tested with vitest, behaviour checked on the dev HA (Phases 4 and 7) |
 | Human docs | README and five pages in `docs/`: `setup.md` (install, first message, card, panel, upgrading, uninstalling), `actions.md` (actions, watch rules, card), `configuration.md`, `settings.md`, `examples.md` (examples, FAQ, troubleshooting, limitations) (D-164) |
 | Packaging, release, CI run | icon, CI jobs (HA 2026.10.4, HA 2026.9.4, card), HACS and hassfest validation, `docs/dev/RELEASE.md`; the repository is public, CI was reported green on `main` (maintainer, 2026-10-26, `docs/OPEN_QUESTIONS.md`), the README has screenshots (`docs/images`); versions 0.1.0 to 0.4.0 are tagged, the last stable version is 0.4.0 |
