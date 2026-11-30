@@ -41,7 +41,7 @@ from .policies import deliver, escalation, fallback, presence, quiet, reminder, 
 from .policies.convert import can_overlap, covered
 from .policies.matching import applies
 from .policies.models import Policy, parse_policy, presence_channels
-from .presence import UNKNOWN_STATES, is_home
+from .presence import UNKNOWN_STATES
 from .recipients import area_speakers
 
 _LOGGER = logging.getLogger(__name__)
@@ -1059,7 +1059,7 @@ async def audiences(hass: HomeAssistant, hub: Any) -> dict[str, Any]:
         {
             "person": s.entity_id,
             "name": s.attributes.get("friendly_name") or s.entity_id,
-            "home": is_home(hass, s.entity_id, resolver.home_entity(s.entity_id)) is True,
+            "home": resolver.at_home(s.entity_id) is True,
         }
         for s in sorted(hass.states.async_all("person"), key=lambda s: s.entity_id)
     ]
