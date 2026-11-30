@@ -2073,3 +2073,15 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Alternatives: separate settings per recipient without a type; "Also include" on audiences; a choice per screen for Fallback and Acknowledge; a per-person choice for an unknown location.
 - Status: Phase 25 approved by the maintainer on 2026-11-30 ("Yes, build Phase 25"), with these details as proposed: a call that names only a screen counts as reaching it, so Fallback stays quiet; screens stay in Everyone and in fixed person lists and can receive messages between people; reminders reach screens as they reach persons. Plan: `docs/dev/presence/PLAN.md`.
 
+## D-317 Shared screens: choices made while building (2026-11-30, build)
+- Context: choices D-316 does not cover. Taken by the build session; the maintainer has not been asked.
+- Decisions:
+  - Storage: `shared_screen`, `screen_zone`, and `always` / `never` in the existing zone fields. HA's own form takes a fixed answer for Home in `home_fixed`.
+  - A screen's location is literal: outside every zone but its own, so it is in "Not in a zone" audiences of other zones.
+  - "Left out without a failure" covers an unaccepted channel and push without any phone, only through an audience. Other problems, such as a missing notify service or mail address, are still reported.
+  - The Presence hold is skipped only without a maximum wait.
+  - Dismissal by a screen is needed only for a message that went to screens alone.
+  - The panel changes channels with the type only if they were untouched; HA's own form keeps its preselection and says what to choose.
+  - The escalation warning "reached nobody" is unchanged: a screen counts there.
+- Blast radius: see DESIGN §31.6.
+

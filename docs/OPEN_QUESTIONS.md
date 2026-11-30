@@ -203,3 +203,13 @@
 
 ## A row after a held or skipped update (D-313, read from the code, not tested)
 - Reminders, later updates through a Deliver policy, the popup and the Overview status card go by the latest state of a delivery row, so they leave out a recipient who still has the earlier delivery. Open: whether each should count `earlier` rows.
+
+## Found while building Phase 25, not fixed
+- At home and the zone audiences read the raw state, while Last to leave and First home wait for the presence delay, so a flapping location changes membership at once.
+- A deleted or renamed-away entity for a zone makes the person unknown. The audience details show it; there is no Needs attention entry.
+- Home Assistant's own recipient form preselects the channels of a person for a new shared screen.
+- The escalation warning "reached nobody" and the Overview reach table count a shared screen like a person.
+- A popup counts as sent although no browser may be open on the screen.
+- A Home Assistant user without a person cannot be a recipient; create a person for the screen.
+- Not checked on a real wall display or with a real location source.
+

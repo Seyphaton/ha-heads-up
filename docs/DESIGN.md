@@ -21,6 +21,7 @@ Living design document: requirements and architecture. Decisions are referenced 
 | §28 2.1.0 richer push (icon, color, sender icon, subtitle, progress with live updates) | built (D-255 to D-263) |
 | §29 personal inbox | in progress on `release/3.0` (Phase 22): the store, the `inbox` channel, its lifecycle hooks, the WebSocket commands, the sensor, the card, the settings and All notifications are built and tested; Phase 23 (messages between people, §29.10) is built and tested |
 | §30 custom channels | built on `feature/custom-channels` (Phase 24, D-301 to D-305): fixed destination and destination per person; checked with stubs on the dev HA 2026.11.2; no real destination; prepared as `3.1.0-beta.1` (D-314), not merged into `main` |
+| §31 shared screens and fixed locations | built on `feature/shared-screens` (Phase 25, D-316, D-317); unit tests; not on real devices |
 | §8 frontend (card, editor, serving the JS file) | implemented; pure functions tested with vitest, behaviour checked on the dev HA (Phases 4 and 7) |
 | Human docs | README and five pages in `docs/`: `setup.md` (install, first message, card, panel, upgrading, uninstalling), `actions.md` (actions, watch rules, card), `configuration.md`, `settings.md`, `examples.md` (examples, FAQ, troubleshooting, limitations) (D-164) |
 | Packaging, release, CI run | icon, CI jobs (HA 2026.10.4, HA 2026.9.4, card), HACS and hassfest validation, `docs/dev/RELEASE.md`; the repository is public, CI was reported green on `main` (maintainer, 2026-10-26, `docs/OPEN_QUESTIONS.md`), the README has screenshots (`docs/images`); versions 0.1.0 to 0.4.0 are tagged, the last stable version is 0.4.0 |
@@ -662,7 +663,7 @@ policy:
 - The lifecycle condition ending the message clears every channel and cancels all policies for it.
 
 ### 23.7 Audiences and devices (D-080, D-088)
-Presence audiences read the person state (`None`, `unknown` and `unavailable` count as unknown, N-63). Membership is a snapshot when a delivery is made (a call, an escalation, a reminder or a summary); people not yet home get the delivery on arrival through the Away policy. Companion devices are found from the person's trackers with manual override (read from source, N-70 and N-71; not run on a device). The hub stores a device's `device_id`, never its notify service name: the app can rename a device, which renames the service (N-78), and the service is resolved from the registration's `device_name` at send time. All devices of a person are notified under one tag. Unknown presence: critical notifies, lower severities skip with a trace entry. A person without a usable device is skipped on push and flagged in the panel. Built (H2, D-109): Last to leave and First home change after a presence delay (option, 60 seconds, 0 for none), their state is stored in `heads_up.presence`, and the set of people at home is recomputed at start; a profile exists for every person without setup and a profile subentry only holds changes; an area stands for the speakers assigned to it in Home Assistant.
+Presence audiences read the person state (`None`, `unknown` and `unavailable` count as unknown, N-63). Membership is a snapshot when a delivery is made (a call, an escalation, a reminder or a summary); people not yet home get the delivery on arrival through the Away policy. Companion devices are found from the person's trackers with manual override (read from source, N-70 and N-71; not run on a device). The hub stores a device's `device_id`, never its notify service name: the app can rename a device, which renames the service (N-78), and the service is resolved from the registration's `device_name` at send time. All devices of a person are notified under one tag. Unknown presence: critical notifies, lower severities skip with a trace entry. Shared screens and fixed places: §31. A person without a usable device is skipped on push and flagged in the panel. Built (H2, D-109): Last to leave and First home change after a presence delay (option, 60 seconds, 0 for none), their state is stored in `heads_up.presence`, and the set of people at home is recomputed at start; a profile exists for every person without setup and a profile subentry only holds changes; an area stands for the speakers assigned to it in Home Assistant.
 
 ### 23.8 Channels (D-090, D-091, D-092)
 - Push: legacy `notify.mobile_app_*` services only (N-61); tag `hu-<install token>-<message id>`; clear with `clear_notification`; severity maps to passive, normal, time-sensitive (iOS critical is a policy opt-in); buttons are the message's own, then Dismiss and Snooze when allowed, and Acknowledge when an escalation or reminder policy applies; button ids `hu:<message>:<recipient>:<action>` (the action event is never relied on for the tag or other data, N-79); Snooze uses the first snooze option; swiping a push away changes nothing.
@@ -1161,3 +1162,39 @@ Restart: after the code update; adding or editing a channel needs none. Notifica
 
 ### 30.6 Tests
 `tests/hub/test_custom_channels.py`, `tests/hub/test_custom_channels_person.py`, `tests/card/custom-channels.test.js`, `tests/card/custom-channels-person.test.js`, `dev/smoke.py channels`, `channels_person` and `channels_verify`.
+
+## 31. Shared screens and fixed locations (Phase 25, D-316, D-317)
+
+A recipient without a location: a screen several people look at. Plan and edge cases: `docs/dev/presence/PLAN.md`.
+
+### 31.1 Model and storage
+Optional keys of the `recipient_profile` subentry, no migration: `shared_screen` (true, stored only for a screen), `screen_zone` (zone entity ID, stored only when not Home), and the values `always` and `never` in `home_entity` and in `zone_entities`. HA's own form has a separate field `home_fixed`, because `home_entity` is an entity selector. A screen without stored `channels` accepts banner and popup.
+
+### 31.2 One place answers presence
+`HubResolver.where(person, zone)` returns inside, outside or unknown: a screen's zone, then a fixed value, then the entity or person state (D-220, D-229). `is_screen`, `is_fixed`, `has_fixed_place`, `persons_at_home` and `occupants` sit beside it. The presence tracker, the audiences, the Presence stage, the reach table, the panel data and speech copies ask there.
+
+### 31.3 Behaviour
+| Area | Shared screen |
+|---|---|
+| Zone audiences | at its zone; outside every other zone; never unknown; member reason `fixed_place` |
+| Last to leave, First home | never; a stored person who became a screen is not named |
+| Speech household of Presence | not counted |
+| Audience delivery on a channel it does not accept, or push without any phone | no recipient and no skip row |
+| Fallback | a delivery that an audience brought to a screen is ignored; a channel with only such deliveries is `no_audience`; a Deliver that reached only screens does not stop a Fallback. A call whose `recipients` are all screens counts them (`Recipient.unattended` is false) |
+| Dismissal (Overview status card) | needed only when the message went to screens alone |
+| Acknowledge, reminders, escalations, Everyone, person lists, messages between people | as for a person |
+
+A Presence hold with no maximum wait is not applied when it could never end: a fixed recipient; for speech, a fixed person inside (rule "somebody") or a household that is all fixed (rule "nobody"). Drop is applied. A change of a profile releases what waits for a recipient with a fixed place (`HubEngine.on_recipients_changed`). The checker's chosen presence does not move a fixed place.
+
+### 31.4 Panel
+Recipients: Type, "Where the screen stands", Always here and Never here per zone, a badge on a screen. Switching the type changes channels only if they were untouched. Audiences: "Left out" lists `left_out` of `heads_up/panel_config` (person and reason), each a link to the recipient (`?person=`).
+
+### 31.5 Parity (rule 9)
+Audiences and policies serve actions and watch rules through the same resolver. No exception.
+
+### 31.6 Blast radius
+Restart needed. Notification path touched. Changes who gets a message only for recipients set to a screen or to a fixed place, apart from the new "Left out" list.
+
+### 31.7 Tests
+`tests/hub/test_shared_screen.py`, `tests/card/shared-screen.test.js`.
+

@@ -248,7 +248,7 @@ The person needs no phone and no Home Assistant user. A person's recipient profi
 - A dismissal for everyone resolves every item of the message. A snooze changes nothing.
 - When Home Assistant starts, items of messages that are no longer active are marked resolved.
 - Items older than the retention (12 months by default, 1 to 36 on the Inbox row) are removed, and a person keeps at most 2000 items, the oldest read and resolved ones first. A person who is removed from Home Assistant loses their items after 5 minutes. Removing the integration deletes them.
-- The setting Add an optional "Show all notifications" section to the inbox (Channels page, Inbox row; off by default) keeps a copy for each person that push, popup, mail, the banner or a speaker delivered to. A banner counts for the persons it names, or for every person with a Home Assistant user when it names none. A spoken message has no person, so it counts for the people who are at home when it is said (unknown presence does not count). The Persistent Notification is shared and is not kept.
+- The setting Add an optional "Show all notifications" section to the inbox (Channels page, Inbox row; off by default) keeps a copy for each person that push, popup, mail, the banner or a speaker delivered to. A banner counts for the persons it names, or for every person with a Home Assistant user when it names none. A spoken message has no person, so it counts for the people who are at home when it is said (unknown presence and shared screens do not count). The Persistent Notification is shared and is not kept.
 - A copy is history: it is read when it is made, never counted in the sensor or the card, never needs action, and shows in the tab All notifications of the card with the channels that delivered it. A held delivery makes its copy when it is sent. A copy is not made for a person who switched the inbox off or whose recipient is disabled.
 - If the message also goes to the inbox channel, the real item stays and the copy only adds the channel. A real delivery turns a copy into a real item. When a person is at the limit of 2000 items, copies go first.
 - Policies treat the inbox like every other channel. A Quiet hours policy with the action Wait holds it, Drop skips it, and Summarize holds it. To keep the inbox out of Quiet hours or Presence, choose the other channels under Limit to these channels. A Presence policy holds the inbox item of a person who is away and releases it when they arrive, like a push.
@@ -462,7 +462,7 @@ The count goes up once per message, from a call or from a policy, however often 
 
 You can add your own audience, either as a fixed list of persons or as a presence: at home, not home, last to leave, first home, in a zone, not in a zone (with a zone). A presence audience can be limited to chosen persons, for example At home for one person only. A limited Last to leave or First home names the person only when that person is also the last to leave or the first home of the whole house; it does not look for the last of the chosen persons. A custom name must differ, ignoring case, from the built-in names and from other audiences. The audience's details list which policies use it.
 
-A person whose state is `unknown`, `unavailable` or who has no usable tracker has unknown presence. Presence audiences include that person for `critical` messages and skip them for lower severities (`presence_unknown`). Last to leave and First home change only after a person has been home or away for the presence delay (option Presence delay, 60 seconds by default, 0 for no delay), so a flapping location fix does not move them. Both are kept across restarts.
+A person whose state is `unknown`, `unavailable` or who has no usable tracker has unknown presence. Presence audiences include that person for `critical` messages and skip them for lower severities (`presence_unknown`). An audience's details list the persons it leaves out and why: unknown presence, a recipient who is switched off, or a person who no longer exists. Select a name there to open that recipient. A screen without a location of its own is best set up as a [shared screen](#shared-screens). Last to leave and First home change only after a person has been home or away for the presence delay (option Presence delay, 60 seconds by default, 0 for no delay), so a flapping location fix does not move them. Both are kept across restarts.
 
 ## Recipients
 
@@ -475,11 +475,28 @@ Every person has a recipient profile without any setup. Their Companion app devi
 - Accepted channels: banner, push, popup and inbox by default. A channel you remove is skipped for that person. Mail is off until you add it.
 - Mail address: where mail to this person goes.
 - Own channel destinations: where each of [your own channels](#destinations-per-person) with a destination per person reaches this person. Such a channel is off until you add it to the accepted channels.
-- Where this person is: by default, where Home Assistant says the person is. For Home that is the person's state `home`; for another zone, the zone the person entity is in. For any zone you can choose an input boolean or binary sensor instead: the person counts as in that zone while it is `on`. Use it when the location comes from a rule of your own, for example a template binary sensor that also checks the alarm. Zones without a choice keep Home Assistant's location. It applies to At home, Not home, Last to leave, First home, audiences by zone and the Presence policy. An unavailable entity counts as unknown presence. In Home Assistant's own form the entity for Home is "Home from" and the others are "Other zones from", one `zone.work: binary_sensor.anna_at_work` per line.
+- Where this person is: by default, where Home Assistant says the person is. For Home that is the person's state `home`; for another zone, the zone the person entity is in. For any zone you can choose Always here or Never here, for an answer that does not change. You can also choose an input boolean or binary sensor: the person counts as in that zone while it is `on`. Use it when the location comes from a rule of your own, for example a template binary sensor that also checks the alarm. Zones without a choice keep Home Assistant's location. It applies to At home, Not home, Last to leave, First home, audiences by zone and the Presence policy. An unavailable entity counts as unknown presence. In Home Assistant's own form the entity for Home is "Home from", a fixed answer for Home is "Home, fixed", and the others are "Other zones from", one `zone.work: binary_sensor.anna_at_work` per line, where `always` or `never` can stand in place of the entity.
 
 <img src="images/recipient-location.png" width="600" alt="Where this person is: Home follows Home Assistant and is in the zone now; Work follows input_boolean.admin_at_work, which is off now">
 
 The panel lists each person with a column per channel (Banner, Push, Popup, Mail, Inbox and your channels with a destination per person): a tick when the person accepts the channel and it can work, a dash when the profile does not accept it, and a warning mark when it is accepted but cannot work (push without a usable device, popup without a Home Assistant user, mail without an address, your own channel without a destination). Point at the mark for the reason. On a narrow screen the phones and channels are written under the name, for example "Push: !". A person who receives nothing is greyed out with a "disabled" badge. Select a person to open their settings under the row: devices, added and removed devices, the primary device, a missing notify service, the missing Home Assistant user, the mail address, where the person is and the accepted channels. A profile that equals the detected devices is not stored. A person with no usable device is skipped on push (`no_usable_device`). A renamed device keeps working: the service is worked out from the device's current name each time.
+
+### Shared screens
+
+A shared screen is a screen that several people look at, such as a tablet on a wall. It has no location of its own. Create a person for it in Home Assistant, with the user that is signed in on the screen. Then open the person on the Recipients page and set Type to Shared screen.
+
+- Choose Where the screen stands. The default is Home.
+- The screen is in At home and in audiences of its zone. It is in Not home only when it stands elsewhere.
+- Its accepted channels start as banner and popup. In Home Assistant's own form, choose them under Accepted channels.
+- Everyone and your own lists of persons include it like any person.
+- It is not Last to leave or First home, and it does not keep the house occupied.
+- A Presence policy for speakers does not count it as somebody in a zone.
+- An audience leaves it out of a channel it does not accept, and out of push when it has no phone. No `heads_up_delivery_failed` event reports that. A call that names the screen in `recipients` does report it.
+- For Fallback, a message that reached only screens through an audience reached nobody. A call whose `recipients` are all screens counts a delivery to them as reached.
+- Acknowledge on the screen stops escalations and reminders, as for a person.
+- A message sent to persons and screens leaves the Overview status card without a dismissal on the screen.
+- A Presence policy with no maximum wait does not hold a delivery that could never be released, because the screen does not move. It sends it. Drop still drops it.
+- Messages between people can be sent to it. In All notifications, speech is not listed for it.
 
 Speaker groups are named sets of speakers, Assist satellites and areas for speech. Every group is a sensor, and a call names the group by the entity ID of that sensor, for example `sensor.heads_up_group_ground_floor`. The sensor shows how many speakers reach the group now. The panel lists each group with that ID and the number of speakers; select a group to change it, and Add opens a new group under the list. An area stands for the speakers and satellites assigned to it in Home Assistant, and a call names an area by its area ID.
 
@@ -669,6 +686,8 @@ Holds or drops a delivery depending on where people are. Push, popup, mail, inbo
 - Presence applies to every severity. To let critical messages through, leave Critical out of the severities.
 - Get through entries never pass Presence. Reminders are not checked.
 - Unknown presence is never held: the delivery goes out at once. For speech, people whose presence is unknown do not count.
+- A [shared screen](#shared-screens) and a zone set to Always here or Never here do not change. With no maximum wait, a delivery that would wait for such a change is sent instead.
+- For speech, shared screens do not count as somebody in the zone.
 - A change of presence counts after the presence delay in Settings (60 seconds by default), so a short flip at the zone edge releases nothing. With the delay at 0 it counts at once.
 - A released delivery is sent once, and not if the message was cleared, expired or acknowledged meanwhile, or the person dismissed or snoozed it.
 - Held deliveries are stored and survive a restart.
@@ -688,6 +707,7 @@ If a message reached nobody, the policy delivers somewhere else: on its own chan
 
 - A fallback is judged once, after the first delivery of the message. It steps in only when neither the call nor any Deliver policy reached someone.
 - A channel with a delivery that was sent or held counts as reached. The banner does not count.
+- A delivery to a [shared screen](#shared-screens) that an audience brought in does not count as reached.
 - A summary that reaches nobody gets a fallback too. Escalations, reminders and other fallbacks never start one.
 - A fallback is never louder than its message: quiet hours and Presence act on it. A Get through entry that covers the speaker lets it speak at night.
 - Messages from watch rules only have the banner channel, so they have no first delivery to fall back from.
