@@ -2002,7 +2002,7 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - A person without a destination is skipped with `no_destination`, which counts as reaching nobody for `heads_up_delivery_failed`; a Fallback treats it like a missing mail address.
 - Extra data of the channel also goes to a person's own notify action.
 - The cap per minute counts all sends of a channel, over all people.
-- An update never sends again, also after a dismissal; the end of a snooze does. Since the merge with D-310 the engine rule for speech and mail covers custom channels too (`repeat_reason`, before the policy chain); mail still sends again on an update after a dismissal (D-310, open).
+- An update never sends again, also after a dismissal; the end of a snooze does. Since the merge with D-310 to D-313 the engine rule for speech and mail covers custom channels too (`repeat_reason`, before the policy chain), including a new `for` wait (D-311).
 - With "all notifications" on, a delivery to a person leaves an inbox copy.
 - A Presence selection of exactly push, popup, mail and inbox is stored when channels per person exist, so it does not cover them.
 - A profile keeps the destination of a deleted channel.
@@ -2016,3 +2016,35 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Parity (rule 9): tested for actions and for a watch rule that reaches mail and speech through a Deliver policy.
 - Tests: `tests/hub/test_update_not_repeated.py`.
 - Blast radius: restart needed; notification path touched; no dashboard change; no storage change.
+
+## D-311 Mail after a dismissal, and an update that shows a message (2026-11-29, maintainer)
+- Context: found with D-310. An update resets dismissals and snoozes (D-010), and it mailed a person whose row a dismissal or a snooze had set to `cleared`. An update that turned a waiting message's condition true delivered twice, because the manager emitted `UPDATED` and `BECAME_VISIBLE`. An update of a shown message with a `for` condition mailed and spoke again when the new wait ended. All three reproduced in tests.
+- Decision (maintainer, "No second mail"): the update skips the mail (`already_sent`). Banner, push and popup show again as before, reminders include the person again, escalations and the send after a snooze (D-078) still go out. Not chosen: keep and document.
+- Decision (maintainer, "No repeat" for the `for` wait): mail and speech stay skipped; the other channels are sent again when the wait ends. Not chosen: a new wait counts as a new appearance.
+- Build: `_send` skips speech and mail for a row that is `sent` or `cleared` unless an escalation sends (`resend`), and sets a `cleared` row back to `sent`. `delivered()` counts both states, and the plan of a waiting message names them skipped, so the response agrees. An update that shows a message emits `BECAME_VISIBLE` instead of `UPDATED`; the engine refreshes a held message there, replaces what a Deliver policy had sent, and a Fallback treats `already_sent` and `already_spoken` as reached.
+- Changed with it: after a new wait, a Deliver recipient now gets the new content (before: nothing). A Fallback does not add mail to someone who dismissed that mail.
+- Unchanged: a message that ended is new again, so a condition that turns false and true sends again. Mail that a Deliver policy added stays out of reminders after a dismissal.
+- Parity (rule 9): dismissal and change tested for a watch rule (mail through a Deliver policy; a rule keeps its dismissal). A waiting action message that an update shows has no rule counterpart: a rule only appears.
+- Tests: `tests/hub/test_update_not_repeated.py`.
+- Blast radius: restart needed; notification path touched; no dashboard or storage change.
+
+## D-312 A new wait keeps the sent rows (2026-11-29, maintainer)
+- Context: found with D-311. An update that made a shown message wait again wrote `held` over its `sent` rows. A clear during the wait sent no `clear_notification`, and a dismissal did not take the push back. Reproduced for push and the persistent notification.
+- Decision (maintainer, "Yes, fix it"): fix it.
+- Build: a delivery that would wait for the condition leaves a `sent` row as it is and marks it with the new field `waiting`. The trace and the response still say `held`. A restart skips `sent` rows, except marked ones, so a condition that turned true while Heads Up was not loaded still delivers the update once. The next real delivery writes a new row without the mark.
+- Not chosen: taking the notifications back when the wait starts (a change of what recipients see).
+- Storage: one optional field in `heads_up.deliveries`, false when missing; older code ignores it. No version change.
+- Parity (rule 9): only an action can update a message into a wait; a watch rule that stops showing ends its message and takes the notifications back.
+- Tests: `tests/hub/test_update_not_repeated.py`.
+- Blast radius: restart needed; notification path touched; no dashboard change.
+
+## D-313 A held, skipped or failed update remembers the earlier delivery (2026-11-30, maintainer)
+- Context: found with D-312. An update that Quiet hours dropped or held wrote `skipped` or `held` over a `sent` row. A later clear sent no `clear_notification`, a dismissal did not take the push back and its buttons answered `unknown_recipient`. A failed update did the same. Reproduced for push and the persistent notification; Presence takes the same code path.
+- Decision (maintainer, "Yes, fix it"): fix it.
+- Build: a row that is written as held, skipped or failed over a delivery that is with the recipient gets the new field `earlier` and keeps its `ref`. A clear, a dismissal, a snooze and a push button treat such a row as delivered. A taken-back row becomes `cleared`, so the end of a snooze sends it again (D-078). A held update stays held through a snooze; if it falls due during the snooze, its row becomes `cleared` and the end of the snooze sends it.
+- Speech and mail (completes D-310): an escalation that Quiet hours dropped or held over a sent mail left a row that the next update mailed again. `delivered()` and the skip in `_send` count `earlier` rows too, and a held mail or speech row keeps the mark through a dismissal.
+- Not changed: reminders, later updates through a Deliver policy and popups still go by the row's latest state.
+- Storage: one optional field in `heads_up.deliveries`, false when missing; older code ignores it. No version change.
+- Parity (rule 9): tested for actions and for a watch rule with push through a Deliver policy.
+- Tests: `tests/hub/test_earlier_delivery.py`.
+- Blast radius: restart needed; notification path touched (more `clear_notification` calls, a notification after a snooze where there was none); no dashboard change.

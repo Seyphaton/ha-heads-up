@@ -347,6 +347,27 @@ async def test_the_cap_per_minute_lets_critical_through(
     assert len(tv) == 3
 
 
+async def test_a_new_wait_after_an_update_does_not_send_again(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    tv: list[ServiceCall],
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """As mail and speech (D-311), for a channel without recipients."""
+    await add_channel(hass, entry)
+    hass.states.async_set("binary_sensor.leak", "on")
+    wet = {"condition": {"entity_id": "binary_sensor.leak", "state": "on", "for": 60}}
+    await call(hass, entry, **wet)
+    await wait(hass, entry, freezer, 1.1)
+    assert len(tv) == 1
+    waiting = await call(hass, entry, message="Still", **wet)
+    assert waiting["status"] == "waiting"
+    assert [r["reason"] for r in waiting["reasons"]] == ["already_sent"]
+    await wait(hass, entry, freezer, 1.1)
+    assert entry.runtime_data.banners["m"].active and len(tv) == 1
+    assert entry.runtime_data.hub.ledger.rows[("m", TV, "")].state.value == "sent"
+
+
 # The action ------------------------------------------------------------------------------
 
 
