@@ -18,7 +18,6 @@ from collections.abc import Callable
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from ...const import (
@@ -33,7 +32,6 @@ from ...const import (
     PRESENCE_WHO,
 )
 from ..custom import is_custom
-from ..presence import in_zone
 from . import clock
 from .chain import Hold, Skip, Step
 from .models import Policy, presence_channels
@@ -70,22 +68,34 @@ class PresenceStage:
 
     def __init__(
         self,
-        hass: HomeAssistant,
         policies: PolicyBook,
-        zone_entity: Callable[[str, str], str] = lambda person, zone: "",
+        where: Callable[[str, str], bool | None],
+        fixed: Callable[[str, str], bool],
         household: Callable[[str], list[str]] = lambda audience: [],
         personal: Callable[[], list[str]] = list,
     ) -> None:
-        self._hass = hass
         self._policies = policies
-        self._zone_entity = zone_entity
+        self._where = where
+        self._fixed = fixed
         self._household = household
         self._personal = personal
 
     def _inside(self, person: str, zone: str) -> bool | None:
-        if (known := clock.home(person, zone)) is not None:
+        if not self._fixed(person, zone) and (known := clock.home(person, zone)) is not None:
             return known  # the checker's "who is home"
-        return in_zone(self._hass, person, zone, self._zone_entity(person, zone))
+        return self._where(person, zone)
+
+    def _can_end(self, policy: Policy, step: Step) -> bool:
+        """Whether what a hold waits for can ever happen. A fixed place never changes (D-316)."""
+        person = step.target.person
+        if step.channel != "speak":
+            return person is None or not self._fixed(person, policy.zone)
+        household = self._household(policy.household_audience)
+        if policy.household_who == "somebody":  # held while somebody is there
+            return not any(
+                self._fixed(p, policy.zone) and self._inside(p, policy.zone) for p in household
+            )
+        return any(not self._fixed(p, policy.zone) for p in household)  # held while nobody is
 
     def applies(self, policy: Policy, step: Step) -> bool | None:
         """Whether the policy's condition holds for this delivery; None: not for it or unknown."""
@@ -127,5 +137,7 @@ class PresenceStage:
             until = (
                 dt_util.utcnow() + timedelta(minutes=policy.max_wait) if policy.max_wait else None
             )
+            if until is None and not self._can_end(policy, step):
+                continue
             return Hold("presence", HOLD_AWAY, until, policy.name)
         return step

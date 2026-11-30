@@ -26,6 +26,7 @@ from ..const import (
     PROFILE_CHANNELS,
     PROFILE_CHANNELS_VERSION,
     PROFILE_SUBENTRY,
+    SCREEN_CHANNELS,
 )
 from .custom import clean_target, is_custom
 
@@ -58,6 +59,9 @@ class StoredProfile:
     zone_entities: Mapping[str, str] = field(default_factory=dict)
     # Per custom channel, this person's destination (D-304).
     custom_targets: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    # A shared screen: not a human, and always in one zone (D-316). Empty zone: Home.
+    screen: bool = False
+    screen_zone: str = ""
 
 
 @dataclass(slots=True)
@@ -72,6 +76,8 @@ class Profile:
     home_entity: str = ""  # empty: home is the person state
     zone_entities: Mapping[str, str] = field(default_factory=dict)  # zone to entity, not Home
     custom_targets: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    screen: bool = False
+    screen_zone: str = ""
 
     def zone_entity(self, zone: str) -> str:
         """The entity that says whether the person is in a zone, or "" for the person state."""
@@ -161,6 +167,8 @@ def build_profile(
         home_entity=stored.home_entity if stored else "",
         zone_entities=dict(stored.zone_entities) if stored else {},
         custom_targets=dict(stored.custom_targets) if stored else {},
+        screen=stored.screen if stored else False,
+        screen_zone=stored.screen_zone if stored else "",
     )
 
 
@@ -168,13 +176,15 @@ def parse_profile(subentry: ConfigSubentry) -> StoredProfile | None:
     data = subentry.data
     if subentry.subentry_type != PROFILE_SUBENTRY or not data.get("person"):
         return None
+    screen = bool(data.get("shared_screen"))
     # A custom channel is accepted only when the person's profile names it (D-304).
     channels = tuple(
         c
-        for c in data.get("channels", DEFAULT_PROFILE_CHANNELS)
+        for c in data.get("channels", SCREEN_CHANNELS if screen else DEFAULT_PROFILE_CHANNELS)
         if c in PROFILE_CHANNELS or is_custom(c)
     )
-    if int(data.get("channels_v") or 1) < PROFILE_CHANNELS_VERSION and "inbox" not in channels:
+    old = int(data.get("channels_v") or 1) < PROFILE_CHANNELS_VERSION
+    if old and not screen and "inbox" not in channels:
         channels += ("inbox",)  # saved before the inbox existed: it is on until the person says no
     return StoredProfile(
         person=str(data["person"]),
@@ -195,6 +205,8 @@ def parse_profile(subentry: ConfigSubentry) -> StoredProfile | None:
             for channel, value in (data.get("custom_targets") or {}).items()
             if is_custom(str(channel)) and (entry := clean_target(value)) is not None
         },
+        screen=screen,
+        screen_zone=str(data.get("screen_zone") or "") if screen else "",
     )
 
 

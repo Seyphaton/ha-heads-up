@@ -19,6 +19,8 @@ from ..const import (
     BANNER_NOBODY,
     BUILTIN_AUDIENCES,
     CHANNEL_MAIL,
+    FIXED_ALWAYS,
+    FIXED_PLACES,
     GROUP_SUFFIX,
     HOME_ZONE,
     LIMITABLE_AUDIENCES,
@@ -58,6 +60,8 @@ class Recipient:
     person: str | None = None
     service: str | None = None  # notify service of a device, worked out now (N-78)
     reason: str | None = None
+    # A shared screen that an audience brought in: no proof that a human got it (D-316).
+    unattended: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,7 +81,11 @@ class HubResolver:
         self._hass = hass
         self._options = options
         self.presence = PresenceTracker(
-            hass, lambda: int(options[OPT_PRESENCE_DEBOUNCE]), self.home_entity
+            hass,
+            lambda: int(options[OPT_PRESENCE_DEBOUNCE]),
+            self.at_home,
+            self.home_entity,
+            lambda person: not self.is_screen(person),
         )
         self._audiences: dict[str, Audience] = {}
         self._groups: dict[str, Group] = {}
@@ -123,9 +131,53 @@ class HubResolver:
         """The entity that says whether a person is in a zone, or "" for the person state as
         Home Assistant gives it (D-229)."""
         stored = self._profiles.get(person)
-        if stored is None:
+        if stored is None or stored.screen:
             return ""
         return stored.home_entity if zone == HOME_ZONE else stored.zone_entities.get(zone, "")
+
+    # Where people are: every part of the hub asks here (D-316) ---------------------------
+
+    def where(self, person: str, zone: str) -> bool | None:
+        """Whether a person is in a zone now; None when it is unknown."""
+        stored = self._profiles.get(person)
+        if stored is not None and stored.screen:
+            return zone == (stored.screen_zone or HOME_ZONE)
+        if (chosen := self.zone_entity(person, zone)) in FIXED_PLACES:
+            return chosen == FIXED_ALWAYS
+        if not zone:  # an audience by zone without a zone: in none
+            return None if is_unknown(self._hass.states.get(person)) else False
+        return in_zone(self._hass, person, zone, chosen)
+
+    def is_screen(self, person: str) -> bool:
+        stored = self._profiles.get(person)
+        return stored is not None and stored.screen
+
+    def is_fixed(self, person: str, zone: str) -> bool:
+        """Whether the answer of `where` can never change by itself."""
+        return self.is_screen(person) or self.zone_entity(person, zone) in FIXED_PLACES
+
+    def has_fixed_place(self, person: str) -> bool:
+        """Whether any zone of the recipient has an answer that never changes."""
+        stored = self._profiles.get(person)
+        if stored is None:
+            return False
+        chosen = (stored.home_entity, *stored.zone_entities.values())
+        return stored.screen or any(value in FIXED_PLACES for value in chosen)
+
+    def occupants(self, audience_key: str) -> list[str]:
+        """The humans of a speech rule's household: shared screens are nobody (D-316)."""
+        return [p for p in self.household(audience_key) if not self.is_screen(p)]
+
+    def at_home(self, person: str) -> bool | None:
+        return self.where(person, HOME_ZONE)
+
+    def persons_at_home(self) -> list[str]:
+        """Which humans are home now; unknown presence and shared screens do not count."""
+        return [
+            s.entity_id
+            for s in self._hass.states.async_all("person")
+            if not self.is_screen(s.entity_id) and self.at_home(s.entity_id) is True
+        ]
 
     def location_persons(self, entity_id: str) -> list[str]:
         """The persons whose place in some zone this entity gives: the person itself (for the
@@ -376,10 +428,7 @@ class HubResolver:
         zone = (zone or "") if kind in ZONE_KINDS else HOME_ZONE
         entity = self.zone_entity(person, zone)
         source = self._hass.states.get(entity or person)
-        if zone:
-            inside = in_zone(self._hass, person, zone, entity)
-        else:  # an audience by zone without a zone: in none
-            inside = None if is_unknown(source) else False
+        inside = self.where(person, zone)
         if inside is None:
             # Unknown presence: critical notifies anyway, lower severities skip (D-080).
             if severity == "critical":
@@ -392,7 +441,8 @@ class HubResolver:
         match = inside if kind in ("in_zone", "at_home") else not inside
         if match:
             shown = source.state if source is not None else ""
-            result.recipients.append(Recipient(person, "person", person, reason=f"state:{shown}"))
+            reason = "fixed_place" if self.is_fixed(person, zone) else f"state:{shown}"
+            result.recipients.append(Recipient(person, "person", person, reason=reason))
 
     async def banner_people(self, name: str, severity: str) -> list[str]:
         """The `people` of a banner that names an audience, as of now (D-131). Everyone limits
@@ -413,7 +463,11 @@ class HubResolver:
             self._speakers(out, target.get("recipients", []))
             return out
         persons: list[str] = []
-        if "audience" in target:
+        from_audience = "audience" in target
+        # A call that names nothing but shared screens means them: reaching one counts.
+        named = list(target.get("recipients", []))
+        screens_meant = bool(named) and all(self.is_screen(n) for n in named)
+        if from_audience:
             audience = self.audience(target["audience"])
             if audience is None:
                 out.skipped.append(
@@ -442,7 +496,12 @@ class HubResolver:
             elif any(not p.startswith("person.") for p in direct):
                 out.skipped += [Skipped(p, "unknown_recipient") for p in direct if p not in persons]
         for person in unique(persons):
-            self._expand_person(out, person, channel)
+            before = len(out.recipients)
+            self._expand_person(out, person, channel, from_audience)
+            if self.is_screen(person) and not screens_meant:
+                out.recipients[before:] = [
+                    replace(r, unattended=True) for r in out.recipients[before:]
+                ]
         return out
 
     def _global_address(self, out: Resolution) -> None:
@@ -451,8 +510,16 @@ class HubResolver:
         else:
             out.skipped.append(Skipped(MAIL_GLOBAL, "no_mail_address"))
 
-    def _expand_person(self, out: Resolution, person: str, channel: str) -> None:
+    def _expand_person(
+        self, out: Resolution, person: str, channel: str, from_audience: bool
+    ) -> None:
         profile = self.profile(person)
+        # An audience leaves a screen out of what it was not set up for, without a trace of a
+        # failure: it was never meant to get push or mail (D-316).
+        optional = from_audience and profile.screen
+        cannot = channel not in profile.channels or (channel == "push" and not profile.devices)
+        if optional and profile.enabled and cannot:
+            return
         if not profile.enabled:
             out.skipped.append(Skipped(person, "recipient_disabled"))
         elif channel not in profile.channels:

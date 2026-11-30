@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { blankValues, fromChannel, parseData, STRINGS, toFlowData, validate } from "../../custom_components/heads_up/frontend/panel/custom_channels.js";
-import { withChannels } from "../../custom_components/heads_up/frontend/heads-up-panel.js";
+import { blankValues, fromChannel, parseData, storedYaml, STRINGS, toFlowData, validate } from "../../custom_components/heads_up/frontend/panel/custom_channels.js";
+import { channelName, elementName, shortName, withChannels } from "../../custom_components/heads_up/frontend/heads-up-panel.js";
 import { groupEntries } from "../../custom_components/heads_up/frontend/panel/messages.js";
+import { shownData } from "../../custom_components/heads_up/frontend/panel/ui.js";
 import * as testSend from "../../custom_components/heads_up/frontend/panel/test_send.js";
 
 const entity = { ...blankValues(), name: "TV", entity_id: "notify.tv" };
@@ -25,6 +26,14 @@ describe("channel form", () => {
     const data = { channel_id: "custom_chat", target_mode: "fixed", target_kind: "service", service: "family", service_target: ["1"], service_data: { a: 1 }, message: "{message}", quiet: "skip", per_minute: 3 };
     const values = fromChannel({ name: "Chat", data });
     expect(toFlowData(values, false)).toEqual({ name: "Chat", target_kind: "service", service: "family", service_target: ["1"], service_data: { a: 1 }, message: "{message}", quiet: "skip", per_minute: 3 });
+  });
+
+  it("leaves the ID out of the stored settings, and takes it without the prefix", () => {
+    expect(storedYaml({ name: "TV", data: { channel_id: "custom_tv", quiet: "send" } })).toEqual({ name: "TV", quiet: "send" });
+    expect(validate({ ...entity, channel_id: "living_room" }, true)).toEqual([]);
+    for (const language of Object.values(STRINGS)) {
+      expect([language.id, language.id_hint, language.errors.channel_id_invalid].join(" ")).not.toContain("custom_");
+    }
   });
 
   it("accepts extra data only as an object", () => {
@@ -53,6 +62,26 @@ describe("channel names and lists", () => {
     expect(out.channel).toEqual({ push: "Push", custom_tv: "TV" });
     expect(out.channel_names).toEqual({ custom_tv: "TV" });
     expect(out.other).toBe(1);
+  });
+
+  it("never shows the prefix of an ID, also for a channel without a name", () => {
+    const out = withChannels({ channel: { push: "Push" } }, { custom_tv: "TV" });
+    expect(channelName("custom_gone_one", out)).toBe("gone_one");
+    expect(channelName("custom_tv", out)).toBe("TV");
+    expect(channelName("push", out)).toBe("Push");
+    expect(out.channel.unknown).toBeUndefined();
+    expect(shortName("custom_a")).toBe("a");
+  });
+
+  it("shows stored data with the channels' short names", () => {
+    expect(shownData({ channels: ["push", "custom_tv"], targets: { custom_tv: { recipients: ["person.a"] }, push: {} }, type: "deliver" })).toEqual({
+      channels: ["push", "tv"], targets: { tv: { recipients: ["person.a"] }, push: {} }, type: "deliver",
+    });
+  });
+
+  it("names the panel element after the version of its files", () => {
+    expect(elementName("https://x/heads_up/heads-up-panel.js?v=3.1.0-beta.2-ab12cd34")).toBe("heads-up-panel-ab12cd34");
+    expect(elementName("file:///heads-up-panel.js")).toBe("heads-up-panel");
   });
 
   it("groups the log of a channel of the user's own like any channel", () => {

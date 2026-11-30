@@ -112,6 +112,8 @@
 | `tests/hub/test_identity_migration.py` | names stored by earlier versions become keys once, timers kept, backup written once, unknown names kept and reported, an entry of a newer version is not set up |
 | `tests/hub/test_inspect.py` | `heads_up.get_trace`, the stored trace across a restart, policy switch attributes, diagnostics without addresses and texts, entity IDs of policies and audiences in the panel |
 | `tests/hub/test_push_level_defaults.py` | default push levels for new setups, existing setups keep theirs |
+| `tests/hub/test_shared_screen.py` | shared screens and fixed places: audience membership, occupancy, Presence holds that cannot end, Fallback and failure events, dismissal, the recipient form, who an audience leaves out |
+| `tests/card/shared-screen.test.js` | the Recipients editor for screens and fixed places, the left-out list, strings in four languages |
 | `tests/hub/test_severity_passive.py` | `success` read as `passive` in calls, stored messages, options, policies and rules |
 
 ## Notes

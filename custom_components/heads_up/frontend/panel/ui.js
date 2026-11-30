@@ -282,6 +282,20 @@ export function facts(pairs) {
 }
 
 // YAML of stored data, shown under every editor so nothing is hidden (UX_SPEC).
+// A channel of the user's own without the prefix of its ID, which belongs to calls (D-315).
+export function shortChannel(channel) {
+  return String(channel).replace(/^custom_/, "");
+}
+
+// Stored data as an editor shows it: channels of the user's own without the prefix, in the list
+// of channels and in the keys of the targets.
+export function shownData(data) {
+  const out = { ...data };
+  if (Array.isArray(out.channels)) out.channels = out.channels.map(shortChannel);
+  if (out.targets) out.targets = Object.fromEntries(Object.entries(out.targets).map(([key, value]) => [shortChannel(key), value]));
+  return out;
+}
+
 export function toYaml(value, indent = 0) {
   const pad = " ".repeat(indent);
   if (Array.isArray(value)) {

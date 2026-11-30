@@ -193,6 +193,11 @@ def suggested_id(name: str, taken: Collection[str]) -> str:
     return candidate
 
 
+def short_name(channel_id: str) -> str:
+    """The ID without its prefix, for a list that has no name for a channel (D-315)."""
+    return channel_id.removeprefix(CUSTOM_PREFIX)
+
+
 def full_id(value: str) -> str:
     """What a form wrote as the ID, with the prefix added when it was left out."""
     value = value.strip()

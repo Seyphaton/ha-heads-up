@@ -2204,7 +2204,7 @@ export function mount(container, ctx) {
       buttons.append(del);
     }
     box.append(buttons, el("div", { className: "summary" }, [el("strong", { textContent: t.sentence }), words, status]));
-    if (own) box.append(el("div", { className: "hint", textContent: s.common.yaml }), ui.yamlBlock(ui.toYaml({ name: own.name, ...own.data }), s.common));
+    if (own) box.append(el("div", { className: "hint", textContent: s.common.yaml }), ui.yamlBlock(ui.toYaml({ name: own.name, ...ui.shownData(own.data) }), s.common));
     function paint() {
       const found = validate(values, existing, own?.name, personal);
       const codes = Object.values(found);

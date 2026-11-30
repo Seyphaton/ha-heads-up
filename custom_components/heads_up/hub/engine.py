@@ -33,7 +33,6 @@ from ..const import (
     GLOBAL_SNOOZE_KEY,
     HOLD_AWAY,
     HOLD_QUIET,
-    HOME_ZONE,
     OPT_INBOX_ALL,
     OPT_INBOX_RETENTION_MONTHS,
     OPT_PRESENCE_DEBOUNCE,
@@ -69,7 +68,6 @@ from .policies.chain import Chain, Hold, Skip, Step
 from .policies.models import Policy
 from .policies.presence import PresenceStage
 from .policies.quiet import QuietHoursStage
-from .presence import in_zone
 from .resolver import HubResolver, Recipient
 from .stats import StatsStore
 from .trace import TraceBuffer, TraceEntry
@@ -181,6 +179,19 @@ POLICY_LOG_ACTIONS = {
 }
 
 
+def _unattended(item: Planned) -> bool:
+    return item.who is not None and item.who.unattended
+
+
+def _reaches_somebody(item: Planned, outcome: Outcome) -> bool:
+    """Whether a delivery outside the dashboard went, or will go, to a human."""
+    return (
+        item.channel != CHANNEL_BANNER
+        and not _unattended(item)
+        and outcome.result in (Result.SENT, Result.HELD)
+    )
+
+
 class HubEngine:
     def __init__(
         self, hass: HomeAssistant, options: dict[str, Any], create_task: TaskFactory
@@ -220,10 +231,10 @@ class HubEngine:
         self.chain.replace(QuietHoursStage(self.policies, hass))
         self.chain.replace(
             PresenceStage(
-                hass,
                 self.policies,
-                self.resolver.zone_entity,
-                self.resolver.household,
+                self.resolver.where,
+                self.resolver.is_fixed,
+                self.resolver.occupants,
                 self.channels.personal_ids,
             )
         )
@@ -455,6 +466,7 @@ class HubEngine:
             rows.append(row)
             results.append((item, Outcome(Result(row["result"]), row["reason"])))
         if summary is None:
+            by_policy = False
             for policy in self.policies.for_message(message):
                 if policy.type != "deliver":
                     continue
@@ -471,14 +483,14 @@ class HubEngine:
                     continue
                 extra = escalation.message_for(message, policy)
                 for item in await self.plan(extra):
-                    rows.append({**self._preview_row(extra, item, None), "via": policy.name})
+                    row = self._preview_row(extra, item, None)
+                    rows.append({**row, "via": policy.name})
+                    outcome = Outcome(Result(row["result"]), row["reason"])
+                    by_policy = by_policy or _reaches_somebody(item, outcome)
             by_channel = self._unreached(results)
             classes = set().union(*by_channel.values()) if by_channel else set()
             # As the engine: no Fallback when a Deliver reached someone (D-235 O9).
-            if any(
-                r.get("via") and r["channel"] != CHANNEL_BANNER and r["result"] in ("sent", "held")
-                for r in rows
-            ):
+            if by_policy:
                 classes = set()
             for policy in self.policies.for_message(message):
                 if policy.type != "fallback" or not fallback.matches(policy.when, classes):
@@ -851,11 +863,7 @@ class HubEngine:
             if kind is not Kind.UPDATED and not transition.silent and banner.active:
                 delivered = await self._apply_deliver(banner)
                 # A Fallback steps in only when the call and every Deliver reached nobody (O9).
-                if not any(
-                    o.result in (Result.SENT, Result.HELD)
-                    for i, o in delivered
-                    if i.channel != CHANNEL_BANNER
-                ):
+                if not any(_reaches_somebody(i, o) for i, o in delivered):
                     await self._fallback(banner, results)
             # A message that an update made wait and shows again still has what a Deliver
             # policy sent the first time (D-311).
@@ -1042,20 +1050,9 @@ class HubEngine:
                     reached.setdefault(person, []).append(CHANNEL_BANNER)
             elif item.channel == "speak":
                 # Speech has no person: it counts for the people at home while it is said (D-276).
-                for person in self._persons_at_home():
+                for person in self.resolver.persons_at_home():
                     reached.setdefault(person, []).append("speak")
         return {p: list(dict.fromkeys(c)) for p, c in reached.items()}
-
-    def _persons_at_home(self) -> list[str]:
-        """Who is home now, as the At home audience says it; unknown presence does not count."""
-        return [
-            s.entity_id
-            for s in self.hass.states.async_all("person")
-            if in_zone(
-                self.hass, s.entity_id, HOME_ZONE, self.resolver.zone_entity(s.entity_id, HOME_ZONE)
-            )
-            is True
-        ]
 
     def _banner_persons(self, banner: Banner) -> list[str]:
         """Who sees a banner: the persons it names, or everyone who has a Home Assistant user."""
@@ -1750,7 +1747,11 @@ class HubEngine:
         classes: dict[str, set[str]] = {}
         channels = {item.channel for item, _ in results if item.channel != CHANNEL_BANNER}
         for channel in channels:
-            mine = [(i, o) for i, o in results if i.channel == channel]
+            every = [(i, o) for i, o in results if i.channel == channel]
+            # What a shared screen got says nothing about whether a human got it (D-316).
+            mine = [(i, o) for i, o in every if not _unattended(i)]
+            if not mine and any(o.reason not in fallback.IGNORED_REASONS for _, o in every):
+                classes[channel] = {"no_audience"}
             got_before = NOT_REPEATED_ON_UPDATE.values()
             if any(
                 o.result in (Result.SENT, Result.HELD) or o.reason in got_before for _, o in mine
@@ -1899,6 +1900,13 @@ class HubEngine:
         else:
             held.resolved = True
             self.ledger.put_held(held)
+
+    def on_recipients_changed(self) -> None:
+        """A recipient may have become a shared screen or got a fixed place, which no state
+        change announces: what Presence holds for it goes through the chain again."""
+        for state in self.hass.states.async_all("person"):
+            if self.resolver.has_fixed_place(state.entity_id):
+                self._release_away(state.entity_id)
 
     def on_policies_changed(self) -> None:
         """A policy was added, changed, deleted or switched: the messages a summary holds become

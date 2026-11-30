@@ -8,11 +8,15 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 - Make a backup. The stored messages, delivery records and delivery trace get a new version, so an earlier release does not load them, also if you add no channel of your own. To go back, restore the backup.
 - Nothing you need to set up. No existing action, field, setting or card option changes.
+- If you used a helper that is always on to count a screen as at home, set the recipient to Shared screen instead. The helper also made the screen count as somebody at home.
 - An Apple device that reports a system name other than `iOS`, which can be an iPad or a Mac, now gets the iOS push settings. A push with the critical level then arrives there as an iOS critical alert.
 
 ### Added
 
-- Channels of your own: add one on the Channels page, map it to a notify entity or a notify action, and name it as `custom_<id>` in `heads_up.notify`, `heads_up.clear_notifications` and in Escalation, Reminder, Deliver, Fallback and Quiet hours policies. A channel sends to one fixed destination, or to each person: their own notify entity or action, or one action with a value per person, set on the Recipients page. Channels per person take recipients and audiences, work with Presence and can carry messages between people. Each channel has templates for title and message, a limit per minute and a test button. See [Your own channels](docs/configuration.md#your-own-channels). Restart Home Assistant after the update.
+- Shared screens: set a recipient's Type to Shared screen for a tablet or wall display without a location. At home then includes it, while Last to leave, First home, speech Presence rules and Fallback do not treat it as a person. Restart Home Assistant after the update.
+- Always here and Never here: for any recipient and zone, a fixed answer instead of a helper entity.
+- An audience's details list the persons it leaves out and why, with a link to the recipient.
+- Channels of your own: add one on the Channels page, map it to a notify entity or a notify action, and name it as `custom_<id>` in `heads_up.notify`, `heads_up.clear_notifications` and in Escalation, Reminder, Deliver, Fallback and Quiet hours policies. A channel sends to one fixed destination, or to each person: their own notify entity or action, or one action with a value per person, set on the Recipients page. Channels per person take recipients and audiences, work with Presence and can carry messages between people. Each channel has templates for title and message, a limit per minute and a test button. The panel shows these channels by name; the `custom_` ID appears only where you copy it into a call. See [Your own channels](docs/configuration.md#your-own-channels). Restart Home Assistant after the update.
 
 ### Changed
 
@@ -21,6 +25,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- After an update, a Heads Up panel that was left open uses the new version. Before, it kept the old script until a reload, so Test send did not offer your own channels and the panel showed their IDs. Restart Home Assistant after the update.
 - A message with a progress bar now shows its `color` on the iOS Live Activity: the icon and the bar on the Lock Screen take it. Restart Home Assistant after the update.
 - On iOS, an update of a Live Activity with the push level passive is now silent. This also covers a message sent quietly during quiet hours. A new Live Activity still alerts, and iOS may delay or batch silent updates. Restart Home Assistant after the update.
 - On the Overview, a warning or critical message without an Acknowledge button no longer stays in the status card after everyone it was sent to has dismissed it. Restart Home Assistant after the update.
