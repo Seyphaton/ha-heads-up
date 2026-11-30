@@ -384,7 +384,7 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - 2026-11-21: Phase 19 (history store, D-246) approved and built on `release/2.0`: store `heads_up.stats`, recording hooks, `panel_stats`, the Activity cards, Clear history, diagnostics. Checks as above; pushed on the maintainer's approval. Not verified: real devices, German, French and Spanish text on screen, keyboard and screen reader.
 - 2026-11-24: Phase 22 (personal inbox, D-264 to D-277) approved by the maintainer and built on `release/3.0` (from `main` at `520e7e3`), local, not pushed: store, channel, WebSocket commands, sensor, card, All notifications, settings on the channel rows. `make check`, `make hassfest` and `make dev-smoke` green. Phase end waits for the maintainer's approval; Phase 23 is not approved.
 - 2026-11-29: Phase 24 (custom channels, D-301, D-302, `docs/dev/channels/PLAN.md`) approved by the maintainer ("Build it"); built on `feature/custom-channels` from `main` at `a5cbcce`. Step two approved the same day ("Build step two", D-304).
-- 2026-11-30: Phase 25 approved (shared screens, D-316), on `feature/shared-screens` from `fix/custom-channel-panel`.
+- 2026-11-30: Phase 25 approved (shared screens, D-316), on `feature/shared-screens` from `fix/custom-channel-panel`. Built the same day (D-317); the phase end waits for the maintainer.
 
 ## D-068 `empty` and `not_empty` operators; State is not prefilled
 - Date: 2026-10-27. Phase 11 requested and approved by the maintainer.
