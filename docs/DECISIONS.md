@@ -384,6 +384,7 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - 2026-11-21: Phase 19 (history store, D-246) approved and built on `release/2.0`: store `heads_up.stats`, recording hooks, `panel_stats`, the Activity cards, Clear history, diagnostics. Checks as above; pushed on the maintainer's approval. Not verified: real devices, German, French and Spanish text on screen, keyboard and screen reader.
 - 2026-11-24: Phase 22 (personal inbox, D-264 to D-277) approved by the maintainer and built on `release/3.0` (from `main` at `520e7e3`), local, not pushed: store, channel, WebSocket commands, sensor, card, All notifications, settings on the channel rows. `make check`, `make hassfest` and `make dev-smoke` green. Phase end waits for the maintainer's approval; Phase 23 is not approved.
 - 2026-11-29: Phase 24 (custom channels, D-301, D-302, `docs/dev/channels/PLAN.md`) approved by the maintainer ("Build it"); built on `feature/custom-channels` from `main` at `a5cbcce`. Step two approved the same day ("Build step two", D-304).
+- 2026-11-30: Phase 25 approved (shared screens, D-316), on `feature/shared-screens` from `fix/custom-channel-panel`.
 
 ## D-068 `empty` and `not_empty` operators; State is not prefilled
 - Date: 2026-10-27. Phase 11 requested and approved by the maintainer.
@@ -2065,3 +2066,10 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Limits: the integration page's own forms still name the target and destination fields by raw keys. A dashboard card left open keeps its old script until a reload.
 - Not verified: the upgrade from 3.0.1 with this fix (shown from 3.1.0-beta.1).
 - Blast radius: restart needed; no change to what is sent.
+
+## D-316 Shared screens: a recipient without a location (2026-11-30, design, maintainer)
+- Context: a shared screen has no tracker, so its state is `unknown`. At home skips it for every severity but critical, and a built-in audience can only be narrowed (D-257). The workaround through an entity for Home (D-220) counts the screen as a human at home.
+- Decision (maintainer): each recipient is a person or a shared screen. A screen sits at a fixed zone (Home unless changed) and does not count as a human at home. Any recipient can set a zone to "Always here" or "Never here". Fallback treats a message that reached only shared screens as having reached nobody. Acknowledge on a screen stops escalation and reminders. The behaviour for a person with an unknown location stays; the panel shows who an audience leaves out and why.
+- Alternatives: separate settings per recipient without a type; "Also include" on audiences; a choice per screen for Fallback and Acknowledge; a per-person choice for an unknown location.
+- Status: Phase 25 approved by the maintainer on 2026-11-30 ("Yes, build Phase 25"), with these details as proposed: a call that names only a screen counts as reaching it, so Fallback stays quiet; screens stay in Everyone and in fixed person lists and can receive messages between people; reminders reach screens as they reach persons. Plan: `docs/dev/presence/PLAN.md`.
+
