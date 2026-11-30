@@ -475,6 +475,8 @@ const PEOPLE_CSS = `
 .hu-page .tl-list.people { --tl-cols: minmax(0, 1.4fr) minmax(0, 1fr) repeat(var(--rec-channels, 5), 64px); }
 .hu-page .tl-list.groups { --tl-cols: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
 .hu-page .tl-title { margin: 8px 16px 4px; }
+/* A badge moves under the name in a narrow row instead of squeezing the name out. */
+.hu-page .people .tl-lead { flex-wrap: wrap; row-gap: 4px; }
 .hu-page .tl-list > .hint { margin: 0 16px 8px; }
 .hu-page .tl-list .tl-title + .tl-head + .tl-item, .hu-page .tl-list .hint + .tl-head + .tl-item { border-top: 1px solid var(--divider-color); }
 .hu-page .people .tl-head span:nth-child(n+3), .hu-page .people .tl-cell.ch { text-align: center; }
