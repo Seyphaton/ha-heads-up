@@ -24,6 +24,7 @@ from .policy_support import (
     pushes,
     send,
 )
+from .test_rule_audience import WINDOW, add_rule
 
 SCREEN = "person.screen"
 FAILED_EVENT = "heads_up_delivery_failed"
@@ -127,6 +128,29 @@ async def test_the_reason_of_a_fixed_member_says_so(
     resolver = entry.runtime_data.hub.resolver
     result = await resolver.members(resolver.audience("At home"), "warning")
     assert [m.reason for m in result.recipients] == ["fixed_place"]
+
+
+# Both banner sources (rule 9) --------------------------------------------------------------
+
+
+async def test_a_banner_from_an_action_for_at_home_includes_the_screen(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    await add_screen(hass, entry)
+    at_home = "binary_sensor.heads_up_audience_at_home"
+    await send(hass, entry, channels=["banner"], to={"banner": {"audience": at_home}})
+    assert entry.runtime_data.banners["m"].people == [SCREEN]
+
+
+async def test_a_banner_from_a_watch_rule_for_at_home_includes_the_screen(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    await add_screen(hass, entry)
+    hass.states.async_set(WINDOW, "on")
+    await add_rule(hass, entry, audience="at_home")
+    await settle(hass, entry)
+    (banner,) = entry.runtime_data.rules.values()
+    assert banner.people == [SCREEN]
 
 
 # Who counts as somebody ----------------------------------------------------------------------
