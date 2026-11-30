@@ -2056,3 +2056,4 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Done: manifest `3.1.0-beta.1`; the CHANGELOG keeps `[Unreleased]`; upgrade note in `docs/setup.md`; runbook "Releasing 3.1.0" in `docs/dev/RELEASE.md`. Both parallel branches are merged and the fix session is archived.
 - The store versions rise (D-302) in this minor version: a downgrade needs a backup. The public interface only grows.
 - Not done, each only on the maintainer's order (D-020): push, merge into `main`, tag, GitHub pre-release.
+- Then (maintainer, "Push and check CI", a pull request, "its merged - tag it"): pushed, merged into `main` as `0cea203` (pull request 2), CI green there, tag `v3.1.0-beta.1` pushed. The GitHub pre-release is open.
