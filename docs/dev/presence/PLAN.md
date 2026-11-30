@@ -1,6 +1,6 @@
 # Plan: recipients without a location (Phase 25)
 
-Status: approved on 2026-11-30 (D-316), built on `feature/shared-screens`. The problem statement was read from the code before the build.
+Status: approved on 2026-11-30 (D-316), built on `feature/shared-screens` (D-317). The problem statement was read from the code before the build. What was built: `docs/DESIGN.md` §31.
 
 ## Problem
 - A shared screen (a person with a Home Assistant user and no tracker) has the state `unknown`.
