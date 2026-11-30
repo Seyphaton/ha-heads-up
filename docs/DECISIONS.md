@@ -2057,3 +2057,11 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - The store versions rise (D-302) in this minor version: a downgrade needs a backup. The public interface only grows.
 - Not done, each only on the maintainer's order (D-020): push, merge into `main`, tag, GitHub pre-release.
 - Then (maintainer, "Push and check CI", a pull request, "its merged - tag it"): pushed, merged into `main` as `0cea203` (pull request 2), CI green there, tag `v3.1.0-beta.1` pushed. The GitHub pre-release is open.
+
+## D-315 The panel hides the `custom_` prefix, and an open panel takes the new script (2026-11-30, maintainer)
+- Context: on 3.1.0-beta.1 the maintainer could not choose a new channel in Test send and saw `custom_` IDs, which "looks awful". Cause of the first: the panel element had a fixed name, so a page left open during the update kept the old shell, which passes no channel list to the pages (N-129, reproduced).
+- Decision (maintainer, "Hide it in the panel"): the panel shows names only; the ID field takes the form without the prefix; `custom_` appears only in call YAML. Calls, stored data and policies stay as they are. Not chosen: no ID field at all; dropping the prefix.
+- Build: the element and its registration are named `heads-up-panel-<digest of the files>`. A channel without a name (deleted) shows its ID without the prefix; stored YAML under the policy and recipient editors does the same, and the recipient one calls the destinations `destinations`. The channel editor shows `channels: [custom_<id>]` under "In a call".
+- Limits: the integration page's own forms still name the target and destination fields by raw keys. A dashboard card left open keeps its old script until a reload.
+- Not verified: the upgrade from 3.0.1 with this fix (shown from 3.1.0-beta.1).
+- Blast radius: restart needed; no change to what is sent.

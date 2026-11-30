@@ -57,6 +57,8 @@ async def async_sync_panel(hass: HomeAssistant, show: bool) -> None:
     registered = hass.data.get(_REGISTERED, False)
     if show and not registered:
         version = await _version(hass)
+        # A new name per version of the files: an open page then uses the new script (N-129).
+        element = f"{ELEMENT}-{version.rsplit('-', 1)[1]}"
         async_register_built_in_panel(
             hass,
             component_name="custom",
@@ -67,7 +69,7 @@ async def async_sync_panel(hass: HomeAssistant, show: bool) -> None:
                 "base": PAGES_URL_PATH,
                 "v": version,
                 "_panel_custom": {
-                    "name": ELEMENT,
+                    "name": element,
                     "embed_iframe": False,
                     "trust_external": False,
                     "handle_safe_area": False,

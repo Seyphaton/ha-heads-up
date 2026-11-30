@@ -20,9 +20,9 @@ export const STRINGS = {
     add: "Add channel",
     new_name: "New channel",
     name: "Name",
-    id: "ID in calls",
-    id_hint: "Starts with custom_ and cannot be changed later.",
-    id_fixed: "Calls name this channel {id}.",
+    id: "ID (optional)",
+    id_hint: "Used in calls and cannot be changed later. Empty: made from the name.",
+    in_call: "In a call",
     kind: "Send to",
     kinds: { entity: "Notify entity", service: "Notify action" },
     entity: "Notify entity",
@@ -53,7 +53,7 @@ export const STRINGS = {
       target_mode_unknown: "Choose who the channel reaches.",
       name_required: "Enter a name.",
       name_exists: "Another channel already has this name.",
-      channel_id_invalid: "The ID is custom_ followed by up to 40 lowercase letters, digits or _.",
+      channel_id_invalid: "The ID has up to 40 lowercase letters, digits or _.",
       channel_id_exists: "Another channel already has this ID.",
       notify_entity_required: "Choose a notify entity.",
       notify_entity_not_found: "This notify entity does not exist.",
@@ -85,9 +85,9 @@ export const STRINGS = {
     add: "Kanal hinzufügen",
     new_name: "Neuer Kanal",
     name: "Name",
-    id: "ID in Aufrufen",
-    id_hint: "Beginnt mit custom_ und kann später nicht geändert werden.",
-    id_fixed: "Aufrufe nennen diesen Kanal {id}.",
+    id: "ID (optional)",
+    id_hint: "Wird in Aufrufen verwendet und kann später nicht geändert werden. Leer: aus dem Namen gebildet.",
+    in_call: "In einem Aufruf",
     kind: "Senden an",
     kinds: { entity: "Notify-Entität", service: "Notify-Aktion" },
     entity: "Notify-Entität",
@@ -118,7 +118,7 @@ export const STRINGS = {
       target_mode_unknown: "Wähle, wen der Kanal erreicht.",
       name_required: "Gib einen Namen ein.",
       name_exists: "Ein anderer Kanal hat diesen Namen bereits.",
-      channel_id_invalid: "Die ID ist custom_ gefolgt von bis zu 40 Kleinbuchstaben, Ziffern oder _.",
+      channel_id_invalid: "Die ID hat bis zu 40 Kleinbuchstaben, Ziffern oder _.",
       channel_id_exists: "Ein anderer Kanal hat diese ID bereits.",
       notify_entity_required: "Wähle eine Notify-Entität.",
       notify_entity_not_found: "Diese Notify-Entität gibt es nicht.",
@@ -150,9 +150,9 @@ export const STRINGS = {
     add: "Ajouter un canal",
     new_name: "Nouveau canal",
     name: "Nom",
-    id: "ID dans les appels",
-    id_hint: "Commence par custom_ et ne peut plus être modifié.",
-    id_fixed: "Les appels désignent ce canal par {id}.",
+    id: "ID (facultatif)",
+    id_hint: "Utilisé dans les appels et non modifiable ensuite. Vide : formé à partir du nom.",
+    in_call: "Dans un appel",
     kind: "Envoyer à",
     kinds: { entity: "Entité de notification", service: "Action de notification" },
     entity: "Entité de notification",
@@ -183,7 +183,7 @@ export const STRINGS = {
       target_mode_unknown: "Choisissez qui le canal atteint.",
       name_required: "Saisissez un nom.",
       name_exists: "Un autre canal porte déjà ce nom.",
-      channel_id_invalid: "L'ID est custom_ suivi d'au plus 40 minuscules, chiffres ou _.",
+      channel_id_invalid: "L'ID compte au plus 40 minuscules, chiffres ou _.",
       channel_id_exists: "Un autre canal a déjà cet ID.",
       notify_entity_required: "Choisissez une entité de notification.",
       notify_entity_not_found: "Cette entité de notification n'existe pas.",
@@ -215,9 +215,9 @@ export const STRINGS = {
     add: "Añadir canal",
     new_name: "Canal nuevo",
     name: "Nombre",
-    id: "ID en las llamadas",
-    id_hint: "Empieza por custom_ y no se puede cambiar después.",
-    id_fixed: "Las llamadas nombran este canal {id}.",
+    id: "ID (opcional)",
+    id_hint: "Se usa en las llamadas y no se puede cambiar después. Vacío: se forma a partir del nombre.",
+    in_call: "En una llamada",
     kind: "Enviar a",
     kinds: { entity: "Entidad de notificación", service: "Acción de notificación" },
     entity: "Entidad de notificación",
@@ -248,7 +248,7 @@ export const STRINGS = {
       target_mode_unknown: "Elige a quién llega el canal.",
       name_required: "Escribe un nombre.",
       name_exists: "Otro canal ya tiene este nombre.",
-      channel_id_invalid: "El ID es custom_ seguido de hasta 40 letras minúsculas, cifras o _.",
+      channel_id_invalid: "El ID tiene hasta 40 letras minúsculas, cifras o _.",
       channel_id_exists: "Otro canal ya tiene este ID.",
       notify_entity_required: "Elige una entidad de notificación.",
       notify_entity_not_found: "Esta entidad de notificación no existe.",
@@ -370,6 +370,12 @@ export function validate(values, isNew) {
   return found;
 }
 
+// The stored settings under the editor, without the ID that the call snippet shows.
+export function storedYaml(channel) {
+  const { channel_id: _id, ...data } = channel.data || {};
+  return { name: channel.name, ...data };
+}
+
 // Where a channel sends, in words, for its row.
 export function destinationText(channel, t) {
   if (channel.mode === "person_target") return t.own_each;
@@ -456,8 +462,7 @@ export function section(ctx) {
     const choose = (key, options) => ui.selectInput([{ value: "", label: t.choose }, ...options], values[key], set(key));
 
     box.append(ui.field(t.name, ui.textInput(values.name, set("name"))));
-    if (own) box.append(hint(fill(t.id_fixed, { id: values.channel_id })));
-    else box.append(ui.field(t.id, ui.textInput(values.channel_id, set("channel_id"), { placeholder: PREFIX, spellcheck: false, autocapitalize: "off" }), t.id_hint));
+    if (!own) box.append(ui.field(t.id, ui.textInput(values.channel_id, set("channel_id"), { placeholder: "family_chat", spellcheck: false, autocapitalize: "off" }), t.id_hint));
     if (!own) box.append(ui.field(t.mode, ui.selectInput(MODES.map((k) => ({ value: k, label: t.modes[k] })), values.target_mode, (v) => { values.target_mode = v; message = ""; render(); }), t.mode_hint));
     if (values.target_mode !== "fixed") box.append(hint(t.profile_hint));
     if (values.target_mode === "fixed") box.append(ui.field(t.kind, ui.selectInput(["entity", "service"].map((k) => ({ value: k, label: t.kinds[k] })), values.target_kind, (v) => { values.target_kind = v; message = ""; render(); })));
@@ -519,7 +524,9 @@ export function section(ctx) {
       actions.append(test, del);
       if (own.used_by.length) box.append(hint(fill(t.used_by, { names: own.used_by.join(", ") })));
       box.append(wide(status), actions, hint(t.test_hint), result);
-      box.append(wide(ui.yamlBlock(ui.toYaml({ name: own.name, ...own.data }), s.common)));
+      // The one place the whole ID is shown: how a call names this channel (D-315).
+      box.append(wide(el("div", { className: "ch-sub", textContent: t.in_call })), wide(ui.yamlBlock(ui.toYaml({ channels: [own.channel_id] }), s.common)));
+      box.append(wide(ui.yamlBlock(ui.toYaml(storedYaml(own)), s.common)));
     } else {
       box.append(wide(status), actions);
     }
@@ -545,7 +552,7 @@ export function section(ctx) {
         ],
         cells: [{ label: "", node: target }],
         open: isOpen,
-        label: [channel.name, isNew ? "" : channel.channel_id, target.textContent].filter(Boolean).join(", "),
+        label: [channel.name, target.textContent].filter(Boolean).join(", "),
         onToggle: () => {
           toggle(channel.channel_id);
           root.querySelector(`[aria-controls="${id}"]`)?.focus();

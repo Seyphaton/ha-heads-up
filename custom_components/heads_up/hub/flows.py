@@ -428,7 +428,7 @@ class RecipientProfileSubentryFlow(_HubFlow):
 
     def _channel_options(self) -> list[Any]:
         listed = {i: c.name for i, c in self._personal().items()}
-        listed.update({c: c for c in self._held() if c not in listed})
+        listed.update({c: custom.short_name(c) for c in self._held() if c not in listed})
         if not listed:
             return list(PROFILE_CHANNELS)
         # All labelled or none (N-128); the translations still name the built-in channels.
@@ -736,7 +736,9 @@ class PolicySubentryFlow(_HubFlow):
         listed = {c.channel_id: c.name for c in hub.channels.custom()} if hub else {}
         if self.source == "reconfigure":
             held = self._get_reconfigure_subentry().data.get("channels") or []
-            listed.update({c: c for c in held if custom.is_custom(c) and c not in listed})
+            listed.update(
+                {c: custom.short_name(c) for c in held if custom.is_custom(c) and c not in listed}
+            )
         if not listed:
             return list(POLICY_CHANNELS)
         # All labelled or none (N-128); the translations still name the built-in channels.

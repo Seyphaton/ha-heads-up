@@ -905,7 +905,7 @@
             "per_minute": "Mensajes por minuto"
           },
           "data_description": {
-            "channel_id": "Empieza por custom_ y no se puede cambiar después. Vacío: se forma a partir del nombre.",
+            "channel_id": "Se usa en las llamadas y no se puede cambiar después. Vacío: se forma a partir del nombre.",
             "service": "La acción notify sin notify., por ejemplo telegram_family.",
             "service_target": "Opcional. Se pasa a la acción como target.",
             "service_data": "Opcional. Se pasa a la acción como data.",
@@ -943,7 +943,7 @@
       "error": {
         "name_required": "Escribe un nombre.",
         "name_exists": "Otro canal ya tiene este nombre.",
-        "channel_id_invalid": "El ID es custom_ seguido de hasta 40 letras minúsculas, cifras o _.",
+        "channel_id_invalid": "El ID tiene hasta 40 letras minúsculas, cifras o _.",
         "channel_id_exists": "Otro canal ya tiene este ID.",
         "target_kind_unknown": "Elige adónde enviar.",
         "notify_entity_required": "Elige una entidad de notificación.",
