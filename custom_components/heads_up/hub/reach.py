@@ -179,6 +179,7 @@ def _context(hass: HomeAssistant, hub: HubEngine, now: datetime) -> dict[str, An
         state.attributes.get("friendly_name") or state.entity_id
         for state in hass.states.async_all("person")
         if hub.resolver.profile(state.entity_id).enabled
+        and not hub.resolver.is_screen(state.entity_id)
         and hub.resolver.at_home(state.entity_id) is False
     )
     summaries = [

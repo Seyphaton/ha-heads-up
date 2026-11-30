@@ -60,12 +60,13 @@ from ..const import (
 from ..manager import BannerManager
 from ..sensor import group_entity_id
 from ..switch import policy_entity_id
-from .audiences import BUILTINS
+from .audiences import BUILTINS, Audience
 from .channels import mail
 from .custom import config_from_data
 from .identity import GROUP_PREFIX
 from .policies.convert import OPT_CONVERSION_ITEMS
 from .recipients import area_speakers, registrations, speaker_entities
+from .resolver import Resolution
 
 
 def speaker_names(hass: HomeAssistant) -> dict[str, str]:
@@ -231,6 +232,16 @@ def custom_channels(hass: HomeAssistant, hub: Any, subs: list[Any]) -> list[dict
     return out
 
 
+def _left_out(found: Resolution, audience: Audience) -> list[dict[str, str]]:
+    """Who an audience would name but cannot, with the reason, so the page can say why somebody
+    is missing (D-316). Persons the admin left out are not missing."""
+    return [
+        {"person": s.who, "reason": s.reason}
+        for s in found.skipped
+        if s.who not in audience.exclude
+    ]
+
+
 async def editors(hass: HomeAssistant, manager: BannerManager, entry: Any) -> dict[str, Any]:
     hub = manager.hub
     subs = list(entry.subentries.values())
@@ -257,6 +268,7 @@ async def editors(hass: HomeAssistant, manager: BannerManager, entry: Any) -> di
                     "edited": bool(edit["exclude"] or edit["limit"]),
                     "limitable": audience.kind in LIMITABLE_AUDIENCES,
                     "members": [r.key for r in now.recipients],
+                    "left_out": _left_out(now, audience),
                     "used_by": usage(audience.key, name),
                     "key": audience.key,
                     "usage": hub.usage.of(audience.key),
@@ -273,6 +285,7 @@ async def editors(hass: HomeAssistant, manager: BannerManager, entry: Any) -> di
                     "subentry_id": sub.subentry_id,
                     "data": dict(sub.data),
                     "members": [r.key for r in members.recipients] if members else [],
+                    "left_out": _left_out(members, found) if members and found else [],
                     "used_by": usage(sub.subentry_id, sub.title),
                     "key": sub.subentry_id,
                     "usage": hub.usage.of(sub.subentry_id),
@@ -316,6 +329,8 @@ async def editors(hass: HomeAssistant, manager: BannerManager, entry: Any) -> di
                 "channels": list(profile.channels),
                 "mail_address": profile.mail_address,
                 "custom_targets": {k: dict(v) for k, v in profile.custom_targets.items()},
+                "shared_screen": profile.screen,
+                "screen_zone": profile.screen_zone,
                 "home_entity": profile.home_entity,
                 "zone_entities": dict(profile.zone_entities),
                 "devices": [

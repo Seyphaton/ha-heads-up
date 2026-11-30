@@ -43,6 +43,7 @@ from ..const import (
     CUSTOM_TARGET_MODES,
     DEFAULT_PROFILE_CHANNELS,
     FALLBACK_WHEN,
+    FIXED_PLACES,
     GROUP_SUBENTRY,
     GROUP_SUFFIX,
     HOME_ZONE,
@@ -108,8 +109,8 @@ HOME_ENTITY_DOMAINS = ("binary_sensor", "input_boolean")
 
 
 def zone_entities_valid(value: Any) -> bool:
-    """A mapping of zone entity IDs to input booleans or binary sensors; empty values are
-    ignored (they mean: the person state)."""
+    """A mapping of zone entity IDs to input booleans, binary sensors, `always` or `never`;
+    empty values are ignored (they mean: the person state)."""
     if value in (None, ""):
         return True
     if not isinstance(value, dict):
@@ -119,6 +120,7 @@ def zone_entities_valid(value: Any) -> bool:
         and zone.startswith("zone.")
         and (
             not entity
+            or entity in FIXED_PLACES
             or (isinstance(entity, str) and entity.split(".", 1)[0] in HOME_ENTITY_DOMAINS)
         )
         for zone, entity in value.items()
@@ -462,6 +464,8 @@ class RecipientProfileSubentryFlow(_HubFlow):
         if not reconfigure:
             fields[vol.Required("person")] = EntitySelector(EntitySelectorConfig(domain="person"))
         fields[vol.Required("enabled", default=True)] = BooleanSelector()
+        fields[vol.Optional("shared_screen", default=False)] = BooleanSelector()
+        fields[vol.Optional("screen_zone")] = EntitySelector(EntitySelectorConfig(domain="zone"))
         fields.update(
             {
                 vol.Optional("devices"): SelectSelector(devices),
@@ -480,6 +484,9 @@ class RecipientProfileSubentryFlow(_HubFlow):
                 vol.Optional("mail_address"): TextSelector(),
                 vol.Optional("home_entity"): EntitySelector(
                     EntitySelectorConfig(domain=list(HOME_ENTITY_DOMAINS))
+                ),
+                vol.Optional("home_fixed"): SelectSelector(
+                    SelectSelectorConfig(options=list(FIXED_PLACES), translation_key="home_fixed")
                 ),
                 # Other zones: zone entity ID to an on/off entity (D-229).
                 vol.Optional("zone_entities"): ObjectSelector(),
@@ -517,6 +524,10 @@ class RecipientProfileSubentryFlow(_HubFlow):
         home = str(user_input.get("home_entity") or "")
         if home and home.split(".", 1)[0] not in HOME_ENTITY_DOMAINS:
             errors["home_entity"] = "home_entity_invalid"
+        if home and user_input.get("home_fixed"):
+            errors["home_fixed"] = "home_two_sources"
+        if str(user_input.get("screen_zone") or "zone.").split(".", 1)[0] != "zone":
+            errors["screen_zone"] = "zone_invalid"
         if not zone_entities_valid(user_input.get("zone_entities")):
             errors["zone_entities"] = "zone_entities_invalid"
         if code := self._targets(user_input)[1]:
@@ -546,13 +557,19 @@ class RecipientProfileSubentryFlow(_HubFlow):
             data["mail_address"] = address
         zones = {str(z): str(e) for z, e in (user_input.get("zone_entities") or {}).items() if e}
         # Home is kept under its own key, which 1.1.0-beta.1 reads too.
-        home = zones.pop(HOME_ZONE, "") or str(user_input.get("home_entity") or "")
+        home = zones.pop(HOME_ZONE, "") or str(
+            user_input.get("home_fixed") or user_input.get("home_entity") or ""
+        )
         if home:  # stored only when set (D-213)
             data["home_entity"] = home
         if zones:
             data["zone_entities"] = dict(sorted(zones.items()))
         if targets := self._targets(user_input)[0]:
             data["custom_targets"] = dict(sorted(targets.items()))
+        if user_input.get("shared_screen"):  # stored only for a screen (D-316)
+            data["shared_screen"] = True
+            if (zone := user_input.get("screen_zone")) and zone != HOME_ZONE:
+                data["screen_zone"] = str(zone)
         return data
 
     def _reconfigure_id(self) -> str | None:
@@ -561,7 +578,10 @@ class RecipientProfileSubentryFlow(_HubFlow):
         )
 
     def _suggested(self, subentry: ConfigSubentry) -> dict[str, Any]:
-        return dict(subentry.data)
+        data = dict(subentry.data)
+        if data.get("home_entity") in FIXED_PLACES:  # its own field: not an entity
+            data["home_fixed"] = data.pop("home_entity")
+        return data
 
 
 TARGET_CHANNELS_WITH_FIELDS = (

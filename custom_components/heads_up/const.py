@@ -211,6 +211,11 @@ PROFILE_CHANNELS: Final = (
     "inbox",
 )  # channels a person's profile can accept
 DEFAULT_PROFILE_CHANNELS: Final = ("banner", "push", "popup", "inbox")  # mail is opt-in (D-129)
+SCREEN_CHANNELS: Final = ("banner", "popup")  # a shared screen without a choice of its own
+# Stored in place of a zone's entity: the recipient is always or never in that zone (D-316).
+FIXED_ALWAYS: Final = "always"
+FIXED_NEVER: Final = "never"
+FIXED_PLACES: Final = (FIXED_ALWAYS, FIXED_NEVER)
 PROFILE_CHANNELS_VERSION: Final = 2  # a profile saved before the inbox existed accepts it (D-273)
 MAIL_GLOBAL: Final = "Global address"  # the recipient name of the shared mail address (D-129)
 MAIL_GLOBAL_KEY: Final = "mail:global"  # its ledger key

@@ -20,7 +20,13 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from ..const import HOME_ZONE, PRESENCE_KEY, SAVE_DELAY, SIGNAL_AUDIENCES
+from ..const import (
+    FIXED_PLACES,
+    HOME_ZONE,
+    PRESENCE_KEY,
+    SAVE_DELAY,
+    SIGNAL_AUDIENCES,
+)
 
 UNKNOWN_STATES = {STATE_UNKNOWN, STATE_UNAVAILABLE}
 
@@ -62,11 +68,13 @@ class PresenceTracker:
         debounce: Callable[[], int],
         at_home: Callable[[str], bool | None],
         home_entity: Callable[[str], str],
+        counts: Callable[[str], bool],
     ) -> None:
         self._hass = hass
         self._debounce = debounce
         self._at_home = at_home
         self._home_entity = home_entity
+        self._counts = counts  # a shared screen is nobody: it never occupies the house (D-316)
         self._store: Store[dict[str, Any]] = Store(hass, 1, PRESENCE_KEY)
         self.home: set[str] = set()
         self._last_to_leave: str | None = None
@@ -94,11 +102,15 @@ class PresenceTracker:
         profile changed its home entity. Last to leave and First home stay as they were."""
         if self._unsub is None:
             return  # not started yet: async_start reads them
+        for person in [p for p in self._pending if not self._counts(p)]:
+            self._pending.pop(person)()
         self.home = self._home_now()
 
     def _home_now(self) -> set[str]:
         return {
-            s.entity_id for s in self._hass.states.async_all("person") if self._at_home(s.entity_id)
+            s.entity_id
+            for s in self._hass.states.async_all("person")
+            if self._counts(s.entity_id) and self._at_home(s.entity_id)
         }
 
     async def async_stop(self) -> None:
@@ -113,20 +125,24 @@ class PresenceTracker:
     @property
     def last_to_leave(self) -> str | None:
         """The person whose departure emptied the house; none while anyone is home."""
-        return None if self.home else self._last_to_leave
+        return None if self.home else self._person(self._last_to_leave)
 
     @property
     def first_home(self) -> str | None:
         """The first person home after the house was empty; none while nobody is home."""
-        return self._first_home if self.home else None
+        return self._person(self._first_home) if self.home else None
+
+    def _person(self, stored: str | None) -> str | None:
+        """A stored person, unless it has since become a shared screen."""
+        return stored if stored and self._counts(stored) else None
 
     @property
     def last_to_leave_at(self) -> datetime | None:
-        return None if self.home else self._last_to_leave_at
+        return self._last_to_leave_at if not self.home and self.last_to_leave else None
 
     @property
     def first_home_at(self) -> datetime | None:
-        return self._first_home_at if self.home else None
+        return self._first_home_at if self.first_home else None
 
     def persons_of(self, entity_id: str) -> list[str]:
         """The persons whose presence this entity gives: a person without a home entity, or
@@ -153,10 +169,20 @@ class PresenceTracker:
             if entity_id in self.home:  # the person was deleted
                 self._commit(entity_id, False)
             return
+        if (
+            entity_id.startswith("person.")
+            and event.data["old_state"] is None
+            and self._home_entity(entity_id) in FIXED_PLACES
+        ):
+            if self._counts(entity_id) and self._at_home(entity_id):
+                self.home.add(entity_id)
+            return
         for person in self.persons_of(entity_id):
             self._person_changed(person, event)
 
     def _person_changed(self, entity_id: str, event: Event[Any]) -> None:
+        if not self._counts(entity_id):
+            return
         new: State | None = event.data["new_state"]
         from_entity = bool(self._home_entity(entity_id))
         if cancel := self._pending.pop(entity_id, None):
