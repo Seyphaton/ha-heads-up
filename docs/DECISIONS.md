@@ -384,6 +384,7 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - 2026-11-21: Phase 19 (history store, D-246) approved and built on `release/2.0`: store `heads_up.stats`, recording hooks, `panel_stats`, the Activity cards, Clear history, diagnostics. Checks as above; pushed on the maintainer's approval. Not verified: real devices, German, French and Spanish text on screen, keyboard and screen reader.
 - 2026-11-24: Phase 22 (personal inbox, D-264 to D-277) approved by the maintainer and built on `release/3.0` (from `main` at `520e7e3`), local, not pushed: store, channel, WebSocket commands, sensor, card, All notifications, settings on the channel rows. `make check`, `make hassfest` and `make dev-smoke` green. Phase end waits for the maintainer's approval; Phase 23 is not approved.
 - 2026-11-29: Phase 24 (custom channels, D-301, D-302, `docs/dev/channels/PLAN.md`) approved by the maintainer ("Build it"); built on `feature/custom-channels` from `main` at `a5cbcce`. Step two approved the same day ("Build step two", D-304).
+- 2026-11-30: Phase 25 approved (shared screens, D-316), on `feature/shared-screens` from `fix/custom-channel-panel`. Built the same day (D-317); the phase end waits for the maintainer.
 
 ## D-068 `empty` and `not_empty` operators; State is not prefilled
 - Date: 2026-10-27. Phase 11 requested and approved by the maintainer.
@@ -2057,3 +2058,36 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - The store versions rise (D-302) in this minor version: a downgrade needs a backup. The public interface only grows.
 - Not done, each only on the maintainer's order (D-020): push, merge into `main`, tag, GitHub pre-release.
 - Then (maintainer, "Push and check CI", a pull request, "its merged - tag it"): pushed, merged into `main` as `0cea203` (pull request 2), CI green there, tag `v3.1.0-beta.1` pushed. The GitHub pre-release is open.
+
+## D-315 The panel hides the `custom_` prefix, and an open panel takes the new script (2026-11-30, maintainer)
+- Context: on 3.1.0-beta.1 the maintainer could not choose a new channel in Test send and saw `custom_` IDs, which "looks awful". Cause of the first: the panel element had a fixed name, so a page left open during the update kept the old shell, which passes no channel list to the pages (N-129, reproduced).
+- Decision (maintainer, "Hide it in the panel"): the panel shows names only; the ID field takes the form without the prefix; `custom_` appears only in call YAML. Calls, stored data and policies stay as they are. Not chosen: no ID field at all; dropping the prefix.
+- Build: the element and its registration are named `heads-up-panel-<digest of the files>`. A channel without a name (deleted) shows its ID without the prefix; stored YAML under the policy and recipient editors does the same, and the recipient one calls the destinations `destinations`. The channel editor shows `channels: [custom_<id>]` under "In a call".
+- Limits: the integration page's own forms still name the target and destination fields by raw keys. A dashboard card left open keeps its old script until a reload.
+- Not verified: the upgrade from 3.0.1 with this fix (shown from 3.1.0-beta.1).
+- Blast radius: restart needed; no change to what is sent.
+
+## D-316 Shared screens: a recipient without a location (2026-11-30, design, maintainer)
+- Context: a shared screen has no tracker, so its state is `unknown`. At home skips it for every severity but critical, and a built-in audience can only be narrowed (D-257). The workaround through an entity for Home (D-220) counts the screen as a human at home.
+- Decision (maintainer): each recipient is a person or a shared screen. A screen sits at a fixed zone (Home unless changed) and does not count as a human at home. Any recipient can set a zone to "Always here" or "Never here". Fallback treats a message that reached only shared screens as having reached nobody. Acknowledge on a screen stops escalation and reminders. The behaviour for a person with an unknown location stays; the panel shows who an audience leaves out and why.
+- Alternatives: separate settings per recipient without a type; "Also include" on audiences; a choice per screen for Fallback and Acknowledge; a per-person choice for an unknown location.
+- Status: Phase 25 approved by the maintainer on 2026-11-30 ("Yes, build Phase 25"), with these details as proposed: a call that names only a screen counts as reaching it, so Fallback stays quiet; screens stay in Everyone and in fixed person lists and can receive messages between people; reminders reach screens as they reach persons. Plan: `docs/dev/presence/PLAN.md`.
+
+## D-317 Shared screens: choices made while building (2026-11-30, build)
+- Context: choices D-316 does not cover. Taken by the build session; the maintainer has not been asked.
+- Decisions:
+  - Storage: `shared_screen`, `screen_zone`, and `always` / `never` in the existing zone fields. HA's own form takes a fixed answer for Home in `home_fixed`.
+  - A screen's location is literal: outside every zone but its own, so it is in "Not in a zone" audiences of other zones.
+  - "Left out without a failure" covers an unaccepted channel and push without any phone, only through an audience. Other problems, such as a missing notify service or mail address, are still reported.
+  - The Presence hold is skipped only without a maximum wait.
+  - Dismissal by a screen is needed only for a message that went to screens alone.
+  - The panel changes channels with the type only if they were untouched; HA's own form keeps its preselection and says what to choose.
+  - The escalation warning "reached nobody" is unchanged: a screen counts there.
+- Blast radius: see DESIGN §31.6.
+
+## D-318 3.1.0-beta.2 prepared (2026-11-30, maintainer)
+- Context: `3.1.0-beta.1` is tagged. `fix/custom-channel-panel` (D-315) and Phase 25 on top of it (D-316, D-317) are not merged.
+- Decision (maintainer, "create pr and prepare 3.1.0 beta 3? the next one"): prepare the next pre-release and open a pull request into `main`. The next number is `3.1.0-beta.2`: no beta.2 tag exists.
+- Done: manifest `3.1.0-beta.2`; the CHANGELOG keeps `[Unreleased]`; runbook step in `docs/dev/RELEASE.md`. `feature/shared-screens` carries D-315, so one pull request holds both.
+- Not done, each only on the maintainer's order (D-020): merge into `main`, tag, GitHub pre-release.
+

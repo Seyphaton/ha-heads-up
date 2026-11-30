@@ -20,6 +20,8 @@ export const STRINGS = {
     count_1: "1 message",
     count_0: "None yet",
     last_used: "last {when}",
+    left_out_label: "Left out",
+    left_out_hint: "Not reached through this audience. Unknown presence counts for critical messages. Select a person to change it.",
     members_label: "Members right now",
     policies_label: "Policies",
     no_policy: "No policy uses it",
@@ -79,6 +81,8 @@ export const STRINGS = {
     count_1: "1 Meldung",
     count_0: "Noch keine",
     last_used: "zuletzt {when}",
+    left_out_label: "Ausgelassen",
+    left_out_hint: "Über diese Zielgruppe nicht erreicht. Unbekannte Anwesenheit zählt bei kritischen Meldungen. Wähle eine Person, um das zu ändern.",
     members_label: "Mitglieder jetzt",
     policies_label: "Richtlinien",
     no_policy: "Keine Richtlinie nutzt sie",
@@ -138,6 +142,8 @@ export const STRINGS = {
     count_1: "1 message",
     count_0: "Aucun pour l'instant",
     last_used: "dernier {when}",
+    left_out_label: "Laissés de côté",
+    left_out_hint: "Non atteints par cette audience. Une présence inconnue compte pour les messages critiques. Choisissez une personne pour le changer.",
     members_label: "Membres en ce moment",
     policies_label: "Politiques",
     no_policy: "Aucune politique ne l'utilise",
@@ -197,6 +203,8 @@ export const STRINGS = {
     count_1: "1 mensaje",
     count_0: "Ninguno aún",
     last_used: "último {when}",
+    left_out_label: "Excluidos",
+    left_out_hint: "No se les llega por esta audiencia. La presencia desconocida cuenta para los mensajes críticos. Elige una persona para cambiarlo.",
     members_label: "Miembros ahora",
     policies_label: "Políticas",
     no_policy: "Ninguna política la usa",
@@ -302,6 +310,8 @@ const PAGE_CSS = `
 .hu-page .aud-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .hu-page .aud-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 10px 3px 3px; border-radius: 16px; background: var(--hu-fill); border: 1px solid var(--divider-color); font-size: 13px; }
 .hu-page .aud-chip.plain { padding: 4px 10px; }
+.hu-page .aud-left { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.hu-page button.aud-chip { font: inherit; color: inherit; cursor: pointer; }
 .hu-page .aud-initial { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--primary-color); color: var(--text-primary-color, #fff); font-size: 11px; font-weight: 600; }
 .hu-page .aud-empty { color: var(--secondary-text-color); font-size: 14px; }
 .hu-page .aud-big { display: flex; align-items: baseline; gap: 6px; font-size: 14px; }
@@ -362,6 +372,11 @@ export function describe(values, choices, t) {
   const limited = (values.limit || []).map((id) => choices.persons.find((p) => p.id === id)?.name ?? id);
   const limit = limited.length ? fill(t.limited_to, { names: limited.join(", ") }) : "";
   return fill(t.sentence_presence, { kind: t.kinds[values.presence] || values.presence, zone }) + limit;
+}
+
+// Who the audience would name but cannot, by name, with the reason in words.
+export function leftOut(audience, persons, reason) {
+  return (audience.left_out || []).map((x) => ({ person: x.person, name: persons.find((p) => p.id === x.person)?.name ?? x.person, reason: reason(x.reason) }));
 }
 
 export function mount(container, ctx) {
@@ -502,6 +517,15 @@ export function mount(container, ctx) {
         tile(t.policies_label, [policies]),
       ]),
     );
+    const missing = a.enabled === false ? [] : leftOut(a, data.choices.persons, (code) => ctx.fmt.reasonText(code, s));
+    if (missing.length) {
+      const chips = missing.map((m) => {
+        const chip = el("button", { type: "button", className: "aud-chip plain", textContent: `${m.name}: ${m.reason}` });
+        chip.addEventListener("click", () => ctx.navigate("recipients", { person: m.person }));
+        return chip;
+      });
+      body.append(el("div", { className: "aud-left" }, [el("div", { className: "aud-label", textContent: t.left_out_label }), el("div", { className: "aud-chips" }, chips), el("div", { className: "aud-note", textContent: t.left_out_hint })]));
+    }
     if (a.entity_id) {
       const copy = el("button", { type: "button", className: "aud-copy", textContent: s.common.copy });
       copy.addEventListener("click", async () => {

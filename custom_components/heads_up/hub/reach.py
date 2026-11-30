@@ -23,7 +23,6 @@ from .channels.speak import SpeakChannel
 from .custom import is_custom
 from .panel_test import banner_from
 from .policies import quiet
-from .presence import is_home
 from .recipients import speaker_entities
 
 if TYPE_CHECKING:
@@ -180,7 +179,8 @@ def _context(hass: HomeAssistant, hub: HubEngine, now: datetime) -> dict[str, An
         state.attributes.get("friendly_name") or state.entity_id
         for state in hass.states.async_all("person")
         if hub.resolver.profile(state.entity_id).enabled
-        and is_home(hass, state.entity_id, hub.resolver.home_entity(state.entity_id)) is False
+        and not hub.resolver.is_screen(state.entity_id)
+        and hub.resolver.at_home(state.entity_id) is False
     )
     summaries = [
         {

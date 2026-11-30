@@ -128,6 +128,7 @@ async def _async_entry_updated(hass: HomeAssistant, entry: HeadsUpConfigEntry) -
         manager.hub.sync_identity(entry.subentries)
         manager.hub.sync_channels(entry.subentries, manager)
         manager.hub.on_policies_changed()
+        manager.hub.on_recipients_changed()
         sync_policy_issues(hass, manager.hub)
         notify_audiences_changed(hass)
         async_dispatcher_send(hass, SIGNAL_POLICIES)

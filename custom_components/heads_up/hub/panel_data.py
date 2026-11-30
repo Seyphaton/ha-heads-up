@@ -41,7 +41,7 @@ from .policies import deliver, escalation, fallback, presence, quiet, reminder, 
 from .policies.convert import can_overlap, covered
 from .policies.matching import applies
 from .policies.models import Policy, parse_policy, presence_channels
-from .presence import UNKNOWN_STATES, is_home
+from .presence import UNKNOWN_STATES
 from .recipients import area_speakers
 
 _LOGGER = logging.getLogger(__name__)
@@ -593,21 +593,24 @@ def _dismissed_by_all(manager: BannerManager, banner: Any) -> bool:
     hub = manager.hub
     if hub is None or not banner.dismissed_by:
         return False
-    users: set[str | None] = set()
+    recipients: set[str | None] = set()
     for row in hub.ledger.for_message(banner.id):
         # A dismissal takes the push back, so a cleared row is still a recipient.
         reaches = row.channel in PERSON_CHANNELS or (row.person and is_custom(row.channel))
         if not reaches or row.state in (State.SKIPPED, State.FAILED):
             continue
         person = row.person or (row.recipient if row.recipient.startswith("person.") else None)
-        users.add(hub.resolver.user_of_person(person) if person else None)
+        recipients.add(person)
     if banner.on_card:
         # A banner is for the people it names, else for everyone, and only a person with a user
         # sees it.
         people = banner.people or hub.resolver.enabled_people(
             [s.entity_id for s in manager.hass.states.async_all("person")]
         )
-        users |= {user for p in people if (user := hub.resolver.user_of_person(p))}
+        recipients |= {p for p in people if hub.resolver.user_of_person(p)}
+    # A shared screen does not have to dismiss, unless the message went to screens only (D-316).
+    humans = {p for p in recipients if p is None or not hub.resolver.is_screen(p)}
+    users = {hub.resolver.user_of_person(p) if p else None for p in humans or recipients}
     return bool(users) and users <= set(banner.dismissed_by)
 
 
@@ -1059,7 +1062,7 @@ async def audiences(hass: HomeAssistant, hub: Any) -> dict[str, Any]:
         {
             "person": s.entity_id,
             "name": s.attributes.get("friendly_name") or s.entity_id,
-            "home": is_home(hass, s.entity_id, resolver.home_entity(s.entity_id)) is True,
+            "home": resolver.at_home(s.entity_id) is True,
         }
         for s in sorted(hass.states.async_all("person"), key=lambda s: s.entity_id)
     ]

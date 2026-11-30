@@ -324,6 +324,12 @@
         "person_target": "Eigene Notify-Entität oder -Aktion je Person",
         "person_value": "Eine Notify-Aktion, ein Zielwert je Person"
       }
+    },
+    "home_fixed": {
+      "options": {
+        "always": "Immer hier",
+        "never": "Nie hier"
+      }
     }
   },
   "entity": {
@@ -905,7 +911,7 @@
             "per_minute": "Meldungen pro Minute"
           },
           "data_description": {
-            "channel_id": "Beginnt mit custom_ und kann später nicht geändert werden. Leer: aus dem Namen gebildet.",
+            "channel_id": "Wird in Aufrufen verwendet und kann später nicht geändert werden. Leer: aus dem Namen gebildet.",
             "service": "Die Notify-Aktion ohne notify., zum Beispiel telegram_family.",
             "service_target": "Optional. Wird der Aktion als target übergeben.",
             "service_data": "Optional. Wird der Aktion als data übergeben.",
@@ -943,7 +949,7 @@
       "error": {
         "name_required": "Gib einen Namen ein.",
         "name_exists": "Ein anderer Kanal hat diesen Namen bereits.",
-        "channel_id_invalid": "Die ID ist custom_ gefolgt von bis zu 40 Kleinbuchstaben, Ziffern oder _.",
+        "channel_id_invalid": "Die ID hat bis zu 40 Kleinbuchstaben, Ziffern oder _.",
         "channel_id_exists": "Ein anderer Kanal hat diese ID bereits.",
         "target_kind_unknown": "Wähle, wohin gesendet wird.",
         "notify_entity_required": "Wähle eine Notify-Entität.",
@@ -1229,24 +1235,30 @@
           "data": {
             "person": "Person",
             "enabled": "Erhält Benachrichtigungen",
+            "shared_screen": "Gemeinsamer Bildschirm",
+            "screen_zone": "Wo der Bildschirm steht",
             "devices": "Hinzugefügte Geräte",
             "removed_devices": "Entfernte Geräte",
             "primary": "Hauptgerät",
             "channels": "Akzeptierte Kanäle",
             "mail_address": "E-Mail-Adresse",
             "home_entity": "Zu Hause laut",
+            "home_fixed": "Zu Hause, fest",
             "zone_entities": "Andere Zonen laut",
             "custom_targets": "Ziele eigener Kanäle"
           },
           "data_description": {
             "enabled": "Aus: Diese Person erhält auf keinem Kanal etwas, auch keine kritischen Meldungen und auch nicht, wenn sie direkt genannt wird. Banner ohne Ziel bleiben auf ihrem Dashboard sichtbar.",
+            "shared_screen": "An: ein Bildschirm, auf den mehrere Personen schauen, keine Person. Er ist immer in der unten gewählten Zone und zählt nie als jemand zu Hause. Eine Meldung, die über eine Zielgruppe nur Bildschirme erreicht hat, gilt für die Richtlinie Fallback als niemandem zugestellt. Wähle Banner und Popup als Kanäle.",
+            "screen_zone": "Nur für einen gemeinsamen Bildschirm. Leer: Home.",
             "devices": "Companion-Geräte, die zusätzlich zu den erkannten verwendet werden.",
             "removed_devices": "Erkannte Geräte, die ausgelassen werden.",
             "primary": "Wird zuerst gelistet. Pushes gehen weiterhin an alle Geräte der Person. Leer: das erste erkannte Gerät.",
             "channels": "Kanäle, die diese Person erreichen dürfen. Ein ausgelassener Kanal wird für sie übersprungen.",
             "mail_address": "Wohin die Mail dieser Person geht: die Adresse, die als Ziel des Benachrichtigungsdienstes von der Kanäle-Seite übergeben wird. Aktiviere oben E-Mail bei den Kanälen. Leer: Mail an diese Person scheitert mit no_mail_address.",
             "home_entity": "Optional: ein Eingabe-Schalter oder binärer Sensor, der sagt, dass diese Person zu Hause ist, solange er an ist. Leer: der eigene Zustand der Person, wie Home Assistant ihn meldet. Gilt für At home, Not home, Last to leave, First home, Zielgruppen nach der Zone Home und die Richtlinie Anwesenheit.",
-            "zone_entities": "Optional, für andere Zonen als Home: je Zone ein Eingabe-Schalter oder binärer Sensor, der sagt, dass diese Person in der Zone ist, solange er an ist, eine Zeile je Zone, zum Beispiel zone.work: binary_sensor.anna_at_work. Eine nicht genannte Zone nutzt den eigenen Zustand der Person, wie Home Assistant ihn meldet: die Zone, in der die Person ist.",
+            "home_fixed": "Statt Zu Hause laut: Die Person ist immer oder nie zu Hause, egal was Home Assistant meldet.",
+            "zone_entities": "Optional, für andere Zonen als Home: je Zone ein Eingabe-Schalter oder binärer Sensor, der sagt, dass diese Person in der Zone ist, solange er an ist, eine Zeile je Zone, zum Beispiel zone.work: binary_sensor.anna_at_work. Eine nicht genannte Zone nutzt den eigenen Zustand der Person, wie Home Assistant ihn meldet: die Zone, in der die Person ist. Statt einer Entität legen always oder never die Antwort fest.",
             "custom_targets": "Je Kanal-ID: entity_id oder service, oder values. Zum Beispiel custom_chat mit values, die eine Chat-ID enthalten."
           }
         },
@@ -1255,24 +1267,30 @@
           "description": "Jede Person hat ohne Einrichtung ein Profil: Ihre Companion-App-Geräte werden über die Tracker der Person gefunden. Ein Profil ist nur nötig, um das zu ändern: ein nicht gefundenes Gerät hinzufügen, eines entfernen, ein Hauptgerät wählen oder die Kanäle einschränken.",
           "data": {
             "enabled": "Erhält Benachrichtigungen",
+            "shared_screen": "Gemeinsamer Bildschirm",
+            "screen_zone": "Wo der Bildschirm steht",
             "devices": "Hinzugefügte Geräte",
             "removed_devices": "Entfernte Geräte",
             "primary": "Hauptgerät",
             "channels": "Akzeptierte Kanäle",
             "mail_address": "E-Mail-Adresse",
             "home_entity": "Zu Hause laut",
+            "home_fixed": "Zu Hause, fest",
             "zone_entities": "Andere Zonen laut",
             "custom_targets": "Ziele eigener Kanäle"
           },
           "data_description": {
             "enabled": "Aus: Diese Person erhält auf keinem Kanal etwas, auch keine kritischen Meldungen und auch nicht, wenn sie direkt genannt wird. Banner ohne Ziel bleiben auf ihrem Dashboard sichtbar.",
+            "shared_screen": "An: ein Bildschirm, auf den mehrere Personen schauen, keine Person. Er ist immer in der unten gewählten Zone und zählt nie als jemand zu Hause. Eine Meldung, die über eine Zielgruppe nur Bildschirme erreicht hat, gilt für die Richtlinie Fallback als niemandem zugestellt. Wähle Banner und Popup als Kanäle.",
+            "screen_zone": "Nur für einen gemeinsamen Bildschirm. Leer: Home.",
             "devices": "Companion-Geräte, die zusätzlich zu den erkannten verwendet werden.",
             "removed_devices": "Erkannte Geräte, die ausgelassen werden.",
             "primary": "Wird zuerst gelistet. Pushes gehen weiterhin an alle Geräte der Person. Leer: das erste erkannte Gerät.",
             "channels": "Kanäle, die diese Person erreichen dürfen. Ein ausgelassener Kanal wird für sie übersprungen.",
             "mail_address": "Wohin die Mail dieser Person geht: die Adresse, die als Ziel des Benachrichtigungsdienstes von der Kanäle-Seite übergeben wird. Aktiviere oben E-Mail bei den Kanälen. Leer: Mail an diese Person scheitert mit no_mail_address.",
             "home_entity": "Optional: ein Eingabe-Schalter oder binärer Sensor, der sagt, dass diese Person zu Hause ist, solange er an ist. Leer: der eigene Zustand der Person, wie Home Assistant ihn meldet. Gilt für At home, Not home, Last to leave, First home, Zielgruppen nach der Zone Home und die Richtlinie Anwesenheit.",
-            "zone_entities": "Optional, für andere Zonen als Home: je Zone ein Eingabe-Schalter oder binärer Sensor, der sagt, dass diese Person in der Zone ist, solange er an ist, eine Zeile je Zone, zum Beispiel zone.work: binary_sensor.anna_at_work. Eine nicht genannte Zone nutzt den eigenen Zustand der Person, wie Home Assistant ihn meldet: die Zone, in der die Person ist.",
+            "home_fixed": "Statt Zu Hause laut: Die Person ist immer oder nie zu Hause, egal was Home Assistant meldet.",
+            "zone_entities": "Optional, für andere Zonen als Home: je Zone ein Eingabe-Schalter oder binärer Sensor, der sagt, dass diese Person in der Zone ist, solange er an ist, eine Zeile je Zone, zum Beispiel zone.work: binary_sensor.anna_at_work. Eine nicht genannte Zone nutzt den eigenen Zustand der Person, wie Home Assistant ihn meldet: die Zone, in der die Person ist. Statt einer Entität legen always oder never die Antwort fest.",
             "custom_targets": "Je Kanal-ID: entity_id oder service, oder values. Zum Beispiel custom_chat mit values, die eine Chat-ID enthalten."
           }
         }
@@ -1285,9 +1303,11 @@
         "channels_required": "Mindestens einen Kanal wählen.",
         "mail_address_too_long": "Die Adresse darf höchstens 254 Zeichen lang sein.",
         "home_entity_invalid": "Wähle einen Eingabe-Schalter oder einen binären Sensor.",
-        "zone_entities_invalid": "Jede Zeile braucht eine Zone (zone.…) und einen Eingabe-Schalter oder binären Sensor.",
+        "zone_entities_invalid": "Jede Zeile braucht eine Zone (zone.…) und einen Eingabe-Schalter, einen binären Sensor, always oder never.",
         "custom_target_invalid": "Ein Ziel eines eigenen Kanals ist dafür nicht gültig.",
-        "notify_service_unknown": "Diese Notify-Aktion gibt es nicht."
+        "notify_service_unknown": "Diese Notify-Aktion gibt es nicht.",
+        "home_two_sources": "Wähle entweder Zu Hause laut oder Zu Hause, fest.",
+        "zone_invalid": "Wähle eine Zone."
       },
       "abort": {
         "reconfigure_successful": "Die Neukonfiguration war erfolgreich."

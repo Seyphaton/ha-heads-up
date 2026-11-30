@@ -324,6 +324,12 @@
         "person_target": "La entidad o acción notify de cada persona",
         "person_value": "Una acción notify, un valor de destino por persona"
       }
+    },
+    "home_fixed": {
+      "options": {
+        "always": "Siempre aquí",
+        "never": "Nunca aquí"
+      }
     }
   },
   "entity": {
@@ -905,7 +911,7 @@
             "per_minute": "Mensajes por minuto"
           },
           "data_description": {
-            "channel_id": "Empieza por custom_ y no se puede cambiar después. Vacío: se forma a partir del nombre.",
+            "channel_id": "Se usa en las llamadas y no se puede cambiar después. Vacío: se forma a partir del nombre.",
             "service": "La acción notify sin notify., por ejemplo telegram_family.",
             "service_target": "Opcional. Se pasa a la acción como target.",
             "service_data": "Opcional. Se pasa a la acción como data.",
@@ -943,7 +949,7 @@
       "error": {
         "name_required": "Escribe un nombre.",
         "name_exists": "Otro canal ya tiene este nombre.",
-        "channel_id_invalid": "El ID es custom_ seguido de hasta 40 letras minúsculas, cifras o _.",
+        "channel_id_invalid": "El ID tiene hasta 40 letras minúsculas, cifras o _.",
         "channel_id_exists": "Otro canal ya tiene este ID.",
         "target_kind_unknown": "Elige adónde enviar.",
         "notify_entity_required": "Elige una entidad de notificación.",
@@ -1229,24 +1235,30 @@
           "data": {
             "person": "Persona",
             "enabled": "Recibe notificaciones",
+            "shared_screen": "Pantalla compartida",
+            "screen_zone": "Dónde está la pantalla",
             "devices": "Dispositivos añadidos",
             "removed_devices": "Dispositivos quitados",
             "primary": "Dispositivo principal",
             "channels": "Canales aceptados",
             "mail_address": "Dirección de correo",
             "home_entity": "En casa según",
+            "home_fixed": "En casa, fijo",
             "zone_entities": "Otras zonas según",
             "custom_targets": "Destinos de canales propios"
           },
           "data_description": {
             "enabled": "Desactivado: esta persona no recibe nada por ningún canal, ni mensajes críticos ni aunque se la nombre directamente. Los banners sin destino siguen visibles en su panel.",
+            "shared_screen": "Activado: una pantalla que miran varias personas, no una persona. Está siempre en la zona elegida abajo y nunca cuenta como alguien en casa. Para la política de reserva, un mensaje que por una audiencia solo llegó a pantallas no llegó a nadie. Elige Banner y Ventana como canales.",
+            "screen_zone": "Solo para una pantalla compartida. Vacío: Home.",
             "devices": "Dispositivos Companion que se usan además de los detectados.",
             "removed_devices": "Dispositivos detectados que se omiten.",
             "primary": "Se lista primero. Los push siguen yendo a todos los dispositivos de la persona. Vacío: el primer dispositivo detectado.",
             "channels": "Canales que pueden llegar a esta persona. Un canal omitido se salta para ella.",
             "mail_address": "A dónde va el correo de esta persona: la dirección que se pasa como destino del servicio de notificación elegido en la página Canales. Activa Correo en los canales de arriba. Vacío: el correo a esta persona falla con no_mail_address.",
             "home_entity": "Opcional: un interruptor de entrada o un sensor binario que indica que esta persona está en casa mientras está encendido. Vacío: el estado propio de la persona, tal como lo da Home Assistant. Se usa para At home, Not home, Last to leave, First home, las audiencias por la zona Home y la política Presencia.",
-            "zone_entities": "Opcional, para zonas distintas de Home: por zona un interruptor de entrada o un sensor binario que indica que esta persona está en la zona mientras está encendido, una línea por zona, por ejemplo zone.work: binary_sensor.anna_at_work. Una zona no listada usa el estado propio de la persona, tal como lo da Home Assistant: la zona en la que está la persona.",
+            "home_fixed": "En lugar de En casa según: la persona está siempre o nunca en casa, diga lo que diga Home Assistant.",
+            "zone_entities": "Opcional, para zonas distintas de Home: por zona un interruptor de entrada o un sensor binario que indica que esta persona está en la zona mientras está encendido, una línea por zona, por ejemplo zone.work: binary_sensor.anna_at_work. Una zona no listada usa el estado propio de la persona, tal como lo da Home Assistant: la zona en la que está la persona. Escribe always o never en lugar de una entidad para fijar la respuesta.",
             "custom_targets": "Por ID de canal: entity_id o service, o values. Por ejemplo custom_chat con values que contiene un ID de chat."
           }
         },
@@ -1255,24 +1267,30 @@
           "description": "Cada persona tiene un perfil sin configuración: sus dispositivos de la app Companion se encuentran por los rastreadores de la persona. Añada uno solo para cambiar eso: añadir un dispositivo no encontrado, quitar uno, elegir un dispositivo principal o limitar los canales.",
           "data": {
             "enabled": "Recibe notificaciones",
+            "shared_screen": "Pantalla compartida",
+            "screen_zone": "Dónde está la pantalla",
             "devices": "Dispositivos añadidos",
             "removed_devices": "Dispositivos quitados",
             "primary": "Dispositivo principal",
             "channels": "Canales aceptados",
             "mail_address": "Dirección de correo",
             "home_entity": "En casa según",
+            "home_fixed": "En casa, fijo",
             "zone_entities": "Otras zonas según",
             "custom_targets": "Destinos de canales propios"
           },
           "data_description": {
             "enabled": "Desactivado: esta persona no recibe nada por ningún canal, ni mensajes críticos ni aunque se la nombre directamente. Los banners sin destino siguen visibles en su panel.",
+            "shared_screen": "Activado: una pantalla que miran varias personas, no una persona. Está siempre en la zona elegida abajo y nunca cuenta como alguien en casa. Para la política de reserva, un mensaje que por una audiencia solo llegó a pantallas no llegó a nadie. Elige Banner y Ventana como canales.",
+            "screen_zone": "Solo para una pantalla compartida. Vacío: Home.",
             "devices": "Dispositivos Companion que se usan además de los detectados.",
             "removed_devices": "Dispositivos detectados que se omiten.",
             "primary": "Se lista primero. Los push siguen yendo a todos los dispositivos de la persona. Vacío: el primer dispositivo detectado.",
             "channels": "Canales que pueden llegar a esta persona. Un canal omitido se salta para ella.",
             "mail_address": "A dónde va el correo de esta persona: la dirección que se pasa como destino del servicio de notificación elegido en la página Canales. Activa Correo en los canales de arriba. Vacío: el correo a esta persona falla con no_mail_address.",
             "home_entity": "Opcional: un interruptor de entrada o un sensor binario que indica que esta persona está en casa mientras está encendido. Vacío: el estado propio de la persona, tal como lo da Home Assistant. Se usa para At home, Not home, Last to leave, First home, las audiencias por la zona Home y la política Presencia.",
-            "zone_entities": "Opcional, para zonas distintas de Home: por zona un interruptor de entrada o un sensor binario que indica que esta persona está en la zona mientras está encendido, una línea por zona, por ejemplo zone.work: binary_sensor.anna_at_work. Una zona no listada usa el estado propio de la persona, tal como lo da Home Assistant: la zona en la que está la persona.",
+            "home_fixed": "En lugar de En casa según: la persona está siempre o nunca en casa, diga lo que diga Home Assistant.",
+            "zone_entities": "Opcional, para zonas distintas de Home: por zona un interruptor de entrada o un sensor binario que indica que esta persona está en la zona mientras está encendido, una línea por zona, por ejemplo zone.work: binary_sensor.anna_at_work. Una zona no listada usa el estado propio de la persona, tal como lo da Home Assistant: la zona en la que está la persona. Escribe always o never en lugar de una entidad para fijar la respuesta.",
             "custom_targets": "Por ID de canal: entity_id o service, o values. Por ejemplo custom_chat con values que contiene un ID de chat."
           }
         }
@@ -1285,9 +1303,11 @@
         "channels_required": "Elija al menos un canal.",
         "mail_address_too_long": "La dirección puede tener como máximo 254 caracteres.",
         "home_entity_invalid": "Elige un interruptor de entrada o un sensor binario.",
-        "zone_entities_invalid": "Cada línea necesita una zona (zone.…) y un interruptor de entrada o un sensor binario.",
+        "zone_entities_invalid": "Cada línea necesita una zona (zone.…) y un interruptor de entrada, un sensor binario, always o never.",
         "custom_target_invalid": "Un destino de un canal propio no es válido para él.",
-        "notify_service_unknown": "Esta acción de notificación no existe."
+        "notify_service_unknown": "Esta acción de notificación no existe.",
+        "home_two_sources": "Elige En casa según o En casa, fijo, no ambos.",
+        "zone_invalid": "Elige una zona."
       },
       "abort": {
         "reconfigure_successful": "La reconfiguración se realizó correctamente."

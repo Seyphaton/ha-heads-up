@@ -26,6 +26,7 @@ Run after `make dev-up` + `make dev-onboard`:
   uv run python dev/smoke.py channels_person  # a channel with a target value per person
   (restart the container)
   uv run python dev/smoke.py channels_verify
+  uv run python dev/smoke.py screens  # a shared screen and a fixed place through the flow (D-316)
 """
 
 import asyncio
@@ -1162,6 +1163,77 @@ async def channels_person() -> None:
         print("a channel per person delivered and was removed")
 
 
+async def screens() -> None:
+    """A shared screen and a fixed answer through the flow the panel uses, then removed (D-316).
+    Needs a dev person without a recipient profile of its own."""
+    async with aiohttp.ClientSession() as s:
+        admin = await token(s, "ADMIN")
+        headers = {"Authorization": f"Bearer {admin}"}
+        ws = await connect(s, admin)
+        base = f"{BASE}/api/config/config_entries/subentries/flow"
+        person = "person.dev_user"
+        at_home = "binary_sensor.heads_up_audience_at_home"
+
+        async def config() -> dict[str, Any]:
+            msg_id = await ws.send({"type": "heads_up/panel_config"})
+            return dict((await ws.recv(msg_id))["result"])
+
+        async def flow(start: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
+            r = await s.post(base, json={"show_advanced_options": False, **start}, headers=headers)
+            opened = await r.json()
+            r = await s.post(f"{base}/{opened['flow_id']}", json=data, headers=headers)
+            return dict(await r.json())
+
+        state = await config()
+        eid = state["entry_id"]
+        profile = next(p for p in state["profiles"] if p["person"] == person)
+        assert profile["subentry_id"] is None, f"{person} has a profile: remove it first"
+        made = await flow(
+            {"handler": [eid, "recipient_profile"]},
+            {"person": person, "shared_screen": True, "channels": ["banner", "popup"]},
+        )
+        assert made["type"] == "create_entry", made
+        await asyncio.sleep(1)
+        state = await config()
+        profile = next(p for p in state["profiles"] if p["person"] == person)
+        assert profile["shared_screen"] is True, profile
+        home = next(a for a in state["audiences"] if a["kind"] == "at_home")
+        assert person in home["members"], home
+        print("At home:", home["members"], "left out:", home["left_out"])
+        result = await call(
+            s,
+            admin,
+            "notify",
+            {
+                "id": "smoke_screen",
+                "message": "Screen",
+                "channels": ["push", "popup"],
+                "audience": at_home,
+            },
+        )
+        print("to At home:", result["channels"], result["reasons"])
+        assert result["channels"]["popup"]["sent"] >= 1, result
+        assert "channel_not_accepted" not in str(result["reasons"]), result
+        await call(s, admin, "clear_notifications", {"id": "smoke_screen"})
+        sid = profile["subentry_id"]
+        changed = await flow(
+            {"handler": [eid, "recipient_profile"], "subentry_id": sid},
+            {"channels": ["banner", "popup"], "home_fixed": "never"},
+        )
+        assert changed.get("reason") == "reconfigure_successful", changed
+        await asyncio.sleep(1)
+        state = await config()
+        profile = next(p for p in state["profiles"] if p["person"] == person)
+        assert (profile["shared_screen"], profile["home_entity"]) == (False, "never"), profile
+        away = next(a for a in state["audiences"] if a["kind"] == "not_home")
+        assert person in away["members"], away
+        msg_id = await ws.send(
+            {"type": "config_entries/subentries/delete", "entry_id": eid, "subentry_id": sid}
+        )
+        assert (await ws.recv(msg_id))["success"]
+        print("a shared screen and a fixed answer were stored, resolved and removed")
+
+
 async def channels_verify() -> None:
     """After a restart the channels are there and the message is not sent again; clean up."""
     async with aiohttp.ClientSession() as s:
@@ -1217,5 +1289,6 @@ asyncio.run(
         "channels": channels,
         "channels_person": channels_person,
         "channels_verify": channels_verify,
+        "screens": screens,
     }[sys.argv[1]]()
 )
