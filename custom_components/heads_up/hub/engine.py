@@ -14,7 +14,7 @@ from collections.abc import Callable, Coroutine, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from functools import partial
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import EVENT_STATE_CHANGED
@@ -52,10 +52,12 @@ from ..const import (
 from ..models import Banner
 from ..storage import trace_store
 from .activity import Activity, ActivityLog, RecentMessages
-from .channels import ChannelRegistry, Outcome, Result, Target
+from .channels import ChannelRegistry, CustomNotifyChannel, Outcome, Result, Target
 from .channels.inbox import item_fields
 from .channels.persistent import warn_speech
 from .channels.speak import NO_SPEAKER
+from .custom import configs as custom_configs
+from .custom import is_custom
 from .identity import IdentityMaps, maps_for
 from .inbox import InboxStore
 from .interfaces import AudienceResolver, RecipientResolver
@@ -73,6 +75,9 @@ from .stats import StatsStore
 from .trace import TraceBuffer, TraceEntry
 from .transitions import BannerTransition, Kind, Reason
 from .usage import AudienceUsage
+
+if TYPE_CHECKING:
+    from ..manager import BannerManager
 
 _LOGGER = logging.getLogger(__name__)
 MAX_CONCURRENT = 8
@@ -96,14 +101,30 @@ NOBODY_REASONS = frozenset(
         "no_user",
         "presence_unknown",
         "no_mail_address",
+        "no_destination",
         RATE_LIMITED,
     }
 )
 
 
-# Channels whose `update` does not deliver again to a recipient that already got the message, with
-# the reason the trace shows (speech: said once; mail: cannot be replaced).
+# Channels an update does not deliver on again to a recipient that already got the message, with
+# the reason the trace shows (speech: said once; mail: cannot be replaced). Custom channels
+# cannot replace either (D-301).
 NOT_REPEATED_ON_UPDATE = {"speak": "already_spoken", "mail": "already_sent"}
+# The row states of a recipient that got the message. A dismissal or a snooze takes it back
+# (`cleared`), which does not undo a mail (D-311).
+GOT_STATES = (State.SENT, State.CLEARED)
+
+
+def _got(row: Delivery) -> bool:
+    """Whether this row's recipient got the message, now or before a later delivery to them was
+    held, skipped or failed (D-313)."""
+    return row.state in GOT_STATES or row.earlier
+
+
+def repeat_reason(channel: str) -> str | None:
+    """Why an update skips a recipient that has the message on this channel; None: it sends."""
+    return "already_sent" if is_custom(channel) else NOT_REPEATED_ON_UPDATE.get(channel)
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,6 +157,13 @@ def source_key(banner: Banner) -> str:
 
 # The channels that deliver to a person and so leave a copy (the banner too, by its people).
 MIRROR_CHANNELS = ("push", "popup", "mail")
+
+
+def _mirrors(channel: str) -> bool:
+    """Whether a delivery to a person on this channel leaves an inbox copy: a custom channel
+    does when it reaches a person (the caller checks that there is one)."""
+    return channel in MIRROR_CHANNELS or is_custom(channel)
+
 
 # How the reason a message ended is kept on an inbox item (the rest is `cleared`).
 INBOX_REASONS = {
@@ -191,7 +219,13 @@ class HubEngine:
         self.chain = Chain()
         self.chain.replace(QuietHoursStage(self.policies, hass))
         self.chain.replace(
-            PresenceStage(hass, self.policies, self.resolver.zone_entity, self.resolver.household)
+            PresenceStage(
+                hass,
+                self.policies,
+                self.resolver.zone_entity,
+                self.resolver.household,
+                self.channels.personal_ids,
+            )
         )
         self._unsub_arrival: CALLBACK_TYPE | None = None
         self._unsub_quiet: CALLBACK_TYPE | None = None
@@ -318,14 +352,15 @@ class HubEngine:
     # Planning ---------------------------------------------------------------------------
 
     def delivered(self, message_id: str | None) -> frozenset[tuple[str, str]]:
-        """The channel and recipient pairs a message has already been sent to. Taken before a
-        call replaces the message, because the update changes the rows (D-166)."""
+        """The channel and recipient pairs a message has already been sent to, also when a
+        dismissal or a snooze took it back. Taken before a call replaces the message, because
+        the update changes the rows (D-166, D-311)."""
         if not message_id:
             return frozenset()
         return frozenset(
             (row.channel, row.recipient)
             for (mid, _channel, _key), row in self.ledger.rows.items()
-            if mid == message_id and row.state.value == "sent"
+            if mid == message_id and _got(row)
         )
 
     async def plan(
@@ -338,8 +373,8 @@ class HubEngine:
         """What delivering this message would do now. Sends nothing.
 
         `delivered` holds what the message had already been sent to before a call replaced it:
-        speech and mail are not repeated for those recipients, as `update` of the channel
-        decides at delivery (D-166)."""
+        speech and mail are not repeated for those recipients, as `_send` does at delivery
+        (D-166)."""
         planned: list[Planned] = []
         for channel in message.channels:
             available = self.channels.get(channel).available
@@ -350,8 +385,13 @@ class HubEngine:
                     result, reason = Result.SKIPPED, "no_recipients"
                 planned.append(Planned(channel, "", result, reason))
                 continue
-            if channel not in TARGET_CHANNELS:  # persistent: no target, goes to everyone
-                if waiting:
+            personal = self.channels.per_person(channel)
+            if channel not in TARGET_CHANNELS and not personal:
+                # Persistent and a custom channel with one destination: no recipients.
+                reason = repeat_reason(channel)
+                if available and reason and (channel, "") in delivered:
+                    planned.append(Planned(channel, "", Result.SKIPPED, reason))
+                elif waiting:
                     planned.append(Planned(channel, "", Result.HELD, "waiting_for_condition"))
                 else:
                     planned.append(self._planned(channel, "", available))
@@ -362,7 +402,9 @@ class HubEngine:
             if waiting:
                 # Nothing is delivered before the condition is true; resolution still shows who.
                 planned += [
-                    Planned(channel, r.key, Result.HELD, "waiting_for_condition", r)
+                    self._planned_update(channel, r, available, delivered)
+                    if (channel, r.key) in delivered and repeat_reason(channel)
+                    else Planned(channel, r.key, Result.HELD, "waiting_for_condition", r)
                     for r in resolution.recipients
                 ]
             else:
@@ -384,8 +426,9 @@ class HubEngine:
         available: bool,
         delivered: frozenset[tuple[str, str]],
     ) -> Planned:
-        """A recipient that speech or mail already reached is skipped on an update (D-166)."""
-        reason = NOT_REPEATED_ON_UPDATE.get(channel)
+        """A recipient that speech, mail or a custom channel already reached is skipped on an
+        update, as `_send` does at delivery (D-166)."""
+        reason = repeat_reason(channel)
         if available and reason and (channel, who.key) in delivered:
             return Planned(channel, who.key, Result.SKIPPED, reason, who)
         return self._planned(channel, who.key, available, who)
@@ -515,6 +558,9 @@ class HubEngine:
             if item.channel == "push" and hasattr(push, "level_for"):
                 row["push_level"] = push.level_for(step.banner, step.target)
             if step.target.quiet:
+                if getattr(self.channels.get(item.channel), "skips_quiet", False):
+                    by = step.target.quiet_by
+                    return {**row, "result": "skipped", "reason": "quiet_hours", "by": by}
                 row["note"] = "quiet"
                 row["by"] = step.target.quiet_by
             # A band entry that let it past quiet hours for this recipient (DESIGN §25.8).
@@ -587,10 +633,12 @@ class HubEngine:
         if self._ready.is_set():
             # Decided here, in the same call that created the message, so a viewer is never shown a
             # message that is about to be held (D-105).
+            # An update that shows the message arrives as its appearance only (D-311), so a
+            # held message takes its new content there too.
+            if transition.kind in (Kind.UPDATED, Kind.BECAME_VISIBLE):
+                self._update_held(banner)
             if transition.kind in (Kind.APPEARED, Kind.BECAME_VISIBLE):
                 self._try_hold(banner)
-            elif transition.kind is Kind.UPDATED:
-                self._update_held(banner)
         self._enqueue(banner.id, lambda: self._handle(transition), f"heads_up hub {banner.id}")
 
     # The panel's log and recent messages (D-118) -----------------------------------------
@@ -784,7 +832,7 @@ class HubEngine:
         elif kind is Kind.SNOOZED:
             everyone = banner.snooze_scope == "global"
             self.note(banner.id, "", self._user_name(transition.user_id) or "", "snoozed", "")
-            await self._take_back(banner, None if everyone else transition.user_id)
+            await self._take_back(banner, None if everyone else transition.user_id, snoozed=True)
         elif kind is Kind.UNSNOOZED:
             self.note(banner.id, "", self._user_name(transition.user_id) or "", "unsnoozed", "")
             await self._resend(banner, transition.user_id)
@@ -799,6 +847,7 @@ class HubEngine:
                 banner, update=kind is Kind.UPDATED and not released, resume=transition.silent
             )
             kind = Kind.APPEARED if released else kind
+            delivered: list[tuple[Planned, Outcome]] = []
             if kind is not Kind.UPDATED and not transition.silent and banner.active:
                 delivered = await self._apply_deliver(banner)
                 # A Fallback steps in only when the call and every Deliver reached nobody (O9).
@@ -808,9 +857,13 @@ class HubEngine:
                     if i.channel != CHANNEL_BANNER
                 ):
                     await self._fallback(banner, results)
-            if kind is Kind.UPDATED and banner.active:
-                await self._update_deliver(banner, {(i.channel, i.recipient) for i, _ in results})
-            if kind is Kind.UPDATED:
+            # A message that an update made wait and shows again still has what a Deliver
+            # policy sent the first time (D-311).
+            shown_again = kind is Kind.BECAME_VISIBLE and not transition.silent
+            if banner.active and (kind is Kind.UPDATED or shown_again):
+                sent_now = {(i.channel, i.recipient) for i, _ in [*results, *delivered]}
+                await self._update_deliver(banner, sent_now)
+            if kind in (Kind.UPDATED, Kind.BECAME_VISIBLE):
                 self._drop_inapplicable_timers(
                     banner
                 )  # the policy field or the tag may have changed
@@ -858,9 +911,31 @@ class HubEngine:
             if (
                 resume
                 and row is not None
-                and (row.hold or (row.state is State.SENT and not resend))
+                and (row.hold or (row.state is State.SENT and not row.waiting and not resend))
             ):
                 continue  # sent or held before the restart: never send twice
+            repeat = repeat_reason(item.channel)
+            if repeat and not resend and row is not None and _got(row):
+                # Said, mailed or sent already: only an escalation sends it again. This comes
+                # before the chain, which could hold the delivery and send it later. The row
+                # stays sent, so that the next update, a reminder and a clear still find it
+                # (D-310).
+                if row.state is State.CLEARED:
+                    # The message shows again after a dismissal or a snooze (D-010, D-311).
+                    row.state = State.SENT
+                    self.ledger.put(row)
+                outcome = Outcome(Result.SKIPPED, repeat)
+                self._record(
+                    banner.id,
+                    item.channel,
+                    item.recipient,
+                    outcome,
+                    item.who.person if item.who else None,
+                    origin,
+                    keep_row=True,
+                )
+                results.append((item, outcome))
+                continue
             channel = self.channels.get(item.channel)
             outcome = Outcome(item.result, item.reason)
             if item.result is Result.SENT:
@@ -907,6 +982,16 @@ class HubEngine:
                 channel.warn_missing(item.recipient)  # type: ignore[attr-defined]
             if item.channel == "speak" and not startup and outcome.reason in NO_SPEAKER:
                 await warn_speech(self.hass, item.recipient, outcome.reason or "")
+            # An update made the message wait again: what went out stays where it is, so a
+            # clear or a dismissal during the wait still takes it back (D-312).
+            waits = (
+                row is not None
+                and row.state is State.SENT
+                and outcome.reason == "waiting_for_condition"
+            )
+            if row is not None and waits:
+                row.waiting = True
+                self.ledger.put(row)
             self._record(
                 banner.id,
                 item.channel,
@@ -914,6 +999,7 @@ class HubEngine:
                 outcome,
                 item.who.person if item.who else None,
                 origin,
+                keep_row=waits,
             )
             results.append((item, outcome))
         if not startup:
@@ -949,7 +1035,7 @@ class HubEngine:
         for item, outcome in results:
             if outcome.result is not Result.SENT:
                 continue
-            if item.channel in MIRROR_CHANNELS and item.who is not None and item.who.person:
+            if _mirrors(item.channel) and item.who is not None and item.who.person:
                 reached.setdefault(item.who.person, []).append(item.channel)
             elif item.channel == CHANNEL_BANNER:
                 for person in self._banner_persons(banner):
@@ -1045,18 +1131,27 @@ class HubEngine:
         self._trace(message_id, item.channel, item.recipient, "skipped", reason)
         self._log("skipped", message_id, f"{item.channel}|{reason}")
 
-    async def _take_back(self, banner: Banner, user_id: str | None) -> None:
+    async def _take_back(
+        self, banner: Banner, user_id: str | None, *, snoozed: bool = False
+    ) -> None:
         """Clear what one user (or everyone) sees on the per-user channels, keeping the rows."""
         persons = set(self.resolver.persons_of_user(user_id)) if user_id else None
         for row in self.ledger.for_message(banner.id):
-            if row.state is not State.SENT or row.person is None:
+            if not row.with_recipient or row.person is None:
                 continue
             if persons is not None and row.person not in persons:
                 continue
             channel = self.channels.get(row.channel)
             outcome = await channel.clear(banner.id, Target(row.recipient, "", row.person), row.ref)
             self._trace(banner.id, row.channel, row.recipient, "cleared", outcome.reason)
-            row.state = State.CLEARED
+            if row.state is not State.HELD:
+                row.state = State.CLEARED
+            # A held update stays held. Through a snooze it keeps the mark, so that the end of
+            # the snooze brings the message back if the update falls due before that. A mail
+            # cannot be taken back, so its mark stays too (D-313).
+            row.earlier = row.state is State.HELD and (
+                snoozed or repeat_reason(row.channel) is not None
+            )
             self.ledger.put(row)
 
     async def _resend(self, banner: Banner, user_id: str | None) -> None:
@@ -1078,7 +1173,7 @@ class HubEngine:
         self._cancel_timers(banner.id)
         self._message_gone(banner.id)
         for row in self.ledger.for_message(banner.id):
-            if row.state is State.SENT:
+            if row.with_recipient:
                 target = Target(row.recipient, "", row.person)
                 await self.channels.get(row.channel).clear(banner.id, target, row.ref)
             self._trace(banner.id, row.channel, row.recipient, "cleared", None)
@@ -1094,7 +1189,8 @@ class HubEngine:
     def policy_problem(self, policy: Policy) -> str | None:
         """Why a policy cannot run now, as a stable reason code (D-111). Home Assistant cannot
         stop a user from deleting an audience or group a policy names, so this is checked when
-        the policy fires and reported instead."""
+        the policy fires and reported instead. A deleted custom channel does not stop a policy:
+        its other channels still deliver (D-303)."""
         for target in policy.targets.values():
             audience = target.get("audience")
             if audience is not None and self.resolver.audience(audience) is None:
@@ -1121,6 +1217,15 @@ class HubEngine:
 
     def sync_identity(self, subentries: Mapping[str, ConfigSubentry]) -> None:
         self.identity = maps_for(self.hass, subentries.values())
+
+    def sync_channels(
+        self, subentries: Mapping[str, ConfigSubentry], manager: BannerManager
+    ) -> None:
+        """The custom channels follow their subentries (D-301)."""
+        self.channels.sync_custom(
+            custom_configs(subentries.values()),
+            lambda config: CustomNotifyChannel(self.hass, manager, config),
+        )
 
     def _arm(self, banner: Banner) -> None:
         """Start the timers of the escalations and reminders that apply, once per message."""
@@ -1608,7 +1713,9 @@ class HubEngine:
         elif user and (user in banner.dismissed_by or GLOBAL_SNOOZE_KEY in banner.dismissed_by):
             self._end_held(row, State.SKIPPED, "dismissed")
         elif user and banner.snoozed_for(user):
-            self._end_held(row, State.SKIPPED, "snoozed")
+            # What the snooze took back comes again when it ends (D-078, D-313).
+            returns, row.earlier = row.earlier, False
+            self._end_held(row, State.CLEARED if returns else State.SKIPPED, "snoozed")
         else:
             self._end_held(row, State.PLANNED, "released")
             target = self._row_target(row, banner)
@@ -1626,7 +1733,7 @@ class HubEngine:
                 outcome = Outcome(Result.SKIPPED, RATE_LIMITED)
             else:
                 outcome = await self.channels.get(channel).deliver(step.banner, step.target)
-                if outcome.result is Result.SENT and row.person and channel in MIRROR_CHANNELS:
+                if outcome.result is Result.SENT and row.person and _mirrors(channel):
                     self._mirror_one(banner, channel, row.person)  # a held delivery, now sent
             self._record(message_id, channel, recipient, outcome, row.person, "released")
 
@@ -1644,7 +1751,10 @@ class HubEngine:
         channels = {item.channel for item, _ in results if item.channel != CHANNEL_BANNER}
         for channel in channels:
             mine = [(i, o) for i, o in results if i.channel == channel]
-            if any(o.result in (Result.SENT, Result.HELD) for _, o in mine):
+            got_before = NOT_REPEATED_ON_UPDATE.values()
+            if any(
+                o.result in (Result.SENT, Result.HELD) or o.reason in got_before for _, o in mine
+            ):
                 continue
             for _, outcome in mine:
                 reason = outcome.reason
@@ -1945,6 +2055,15 @@ class HubEngine:
             )
         return planned
 
+    async def test_channel(self, message: Banner, person: str | None = None) -> Outcome:
+        """One real send to the channel of the message, past every policy: whether the
+        destination works (D-301)."""
+        key = person or ""
+        target = Target(key, "person" if person else "", person)
+        outcome = await self.channels.get(message.channels[0]).deliver(message, target)
+        self._trace(message.id, message.channels[0], key, outcome.result.value, outcome.reason)
+        return outcome
+
     def note(self, message_id: str, channel: str, recipient: str, result: str, reason: str) -> None:
         """A trace entry for something that is not a delivery (a press, for example)."""
         self._trace(message_id, channel, recipient, result, reason)
@@ -1957,21 +2076,30 @@ class HubEngine:
         outcome: Outcome,
         person: str | None = None,
         origin: str | None = None,
+        *,
+        keep_row: bool = False,
     ) -> None:
-        state = State(outcome.result.value)
-        self.ledger.put(
-            Delivery(
-                message_id,
-                channel,
-                recipient,
-                state,
-                dt_util.utcnow(),
-                due=outcome.due,
-                ref=outcome.ref,
-                person=person,
-                hold=outcome.hold,
+        """Trace, count and log an outcome, and make it the ledger row of this delivery.
+        `keep_row`: nothing was done, so the row of the earlier delivery stays as it is."""
+        if not keep_row:
+            state = State(outcome.result.value)
+            before = self.ledger.rows.get((message_id, channel, recipient))
+            earlier = state is not State.SENT and before is not None and before.with_recipient
+            self.ledger.put(
+                Delivery(
+                    message_id,
+                    channel,
+                    recipient,
+                    state,
+                    dt_util.utcnow(),
+                    due=outcome.due,
+                    # What a clear needs to find the earlier delivery.
+                    ref=before.ref if before is not None and earlier else outcome.ref,
+                    person=person,
+                    hold=outcome.hold,
+                    earlier=earlier,
+                )
             )
-        )
         self._trace(
             message_id,
             channel,

@@ -1198,12 +1198,16 @@ export function quietEntities(hass, current) {
 }
 
 // The sentence of a Presence policy: one part for the people channels, one for speech (D-212).
+// A channel of the user's own starts with `custom_`; Presence takes those that reach people.
+const isCustom = (channel) => String(channel).startsWith("custom_");
+const isPeople = (channel) => PEOPLE_CHANNELS.includes(channel) || isCustom(channel);
+
 function presenceSentence(values, t, applies) {
   const covered = values.channels.length ? values.channels : PEOPLE_CHANNELS;
   const zone = values.zone === "zone.home" ? "Home" : values.zone.replace(/^zone\./, "");
   const then = values.presence_then === "drop" ? t.t_drop : t.t_hold;
   const parts = [];
-  if (covered.some((c) => PEOPLE_CHANNELS.includes(c))) {
+  if (covered.some(isPeople)) {
     parts.push(fill(t.s_presence_people, { who: t.w_recipient, where: values.presence_when === "in" ? t.w_in : t.w_not_in, zone, then }));
   }
   if (covered.includes("speak")) {
@@ -1268,7 +1272,9 @@ export function splitTags(text) {
 }
 
 // What goes to the policy flow: only the fields of the type, targets for the chosen channels only.
-export function toFlowData(values) {
+// `personal` are the custom channels with a destination for each person: they take a target, and
+// Presence covers them when no channel is chosen (D-304).
+export function toFlowData(values, personal = []) {
   const manual = values.apply === "manual";
   const data = {
     name: String(values.name).trim(),
@@ -1289,7 +1295,7 @@ export function toFlowData(values) {
   const targetKeys = () => {
     if (values.targets_from === "call") return [];
     if (values.channels_from !== "policy") return ["people", "speak"];
-    return values.channels.filter((c) => TARGET_CHANNELS.includes(c));
+    return values.channels.filter((c) => TARGET_CHANNELS.includes(c) || personal.includes(c));
   };
   const targets = () => {
     for (const channel of targetKeys()) {
@@ -1323,8 +1329,10 @@ export function toFlowData(values) {
       break;
     case "presence": {
       Object.assign(data, { max_wait: values.max_wait || 0, after_wait: values.after_wait || "send" });
-      const covered = PRESENCE_CHANNELS.filter((c) => values.channels.includes(c));
-      if (covered.length && !(covered.length === PEOPLE_CHANNELS.length && PEOPLE_CHANNELS.every((c) => covered.includes(c)))) data.channels = covered;
+      const covered = [...PRESENCE_CHANNELS, ...personal].filter((c) => values.channels.includes(c));
+      // Left out when it is exactly what an empty choice means.
+      const usual = [...PEOPLE_CHANNELS, ...personal];
+      if (covered.length && !(covered.length === usual.length && usual.every((c) => covered.includes(c)))) data.channels = covered;
       else delete data.channels;
       const defaults = { zone: "zone.home", presence_when: "not_in", household_who: "nobody", household_audience: "", presence_then: "hold" };
       for (const [key, value] of Object.entries(defaults)) if ((values[key] || value) !== value) data[key] = values[key];
@@ -1357,7 +1365,7 @@ export function toFlowData(values) {
 const positive = (n) => Number.isInteger(n) && n >= 1;
 
 // Problems as { field: code }; the codes are the policy flow's own error keys.
-export function validate(values, existingNames, ownName) {
+export function validate(values, existingNames, ownName, personal = []) {
   const problems = {};
   const name = String(values.name || "").trim();
   const taken = existingNames.filter((n) => n.toLowerCase() !== String(ownName || "").toLowerCase());
@@ -1388,7 +1396,7 @@ export function validate(values, existingNames, ownName) {
     if (channelsFromPolicy && values.channels.length === 0) problems.channels = "channels_required";
     if (values.targets_from !== "call") {
       // Channels from the call: the people and speakers targets are optional one by one, but one is set.
-      const keys = channelsFromPolicy ? values.channels.filter((c) => TARGET_CHANNELS.includes(c)) : ["people", "speak"];
+      const keys = channelsFromPolicy ? values.channels.filter((c) => TARGET_CHANNELS.includes(c) || personal.includes(c)) : ["people", "speak"];
       let anySet = false;
       for (const channel of keys) {
         const audience = values[`${channel}_audience`];
@@ -1482,7 +1490,7 @@ function tails(values, t) {
 
 function sentenceBase(values, t, audienceName, recipientName) {
   const applies = appliesText(values, t);
-  const named = values.channels.map((c) => t.channel_names[c]).join(", ") || "—";
+  const named = values.channels.map((c) => t.channel_names[c] || c).join(", ") || "—";
   const channels = values.channels_from === "call" ? t.s_channels_call : values.channels_from === "failed" ? t.s_channels_failed : named;
   switch (values.type) {
     case "escalation":
@@ -1605,7 +1613,7 @@ export function takenBy(linked, t) {
 export function doesText(values, t, labels = {}) {
   const audienceName = labels.audience || ((v) => v);
   const recipientName = labels.recipient || ((v) => v);
-  const channels = () => (values.channels_from === "call" ? t.s_channels_call : values.channels_from === "failed" ? t.s_channels_failed : values.channels.map((c) => t.channel_names[c]).join(", ") || "—");
+  const channels = () => (values.channels_from === "call" ? t.s_channels_call : values.channels_from === "failed" ? t.s_channels_failed : values.channels.map((c) => t.channel_names[c] || c).join(", ") || "—");
   const zone = values.zone === "zone.home" ? "Home" : String(values.zone).replace(/^zone\./, "");
   let text;
   switch (values.type) {
@@ -1620,7 +1628,7 @@ export function doesText(values, t, labels = {}) {
     }
     case "presence": {
       const covered = values.channels.length ? values.channels : PEOPLE_CHANNELS;
-      if (covered.some((c) => PEOPLE_CHANNELS.includes(c))) {
+      if (covered.some(isPeople)) {
         const key = `x_${values.presence_when === "in" ? "home" : "away"}_${values.presence_then === "drop" ? "drop" : "hold"}`;
         text = fill(t[key], { zone });
       } else {
@@ -1658,6 +1666,11 @@ export function checklistAnswered(items, policies) {
 export function mount(container, ctx) {
   const { t, s, ui } = ctx;
   const { el } = ui;
+  // The built-in channels, the user's own (D-301), and any a policy still holds after its
+  // deletion, so that it can be taken out.
+  const policyChannels = (held = []) => [...new Set([...POLICY_CHANNELS, ...Object.keys(ctx.customChannels || {}), ...held])];
+  const channelLabel = (c) => t.channel_names[c] || c;
+  const personal = ctx.personalChannels || [];
   // Multiple choices as pill toggles; the checkbox stays, so the state is not shown by color only.
   const pills = (...args) => {
     const box = ui.chips(...args);
@@ -1769,7 +1782,7 @@ export function mount(container, ctx) {
     edit.addEventListener("click", () => openEditor(policy, fromPolicy(policy)));
     const flip = el("button", { type: "button", textContent: values.enabled ? t.turn_off : t.turn_on });
     flip.addEventListener("click", async () => {
-      const result = await ui.runFlow(hass, data.entry_id, "policy", policy.subentry_id, toFlowData({ ...values, enabled: !values.enabled }));
+      const result = await ui.runFlow(hass, data.entry_id, "policy", policy.subentry_id, toFlowData({ ...values, enabled: !values.enabled }, personal));
       message = result.ok ? "" : Object.values(result.errors).map((c) => ui.errorText(c, ctx.language)).join(" ");
       await load();
     });
@@ -1851,7 +1864,7 @@ export function mount(container, ctx) {
   function openEditor(own, values) {
     message = "";
     sevRefused = false;
-    editing = { own, values, start: JSON.stringify(toFlowData(values)) };
+    editing = { own, values, start: JSON.stringify(toFlowData(values, personal)) };
     const { dialog, body } = modal(own ? `${t.editing}: ${own.name}` : t.new, "", own ? TYPE_ICONS[values.type] || "mdi:tune" : "mdi:plus", requestCloseEditor);
     editorDialog = { dialog, body };
     dialog.addEventListener("close", () => { editing = null; editorDialog = null; });
@@ -1868,7 +1881,7 @@ export function mount(container, ctx) {
   // Closing by X, Cancel, Escape or a click beside it: ask first when something changed.
   function requestCloseEditor() {
     if (!editorDialog) return;
-    const changed = editing && JSON.stringify(toFlowData(editing.values)) !== editing.start;
+    const changed = editing && JSON.stringify(toFlowData(editing.values, personal)) !== editing.start;
     if (changed && !window.confirm(t.unsaved_confirm)) return;
     editorDialog.dialog.close();
   }
@@ -1909,7 +1922,7 @@ export function mount(container, ctx) {
     grid.append(ui.field(t.ck_time, at));
     grid.append(ui.field(t.ck_ack, ui.textInput(ask.ack, (v) => { ask.ack = v; }), t.ck_ack_hint));
     box.append(grid);
-    box.append(pills(t.ck_channels, ["banner", ...POLICY_CHANNELS].map((c) => ({ value: c, label: c === "banner" ? t.ck_banner : t.channel_names[c] })), ask.channels, (list) => { ask.channels = list; }));
+    box.append(pills(t.ck_channels, ["banner", ...policyChannels()].map((c) => ({ value: c, label: c === "banner" ? t.ck_banner : channelLabel(c) })), ask.channels, (list) => { ask.channels = list; }));
     const persons = data.choices.persons || [];
     if (persons.length) {
       box.append(pills(t.ck_home, persons.map((p) => ({ value: p.id, label: p.name })), persons.filter((p) => ask.home[p.id] !== false).map((p) => p.id), (list) => {
@@ -2020,11 +2033,12 @@ export function mount(container, ctx) {
     const when = el("div");
     const number = (key, label, min = 1) => does.append(ui.field(label, ui.numberInput(values[key], (v) => { values[key] = v; paint(); }, { min })));
     const channelChips = (label) =>
-      does.append(pills(label, POLICY_CHANNELS.map((c) => ({ value: c, label: t.channel_names[c] })), values.channels, (list) => { values.channels = list; again(); }));
+      does.append(pills(label, policyChannels(values.channels).map((c) => ({ value: c, label: channelLabel(c) })), values.channels, (list) => { values.channels = list; again(); }));
     const targetBlocks = () => {
       const labelsOf = { audience: t.target_audience, recipients: t.target_recipients, persistent: t.target_persistent };
-      for (const channel of values.channels) {
-        does.append(ui.targetBlock(channel, values, data.choices, { ...labelsOf, channel: fill(t.target_channel, { channel: t.channel_names[channel] }) }, (mode) => (mode ? again() : paint())));
+      // A channel of the user's own takes no target.
+      for (const channel of values.channels.filter((c) => TARGET_CHANNELS.includes(c) || personal.includes(c) || c === "persistent")) {
+        does.append(ui.targetBlock(channel, values, data.choices, { ...labelsOf, channel: fill(t.target_channel, { channel: channelLabel(channel) }) }, (mode) => (mode ? again() : paint())));
       }
     };
     // Escalation, Deliver and Fallback: the channels and the recipients come from this policy or from
@@ -2084,12 +2098,12 @@ export function mount(container, ctx) {
         holdsAnyway();
         break;
       case "presence": {
-        does.append(pills(t.presence_channels, PRESENCE_CHANNELS.map((c) => ({ value: c, label: t.channel_names[c] })), values.channels, (list) => { values.channels = list; again(); }));
+        does.append(pills(t.presence_channels, [...PRESENCE_CHANNELS, ...personal].map((c) => ({ value: c, label: channelLabel(c) })), values.channels, (list) => { values.channels = list; again(); }));
         const zones = (data.choices.zones || []).map((z) => ({ value: z.id, label: z.name }));
         if (!zones.some((z) => z.value === values.zone)) zones.unshift({ value: values.zone, label: values.zone });
         does.append(ui.field(t.zone, ui.selectInput(zones, values.zone, (v) => { values.zone = v; paint(); })));
         const covered = values.channels.length ? values.channels : PEOPLE_CHANNELS;
-        if (covered.some((c) => PEOPLE_CHANNELS.includes(c))) {
+        if (covered.some(isPeople)) {
           does.append(ui.field(t.presence_when, ui.selectInput(["not_in", "in"].map((k) => ({ value: k, label: t.when_opts[k] })), values.presence_when, (v) => { values.presence_when = v; paint(); })));
         }
         if (covered.includes("speak")) {
@@ -2192,7 +2206,7 @@ export function mount(container, ctx) {
     box.append(buttons, el("div", { className: "summary" }, [el("strong", { textContent: t.sentence }), words, status]));
     if (own) box.append(el("div", { className: "hint", textContent: s.common.yaml }), ui.yamlBlock(ui.toYaml({ name: own.name, ...own.data }), s.common));
     function paint() {
-      const found = validate(values, existing, own?.name);
+      const found = validate(values, existing, own?.name, personal);
       const codes = Object.values(found);
       words.textContent = sentence(values, t, labels());
       save.disabled = codes.length > 0;
@@ -2226,7 +2240,7 @@ export function mount(container, ctx) {
 
   async function saveIt() {
     const { own, values } = editing;
-    const result = await ui.runFlow(hass, data.entry_id, "policy", own?.subentry_id, toFlowData(values));
+    const result = await ui.runFlow(hass, data.entry_id, "policy", own?.subentry_id, toFlowData(values, personal));
     if (!result.ok) {
       message = Object.values(result.errors).map((c) => ui.errorText(c, ctx.language)).join(" ");
       refreshEditor();

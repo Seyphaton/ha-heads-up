@@ -10,6 +10,7 @@ from typing import Any
 
 import probatio as vol
 from homeassistant.config_entries import ConfigSubentry, ConfigSubentryFlow, SubentryFlowResult
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.selector import (
     AreaSelector,
     AreaSelectorConfig,
@@ -25,6 +26,7 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
     TextSelector,
+    TextSelectorConfig,
     TimeSelector,
 )
 
@@ -32,6 +34,13 @@ from ..const import (
     AFTER_WAIT,
     AUDIENCE_KINDS,
     AUDIENCE_SUBENTRY,
+    CHANNEL_SUBENTRY,
+    CUSTOM_PLACEHOLDERS,
+    CUSTOM_QUIET,
+    CUSTOM_RATE_DEFAULT,
+    CUSTOM_RATE_RANGE,
+    CUSTOM_TARGET_KINDS,
+    CUSTOM_TARGET_MODES,
     DEFAULT_PROFILE_CHANNELS,
     FALLBACK_WHEN,
     GROUP_SUBENTRY,
@@ -58,6 +67,7 @@ from ..const import (
     WEEKDAYS,
     ZONE_KINDS,
 )
+from . import custom
 from .audiences import BUILTINS
 from .policies import (
     deliver,
@@ -174,6 +184,127 @@ class _HubFlow(ConfigSubentryFlow):
         )
 
 
+class ChannelSubentryFlow(_HubFlow):
+    """A channel of the user's own, mapped to one notify call (D-301). The ID is chosen when
+    the channel is added and never changes: calls, policies and stored messages hold it."""
+
+    subentry_type = CHANNEL_SUBENTRY
+
+    def _existing(self) -> dict[str, Any]:
+        if self.source != "reconfigure":
+            return {}
+        return dict(self._get_reconfigure_subentry().data)
+
+    def _services(self) -> list[str]:
+        """The notify actions, without the one that serves the notify entities."""
+        names = set(self.hass.services.async_services_for_domain("notify")) - {"send_message"}
+        if kept := self._existing().get("service"):
+            names.add(str(kept))  # a channel whose action is away for now can still be edited
+        return sorted(names)
+
+    def _step(
+        self, step_id: str, user_input: dict[str, Any] | None, subentry: ConfigSubentry | None
+    ) -> SubentryFlowResult:
+        result = super()._step(step_id, user_input, subentry)
+        if result["type"] is FlowResultType.FORM:
+            # Braces cannot stand in a translation, so the placeholder names are passed in.
+            result["description_placeholders"] = {
+                "allowed": ", ".join(f"{{{p}}}" for p in CUSTOM_PLACEHOLDERS)
+            }
+        return result
+
+    def _schema(self, reconfigure: bool) -> vol.Schema:
+        fields: dict[Any, Any] = {vol.Required("name"): TextSelector()}
+        if not reconfigure:
+            fields[vol.Optional("channel_id")] = TextSelector()
+            fields[vol.Required("target_mode", default="fixed")] = SelectSelector(
+                SelectSelectorConfig(
+                    options=list(CUSTOM_TARGET_MODES),
+                    translation_key="custom_target_mode",
+                    mode=SelectSelectorMode.LIST,
+                )
+            )
+        multiline = TextSelector(TextSelectorConfig(multiline=True))
+        low, high = CUSTOM_RATE_RANGE
+        fields.update(
+            {
+                vol.Required("target_kind", default="entity"): SelectSelector(
+                    SelectSelectorConfig(
+                        options=list(CUSTOM_TARGET_KINDS),
+                        translation_key="custom_target_kind",
+                        mode=SelectSelectorMode.LIST,
+                    )
+                ),
+                vol.Optional("entity_id"): EntitySelector(EntitySelectorConfig(domain="notify")),
+                vol.Optional("service"): SelectSelector(
+                    SelectSelectorConfig(options=self._services(), custom_value=True)
+                ),
+                vol.Optional("service_target"): SelectSelector(
+                    SelectSelectorConfig(options=[], custom_value=True, multiple=True)
+                ),
+                vol.Optional("service_data"): ObjectSelector(),
+                vol.Optional("title"): TextSelector(),
+                vol.Optional("message"): multiline,
+                vol.Required("quiet", default="send"): SelectSelector(
+                    SelectSelectorConfig(options=list(CUSTOM_QUIET), translation_key="custom_quiet")
+                ),
+                vol.Required("per_minute", default=CUSTOM_RATE_DEFAULT): NumberSelector(
+                    NumberSelectorConfig(min=low, max=high, step=1, mode=NumberSelectorMode.BOX)
+                ),
+            }
+        )
+        return vol.Schema(fields)
+
+    def _ids_taken(self, own: str | None) -> set[str]:
+        return {
+            str(s.data.get("channel_id"))
+            for s in self._get_entry().subentries.values()
+            if s.subentry_type == CHANNEL_SUBENTRY and s.subentry_id != own
+        }
+
+    def _complete(self, user_input: dict[str, Any]) -> dict[str, Any]:
+        """The form with the mode of an existing channel, which the form does not offer."""
+        if self.source != "reconfigure":
+            return user_input
+        return {**user_input, "target_mode": self._existing().get("target_mode", "fixed")}
+
+    def _check(self, user_input: dict[str, Any], own: str | None) -> dict[str, str]:
+        user_input = self._complete(user_input)
+        errors = custom.check(user_input, self._services())
+        name = str(user_input["name"]).strip()
+        if not name:
+            errors["name"] = "name_required"
+        elif name.casefold() in _names_taken(self, CHANNEL_SUBENTRY, own):
+            errors["name"] = "name_exists"
+        if own is None and (given := str(user_input.get("channel_id") or "").strip()):
+            channel_id = custom.full_id(given)
+            if not custom.is_custom(channel_id):
+                errors["channel_id"] = "channel_id_invalid"
+            elif channel_id in self._ids_taken(own):
+                errors["channel_id"] = "channel_id_exists"
+        entity = str(user_input.get("entity_id") or "")
+        if (
+            "entity_id" not in errors
+            and user_input.get("target_mode", "fixed") == "fixed"
+            and user_input.get("target_kind") == "entity"
+            and entity != self._existing().get("entity_id")
+            and self.hass.states.get(entity) is None
+        ):
+            errors["entity_id"] = "notify_entity_not_found"
+        return errors
+
+    def _data(self, user_input: dict[str, Any]) -> dict[str, Any]:
+        channel_id = str(self._existing().get("channel_id") or "")
+        if not channel_id:
+            given = str(user_input.get("channel_id") or "").strip()
+            channel_id = (
+                custom.full_id(given)
+                if given
+                else custom.suggested_id(str(user_input["name"]), self._ids_taken(None))
+            )
+        return custom.stored(self._complete(user_input), channel_id)
+
+
 class AudienceSubentryFlow(_HubFlow):
     subentry_type = AUDIENCE_SUBENTRY
 
@@ -284,6 +415,47 @@ class RecipientProfileSubentryFlow(_HubFlow):
             for device_id, name in registrations(self.hass).items()
         ]
 
+    def _personal(self) -> dict[str, custom.CustomChannelConfig]:
+        found = custom.configs(self._get_entry().subentries.values())
+        return {c.channel_id: c for c in found if c.per_person}
+
+    def _held(self) -> list[str]:
+        """The custom channels the edited profile already names."""
+        if self.source != "reconfigure":
+            return []
+        channels = self._get_reconfigure_subentry().data.get("channels") or []
+        return [c for c in channels if custom.is_custom(c)]
+
+    def _channel_options(self) -> list[Any]:
+        listed = {i: c.name for i, c in self._personal().items()}
+        listed.update({c: c for c in self._held() if c not in listed})
+        if not listed:
+            return list(PROFILE_CHANNELS)
+        # All labelled or none (N-128); the translations still name the built-in channels.
+        return [
+            *(SelectOptionDict(value=c, label=c) for c in PROFILE_CHANNELS),
+            *(SelectOptionDict(value=c, label=n) for c, n in listed.items()),
+        ]
+
+    def _targets(self, user_input: dict[str, Any]) -> tuple[dict[str, Any], str | None]:
+        """The destinations of the form in their stored form, and the first error."""
+        raw = user_input.get("custom_targets") or {}
+        if not isinstance(raw, dict):
+            return {}, "custom_target_invalid"
+        personal = self._personal()
+        services = set(self.hass.services.async_services_for_domain("notify")) - {"send_message"}
+        out: dict[str, Any] = {}
+        for channel, value in raw.items():
+            if not custom.is_custom(str(channel)):
+                return {}, "custom_target_invalid"
+            config = personal.get(channel)
+            if config is not None and (code := custom.check_target(config, value, services)):
+                return {}, code
+            # A destination of a deleted channel is kept: the channel may come back.
+            if (entry := custom.clean_target(value)) is not None:
+                out[channel] = entry
+        return out, None
+
     def _schema(self, reconfigure: bool) -> vol.Schema:
         devices = SelectSelectorConfig(options=self._devices(), multiple=True, custom_value=False)
         fields: dict[Any, Any] = {}
@@ -299,11 +471,12 @@ class RecipientProfileSubentryFlow(_HubFlow):
                 ),
                 vol.Required("channels", default=list(DEFAULT_PROFILE_CHANNELS)): SelectSelector(
                     SelectSelectorConfig(
-                        options=list(PROFILE_CHANNELS),
+                        options=self._channel_options(),
                         multiple=True,
                         translation_key="profile_channel",
                     )
                 ),
+                vol.Optional("custom_targets"): ObjectSelector(),
                 vol.Optional("mail_address"): TextSelector(),
                 vol.Optional("home_entity"): EntitySelector(
                     EntitySelectorConfig(domain=list(HOME_ENTITY_DOMAINS))
@@ -346,6 +519,8 @@ class RecipientProfileSubentryFlow(_HubFlow):
             errors["home_entity"] = "home_entity_invalid"
         if not zone_entities_valid(user_input.get("zone_entities")):
             errors["zone_entities"] = "zone_entities_invalid"
+        if code := self._targets(user_input)[1]:
+            errors["custom_targets"] = code
         return errors
 
     def _title(self, user_input: dict[str, Any], subentry: ConfigSubentry | None) -> str:
@@ -376,6 +551,8 @@ class RecipientProfileSubentryFlow(_HubFlow):
             data["home_entity"] = home
         if zones:
             data["zone_entities"] = dict(sorted(zones.items()))
+        if targets := self._targets(user_input)[0]:
+            data["custom_targets"] = dict(sorted(targets.items()))
         return data
 
     def _reconfigure_id(self) -> str | None:
@@ -456,7 +633,7 @@ class PolicySubentryFlow(_HubFlow):
             vol.Optional("after_minutes", default=DEFAULT_AFTER_MINUTES): _MINUTES,
             vol.Optional("channels"): SelectSelector(
                 SelectSelectorConfig(
-                    options=list(POLICY_CHANNELS), multiple=True, translation_key="channel"
+                    options=self._channel_options(hub), multiple=True, translation_key="channel"
                 )
             ),
             vol.Optional("channels_from", default="policy"): SelectSelector(
@@ -531,7 +708,7 @@ class PolicySubentryFlow(_HubFlow):
                 SelectSelectorConfig(options=list(FALLBACK_WHEN), translation_key="fallback_when")
             ),
         }
-        for channel in (*TARGET_CHANNELS_WITH_FIELDS, sources.PEOPLE_KEY):
+        for channel in (*TARGET_CHANNELS_WITH_FIELDS, *self._personal(hub), sources.PEOPLE_KEY):
             if channel != "speak":  # speech takes recipients, not an audience (D-098)
                 fields[vol.Optional(f"{channel}_audience")] = SelectSelector(
                     # custom_value: a policy that names a deleted audience must still open (D-111).
@@ -550,6 +727,25 @@ class PolicySubentryFlow(_HubFlow):
         return vol.Schema(fields)
 
     @staticmethod
+    def _personal(hub: Any) -> list[str]:
+        return hub.channels.personal_ids() if hub else []
+
+    def _channel_options(self, hub: Any) -> list[Any]:
+        """The channels a policy can name. A deleted custom channel the policy still holds is
+        listed too, so the form opens and the user can take it out (D-111)."""
+        listed = {c.channel_id: c.name for c in hub.channels.custom()} if hub else {}
+        if self.source == "reconfigure":
+            held = self._get_reconfigure_subentry().data.get("channels") or []
+            listed.update({c: c for c in held if custom.is_custom(c) and c not in listed})
+        if not listed:
+            return list(POLICY_CHANNELS)
+        # All labelled or none (N-128); the translations still name the built-in channels.
+        return [
+            *(SelectOptionDict(value=c, label=c) for c in POLICY_CHANNELS),
+            *(SelectOptionDict(value=c, label=n) for c, n in listed.items()),
+        ]
+
+    @staticmethod
     def _covers_choices(hub: Any) -> list[Any]:
         """People and speakers a band entry can cover."""
         if hub is None:
@@ -558,7 +754,7 @@ class PolicySubentryFlow(_HubFlow):
 
     def _targets(self, user_input: dict[str, Any]) -> dict[str, dict[str, Any]]:
         targets: dict[str, dict[str, Any]] = {}
-        for channel in sources.target_keys(user_input):
+        for channel in sources.target_keys(user_input, self._personal(self._hub())):
             target: dict[str, Any] = {}
             hub = self._hub()
             if audience := user_input.get(f"{channel}_audience"):
@@ -612,6 +808,14 @@ class PolicySubentryFlow(_HubFlow):
         else:
             errors.update(fallback.check(user_input))
             errors.update(self._check_targets(user_input))
+        chosen = (user_input.get("channels") or []) if kind != "get_through" else []
+        if (hub := self._hub()) is not None and hub.channels.missing(chosen):
+            errors.setdefault("channels", "channel_unknown")
+        if hub is not None and kind == "presence":
+            # Presence acts on people: a channel with one destination has none (D-304).
+            personal = hub.channels.personal_ids()
+            if any(custom.is_custom(c) and c not in personal for c in chosen):
+                errors.setdefault("channels", "channel_unknown")
         if not errors:
             existing = [
                 p
@@ -628,7 +832,8 @@ class PolicySubentryFlow(_HubFlow):
         errors: dict[str, str] = {}
         hub = self._hub()
         optional = (user_input.get("channels_from") or "policy") != "policy"
-        keys = [k for k in sources.target_keys(user_input) if k != "persistent"]
+        found = sources.target_keys(user_input, self._personal(hub))
+        keys = [k for k in found if k != "persistent"]
         any_set = False
         for key in keys:
             channel = "popup" if key == sources.PEOPLE_KEY else key
@@ -708,8 +913,10 @@ class PolicySubentryFlow(_HubFlow):
         elif kind == "presence":
             data["max_wait"] = int(user_input.get("max_wait") or 0)
             # Only what differs from the defaults is stored (the 1.0 Away behaviour, D-213).
-            if channels and set(channels) != set(PRESENCE_PEOPLE_CHANNELS):
-                data["channels"] = [c for c in PRESENCE_CHANNELS if c in channels]
+            personal = self._personal(self._hub())
+            if channels and set(channels) != {*PRESENCE_PEOPLE_CHANNELS, *personal}:
+                order = (*PRESENCE_CHANNELS, *(c for c in channels if custom.is_custom(c)))
+                data["channels"] = [c for c in order if c in channels]
             for key, default in (
                 ("zone", "zone.home"),
                 ("presence_when", "not_in"),

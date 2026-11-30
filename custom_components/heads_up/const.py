@@ -6,7 +6,7 @@ from typing import Any, Final
 DOMAIN: Final = "heads_up"
 
 STORAGE_KEY: Final = "heads_up.banners"
-STORAGE_VERSION: Final = 2  # 2: policy and target references are keys (D-200)
+STORAGE_VERSION: Final = 3  # 3: custom channels, so older code refuses it (D-302)
 SAVE_DELAY: Final = 1  # seconds; batches parallel callers (D-023)
 
 # Ordered lowest to highest: eviction picks from the front, the card sorts from the back.
@@ -70,6 +70,21 @@ TARGET_CHANNELS: Final = (
     "mail",
     "inbox",
 )  # channels that accept a target
+# Custom channels (D-301): subentries the user adds, each mapped to one notify call. Calls,
+# policies and stored messages hold the ID, which starts with the prefix and never changes.
+CHANNEL_SUBENTRY: Final = "channel"
+CUSTOM_PREFIX: Final = "custom_"
+CUSTOM_ID_PATTERN: Final = re.compile(r"^custom_[a-z0-9_]{1,40}$")
+CUSTOM_TARGET_KINDS: Final = ("entity", "service")
+CUSTOM_QUIET: Final = ("send", "skip")  # what "send quietly" of Quiet hours does
+CUSTOM_PLACEHOLDERS: Final = ("severity", "title", "message", "id", "tag")
+CUSTOM_PERSON_PLACEHOLDERS: Final = ("person", "person_id")  # a channel with a destination each
+# One destination for the channel, or one per person: an own notify entity or action, or an own
+# `target` value of one shared action. Chosen when the channel is added (D-301, D-304).
+CUSTOM_TARGET_MODES: Final = ("fixed", "person_target", "person_value")
+CUSTOM_RATE_DEFAULT: Final = 10  # sends per minute and channel; critical passes
+CUSTOM_RATE_RANGE: Final = (1, 600)
+MAX_CUSTOM_TARGETS: Final = 20
 SOURCE_ACTION: Final = "action"
 SOURCE_RULE: Final = "rule"
 SOURCE_SUMMARY: Final = "summary"  # a summary the hub made itself (H4c)
@@ -86,7 +101,7 @@ POLICY_APPLY: Final = ("auto", "manual")
 # How the automatic policies interact (D-148, D-149): only the first that applies runs, in the order
 # of the policy list, or every policy that applies runs.
 DELIVERIES_KEY: Final = "heads_up.deliveries"
-DELIVERIES_VERSION: Final = 2  # 2: timer and held rows hold policy keys (D-200)
+DELIVERIES_VERSION: Final = 3  # 3: custom channels (D-302); 2: policy keys (D-200)
 DELIVERIES_MINOR_VERSION: Final = 1
 AUDIENCE_SUBENTRY: Final = "audience"
 GROUP_SUBENTRY: Final = "recipient_group"
@@ -126,7 +141,7 @@ POLICY_CHANNELS: Final = (
 TIMER_CHANNEL: Final = "timer"  # ledger rows of this channel hold escalation and reminder due times
 GROUP_SUFFIX: Final = " (group)"  # how a recipient group is named in calls
 PRESENCE_KEY: Final = "heads_up.presence"
-TRACE_VERSION: Final = 2  # raised with the other stores so older code refuses it (D-200)
+TRACE_VERSION: Final = 3  # raised with the other stores so older code refuses it (D-302)
 AUDIENCE_USAGE_KEY: Final = "heads_up.audience_usage"  # count and last use (D-227)
 STATS_KEY: Final = "heads_up.stats"  # the daily history of the Overview (D-244)
 STATS_VERSION: Final = 1

@@ -319,10 +319,14 @@ class BannerManager:
         if existing is None:
             self._emit(Kind.APPEARED, banner)
         else:
-            self._emit(Kind.UPDATED, banner)
+            # An update that shows the message is its appearance, not an update as well:
+            # both transitions deliver, so it would go out twice (D-311).
+            shows = banner.active and not was_active
+            if not shows:
+                self._emit(Kind.UPDATED, banner)
             if existing.severity != banner.severity:
                 self._emit(Kind.SEVERITY_CHANGED, banner)
-            if banner.active and not was_active:
+            if shows:
                 self._emit(Kind.BECAME_VISIBLE, banner)
         self._changed()
         return result

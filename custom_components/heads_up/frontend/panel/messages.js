@@ -210,7 +210,8 @@ export function recipientName(value, label, t) {
 // The trace entries of one message (newest first) as groups: one per channel, result and reason
 // within a minute, with the recipients listed once. Five skipped persons become one line.
 export const DELIVERY_CHANNELS = ["banner", "push", "popup", "speak", "persistent", "mail", "inbox"];
-const deliveryChannel = (channel) => DELIVERY_CHANNELS.includes(channel);
+// A channel of the user's own starts with `custom_` (D-301).
+const deliveryChannel = (channel) => DELIVERY_CHANNELS.includes(channel) || String(channel).startsWith("custom_");
 
 export function groupEntries(entries, label, t, windowMs = 60000) {
   const groups = [];

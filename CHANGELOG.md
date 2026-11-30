@@ -6,8 +6,13 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ### Before you upgrade
 
-- Nothing you need to set up. No action, field or setting changes.
+- Make a backup. The stored messages, delivery records and delivery trace get a new version, so an earlier release does not load them, also if you add no channel of your own. To go back, restore the backup.
+- Nothing you need to set up. No existing action, field, setting or card option changes.
 - An Apple device that reports a system name other than `iOS`, which can be an iPad or a Mac, now gets the iOS push settings. A push with the critical level then arrives there as an iOS critical alert.
+
+### Added
+
+- Channels of your own: add one on the Channels page, map it to a notify entity or a notify action, and name it as `custom_<id>` in `heads_up.notify`, `heads_up.clear_notifications` and in Escalation, Reminder, Deliver, Fallback and Quiet hours policies. A channel sends to one fixed destination, or to each person: their own notify entity or action, or one action with a value per person, set on the Recipients page. Channels per person take recipients and audiences, work with Presence and can carry messages between people. Each channel has templates for title and message, a limit per minute and a test button. See [Your own channels](docs/configuration.md#your-own-channels). Restart Home Assistant after the update.
 
 ### Changed
 
@@ -23,6 +28,11 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - The Activity numbers now time the acknowledgement and the end of a watch rule message from its latest appearance, not from its first one. Numbers recorded before the update do not change.
 - When an Only if or a Faster while condition changes, a reminder that has not repeated yet no longer repeats at once for a watch rule that shows again, or after a new severity. Its time now counts from when the reminder started. Restart Home Assistant after the update.
 - Heads Up recognizes an Apple device by its manufacturer, so an iPad or a Mac gets the same push settings as an iPhone, whatever system name it reports.
+- Updating a message no longer sends its mail again, or says it again, on every second update. An update during quiet hours no longer leads to a second mail or announcement later, and a reminder still repeats mail and speech after an update. Restart Home Assistant after the update.
+- An update no longer mails a person again after they dismissed or snoozed the message. It also no longer repeats mail or speech when it makes a message wait for its condition's `for` time again. A reminder includes the person again after such an update. Restart Home Assistant after the update.
+- An update that turns a waiting message's condition true now delivers the message once. Before, it could arrive twice, for example as two pushes and two mails. Restart Home Assistant after the update.
+- Clearing or dismissing a message after an update made it wait for its condition again now takes its notifications back. Before, a push stayed on the phone. Restart Home Assistant after the update.
+- When Quiet hours or Presence hold or skip an update, or its send fails, the earlier notification is now removed by a clear, a dismissal or a snooze, and its buttons still work. Before, it stayed on the phone. An update after such an escalation also no longer mails or says the message again. Restart Home Assistant after the update.
 
 ## [3.0.1] - 2026-11-25
 

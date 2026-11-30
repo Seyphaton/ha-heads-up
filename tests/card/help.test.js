@@ -17,10 +17,10 @@ describe("help pages", () => {
     expect(MODULES["policy-help"]).toBe("policy_help.js");
   });
 
-  it("have six notify examples, six card examples and 32 questions", () => {
+  it("have six notify examples, six card examples and 33 questions", () => {
     expect(EXAMPLES).toHaveLength(6);
     expect(CARD_EXAMPLES).toHaveLength(6);
-    expect(QUESTION_IDS).toHaveLength(32);
+    expect(QUESTION_IDS).toHaveLength(33);
   });
 
   it("link to the issues page of the repository, which the manifest names as issue tracker", () => {

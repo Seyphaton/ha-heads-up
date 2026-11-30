@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Any
 
-from ...const import POLICY_CHANNELS
+from ..custom import policy_channel
 from .models import Policy
 
 
@@ -23,6 +23,6 @@ def check(data: dict[str, Any]) -> dict[str, str]:
         errors["every_minutes"] = "every_required"
     if int(data.get("max_count") or 0) < 1:
         errors["max_count"] = "max_required"
-    if any(c not in POLICY_CHANNELS for c in data.get("channels") or []):
+    if not all(policy_channel(c) for c in data.get("channels") or []):
         errors["channels"] = "channel_unknown"
     return errors

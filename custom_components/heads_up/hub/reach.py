@@ -17,8 +17,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from ..const import CHANNEL_BANNER, CHANNELS, OPT_MAIL_SERVICE, SEVERITIES
+from .channels.custom import CustomNotifyChannel
 from .channels.popup import PopupChannel
 from .channels.speak import SpeakChannel
+from .custom import is_custom
 from .panel_test import banner_from
 from .policies import quiet
 from .presence import is_home
@@ -51,6 +53,12 @@ def cell_of(
 ) -> tuple[str, str | None]:
     """One row of the preview as a state and the reason behind it."""
     result, reason = row["result"], row.get("reason")
+    custom = hub.channels.get(channel)
+    if isinstance(custom, CustomNotifyChannel):
+        # A person without a destination is left to the result below (skipped).
+        problem = custom.problem(row.get("person"))
+        if problem not in (None, "no_destination"):
+            return "not_set_up", problem
     if channel == "mail" and not options.get(OPT_MAIL_SERVICE):
         return "not_set_up", "no_mail_service"
     if result == "held":
@@ -97,8 +105,10 @@ def _cell(
         found = who.get(key)
         if found is None or _RANK[state] > _RANK[found["state"]]:
             who[key] = {"key": key, "state": state, "reason": reason, "until": row.get("until")}
-    if channel in (CHANNEL_BANNER, "persistent"):
-        # No target: the message goes to everyone who has the dashboard or the bell.
+    fixed = is_custom(channel) and not hub.channels.per_person(channel)
+    if channel in (CHANNEL_BANNER, "persistent") or fixed:
+        # No target: the message goes to everyone who has the dashboard or the bell, or to the
+        # one destination of a custom channel.
         first: dict[str, Any] | None = next((r for r in rows if r["channel"] == channel), None)
         state, reason = (
             cell_of(hub, options, channel, severity, first) if first else ("skipped", None)
@@ -198,23 +208,26 @@ async def reach(hass: HomeAssistant, hub: HubEngine, options: Mapping[str, Any])
         channel: {"audience": EVERYONE} for channel in ("push", "popup", "mail", "inbox")
     }
     targets[SPEAK] = {"recipients": speakers}
-    cells: dict[str, dict[str, Any]] = {channel: {} for channel in CHANNELS}
+    for channel in hub.channels.personal_ids():
+        targets[channel] = {"audience": EVERYONE}
+    channels = [*CHANNELS, *hub.channels.custom_ids()]
+    cells: dict[str, dict[str, Any]] = {channel: {} for channel in channels}
     for severity in SEVERITY_ORDER:
         message = await banner_from(
             hub,
             {
                 "message": "What would a message do right now?",
                 "severity": severity,
-                "channels": list(CHANNELS),
+                "channels": channels,
                 "to": targets,
             },
         )
         rows = (await hub.preview(message))["rows"]
-        for channel in CHANNELS:
+        for channel in channels:
             cells[channel][severity] = _cell(hass, hub, options, channel, severity, rows)
     return {
         "severities": list(SEVERITY_ORDER),
-        "channels": list(CHANNELS),
+        "channels": channels,
         "cells": cells,
         "context": _context(hass, hub, now),
     }

@@ -305,6 +305,25 @@
         "everyone": "Tous ceux qu'il atteint",
         "only": "Seulement ceux-ci"
       }
+    },
+    "custom_target_kind": {
+      "options": {
+        "entity": "Entité de notification",
+        "service": "Action de notification"
+      }
+    },
+    "custom_quiet": {
+      "options": {
+        "send": "Envoyer",
+        "skip": "Ignorer"
+      }
+    },
+    "custom_target_mode": {
+      "options": {
+        "fixed": "Une destination fixe",
+        "person_target": "L'entité ou l'action notify de chaque personne",
+        "person_value": "Une action notify, une valeur cible par personne"
+      }
     }
   },
   "entity": {
@@ -359,6 +378,18 @@
     },
     "area_needs_id": {
       "message": "La pièce « {name} » se désigne par son ID de zone. Utilisez {entity_id}."
+    },
+    "unknown_channel": {
+      "message": "Le canal \"{name}\" n'existe pas. Canaux personnalisés : {valid}."
+    },
+    "unknown_channel_hint": {
+      "message": "Le canal \"{name}\" n'existe pas. Vouliez-vous dire \"{suggestion}\" ? Canaux personnalisés : {valid}."
+    },
+    "channel_needs_target": {
+      "message": "Le canal \"{name}\" envoie à des personnes : indiquez des destinataires ou une audience."
+    },
+    "channel_takes_no_target": {
+      "message": "Le canal \"{name}\" a une destination fixe et ne prend pas de cible."
     }
   },
   "issues": {
@@ -850,6 +881,87 @@
     }
   },
   "config_subentries": {
+    "channel": {
+      "entry_type": "Canal",
+      "initiate_flow": {
+        "user": "Ajouter un canal"
+      },
+      "step": {
+        "user": {
+          "title": "Ajouter un canal",
+          "description": "Un canal à vous qui envoie un appel notify à une destination fixe. Les appels et les règles le désignent par son ID.",
+          "data": {
+            "name": "Nom",
+            "channel_id": "ID",
+            "target_mode": "Qui il atteint",
+            "target_kind": "Envoyer à",
+            "entity_id": "Entité de notification",
+            "service": "Action de notification",
+            "service_target": "Cible",
+            "service_data": "Données supplémentaires",
+            "title": "Titre",
+            "message": "Message",
+            "quiet": "Quand les heures calmes demandent un envoi discret",
+            "per_minute": "Messages par minute"
+          },
+          "data_description": {
+            "channel_id": "Commence par custom_ et ne peut plus être modifié. Vide : formé à partir du nom.",
+            "service": "L'action notify sans notify., par exemple telegram_family.",
+            "service_target": "Facultatif. Transmis à l'action comme target.",
+            "service_data": "Facultatif. Transmis à l'action comme data.",
+            "title": "Vide : le titre du message. Variables autorisées : {allowed}. Avec une destination par personne aussi person et person_id.",
+            "message": "Vide : le texte du message. Variables autorisées : {allowed}. Avec une destination par personne aussi person et person_id.",
+            "per_minute": "Les messages au-delà de ce nombre sont ignorés. Les messages critiques sont toujours envoyés.",
+            "target_mode": "Non modifiable ensuite. Avec une destination par personne, saisissez-la dans chaque profil de destinataire."
+          }
+        },
+        "reconfigure": {
+          "title": "Modifier le canal",
+          "description": "Un canal à vous qui envoie un appel notify à une destination fixe. Les appels et les règles le désignent par son ID.",
+          "data": {
+            "name": "Nom",
+            "target_kind": "Envoyer à",
+            "entity_id": "Entité de notification",
+            "service": "Action de notification",
+            "service_target": "Cible",
+            "service_data": "Données supplémentaires",
+            "title": "Titre",
+            "message": "Message",
+            "quiet": "Quand les heures calmes demandent un envoi discret",
+            "per_minute": "Messages par minute"
+          },
+          "data_description": {
+            "service": "L'action notify sans notify., par exemple telegram_family.",
+            "service_target": "Facultatif. Transmis à l'action comme target.",
+            "service_data": "Facultatif. Transmis à l'action comme data.",
+            "title": "Vide : le titre du message. Variables autorisées : {allowed}. Avec une destination par personne aussi person et person_id.",
+            "message": "Vide : le texte du message. Variables autorisées : {allowed}. Avec une destination par personne aussi person et person_id.",
+            "per_minute": "Les messages au-delà de ce nombre sont ignorés. Les messages critiques sont toujours envoyés."
+          }
+        }
+      },
+      "error": {
+        "name_required": "Saisissez un nom.",
+        "name_exists": "Un autre canal porte déjà ce nom.",
+        "channel_id_invalid": "L'ID est custom_ suivi d'au plus 40 minuscules, chiffres ou _.",
+        "channel_id_exists": "Un autre canal a déjà cet ID.",
+        "target_kind_unknown": "Choisissez où envoyer.",
+        "notify_entity_required": "Choisissez une entité de notification.",
+        "notify_entity_not_found": "Cette entité de notification n'existe pas.",
+        "notify_service_required": "Choisissez une action de notification.",
+        "notify_service_unknown": "Cette action de notification n'existe pas.",
+        "service_target_too_long": "Au plus 20 cibles de 254 caractères.",
+        "service_data_not_mapping": "Les données supplémentaires doivent être des clés et des valeurs.",
+        "custom_template_too_long": "Le modèle est trop long.",
+        "custom_template_placeholder": "Utilisez seulement les variables {allowed}.",
+        "quiet_unknown": "Choisissez envoyer ou ignorer.",
+        "per_minute_range": "Un nombre entier de 1 à 600.",
+        "target_mode_unknown": "Choisissez qui le canal atteint."
+      },
+      "abort": {
+        "reconfigure_successful": "La reconfiguration a réussi."
+      }
+    },
     "rule": {
       "entry_type": "Règle de surveillance",
       "initiate_flow": {
@@ -1123,7 +1235,8 @@
             "channels": "Canaux acceptés",
             "mail_address": "Adresse de courriel",
             "home_entity": "À la maison selon",
-            "zone_entities": "Autres zones selon"
+            "zone_entities": "Autres zones selon",
+            "custom_targets": "Destinations de vos canaux"
           },
           "data_description": {
             "enabled": "Désactivé : cette personne ne reçoit rien sur aucun canal, pas même les messages critiques ni quand elle est nommée directement. Les bannières sans cible restent visibles sur son tableau de bord.",
@@ -1133,7 +1246,8 @@
             "channels": "Canaux pouvant atteindre cette personne. Un canal omis est ignoré pour elle.",
             "mail_address": "Où va le courriel de cette personne : l'adresse transmise comme cible du service de notification choisi sur la page Canaux. Activez Courriel dans les canaux ci-dessus. Vide : le courriel à cette personne échoue avec no_mail_address.",
             "home_entity": "Facultatif : un interrupteur d'entrée ou un capteur binaire qui indique que cette personne est à la maison tant qu'il est allumé. Vide : l'état propre de la personne, tel que Home Assistant le donne. Utilisé pour At home, Not home, Last to leave, First home, les audiences par la zone Home et la politique Présence.",
-            "zone_entities": "Facultatif, pour les zones autres que Home : par zone un interrupteur d'entrée ou un capteur binaire qui indique que cette personne est dans la zone tant qu'il est allumé, une ligne par zone, par exemple zone.work: binary_sensor.anna_at_work. Une zone non listée utilise l'état propre de la personne, tel que Home Assistant le donne : la zone où se trouve la personne."
+            "zone_entities": "Facultatif, pour les zones autres que Home : par zone un interrupteur d'entrée ou un capteur binaire qui indique que cette personne est dans la zone tant qu'il est allumé, une ligne par zone, par exemple zone.work: binary_sensor.anna_at_work. Une zone non listée utilise l'état propre de la personne, tel que Home Assistant le donne : la zone où se trouve la personne.",
+            "custom_targets": "Par ID de canal : entity_id ou service, ou values. Par exemple custom_chat avec values contenant un ID de discussion."
           }
         },
         "reconfigure": {
@@ -1147,7 +1261,8 @@
             "channels": "Canaux acceptés",
             "mail_address": "Adresse de courriel",
             "home_entity": "À la maison selon",
-            "zone_entities": "Autres zones selon"
+            "zone_entities": "Autres zones selon",
+            "custom_targets": "Destinations de vos canaux"
           },
           "data_description": {
             "enabled": "Désactivé : cette personne ne reçoit rien sur aucun canal, pas même les messages critiques ni quand elle est nommée directement. Les bannières sans cible restent visibles sur son tableau de bord.",
@@ -1157,7 +1272,8 @@
             "channels": "Canaux pouvant atteindre cette personne. Un canal omis est ignoré pour elle.",
             "mail_address": "Où va le courriel de cette personne : l'adresse transmise comme cible du service de notification choisi sur la page Canaux. Activez Courriel dans les canaux ci-dessus. Vide : le courriel à cette personne échoue avec no_mail_address.",
             "home_entity": "Facultatif : un interrupteur d'entrée ou un capteur binaire qui indique que cette personne est à la maison tant qu'il est allumé. Vide : l'état propre de la personne, tel que Home Assistant le donne. Utilisé pour At home, Not home, Last to leave, First home, les audiences par la zone Home et la politique Présence.",
-            "zone_entities": "Facultatif, pour les zones autres que Home : par zone un interrupteur d'entrée ou un capteur binaire qui indique que cette personne est dans la zone tant qu'il est allumé, une ligne par zone, par exemple zone.work: binary_sensor.anna_at_work. Une zone non listée utilise l'état propre de la personne, tel que Home Assistant le donne : la zone où se trouve la personne."
+            "zone_entities": "Facultatif, pour les zones autres que Home : par zone un interrupteur d'entrée ou un capteur binaire qui indique que cette personne est dans la zone tant qu'il est allumé, une ligne par zone, par exemple zone.work: binary_sensor.anna_at_work. Une zone non listée utilise l'état propre de la personne, tel que Home Assistant le donne : la zone où se trouve la personne.",
+            "custom_targets": "Par ID de canal : entity_id ou service, ou values. Par exemple custom_chat avec values contenant un ID de discussion."
           }
         }
       },
@@ -1169,7 +1285,9 @@
         "channels_required": "Choisissez au moins un canal.",
         "mail_address_too_long": "L'adresse ne peut pas dépasser 254 caractères.",
         "home_entity_invalid": "Choisissez un interrupteur d'entrée ou un capteur binaire.",
-        "zone_entities_invalid": "Chaque ligne demande une zone (zone.…) et un interrupteur d'entrée ou un capteur binaire."
+        "zone_entities_invalid": "Chaque ligne demande une zone (zone.…) et un interrupteur d'entrée ou un capteur binaire.",
+        "custom_target_invalid": "Une destination d'un de vos canaux ne lui convient pas.",
+        "notify_service_unknown": "Cette action de notification n'existe pas."
       },
       "abort": {
         "reconfigure_successful": "La reconfiguration a réussi."

@@ -576,6 +576,7 @@ const PAGE_CSS = `
 .hu-page .tl-body .tl-wide label.field { margin: 0; }
 .hu-page .tl-body .tl-wide label.inline { min-height: 44px; }
 .hu-page .ch-lang { max-width: 460px; }
+.hu-page .ch-custom { margin-top: 24px; }
 .hu-page .ch-chips fieldset { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); column-gap: 12px; margin: 0; }
 .hu-page .ch-chips label.inline { min-height: 40px; }
 .hu-page .ch-sub { font-size: 14px; margin: 4px 0 8px; }
@@ -740,6 +741,8 @@ export function mount(container, ctx) {
   let settings = {};
   let savedSettings = {};
   let paint = () => {};
+  // The section of the user's own channels (D-301): built once, it keeps its own state.
+  let own = null;
   const root = el("div", { className: "hu-page" });
   container.append(root);
 
@@ -790,6 +793,8 @@ export function mount(container, ctx) {
     save.addEventListener("click", saveIt);
     const bar = el("div", { className: "tl-bar" }, [save, status]);
     root.append(bar);
+    // After the Save button, which saves the settings above it; each own channel saves itself.
+    if (own) root.append(own);
     paint = () => {
       for (const update of rows) update();
       const found = [...problems(values), ...settingProblems(settings)];
@@ -967,6 +972,8 @@ export function mount(container, ctx) {
       }
     }
     values = JSON.parse(JSON.stringify(data.channels));
+    const custom = await ctx.loadModule("custom_channels.js");
+    own = custom.section({ ...ctx, t: ctx.tableFor(custom), hass: () => hass });
     render();
   }
 

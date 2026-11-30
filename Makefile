@@ -60,6 +60,8 @@ dev-smoke:      ## end-to-end check against dev HA (see dev/smoke.py; restarts t
 	uv run python dev/smoke.py hub_e2e
 	uv run python dev/smoke.py inbox
 	uv run python dev/smoke.py messages
+	uv run python dev/smoke.py channels_person
+	uv run python dev/smoke.py channels
 	$(COMPOSE) restart homeassistant
 	until curl -sf -o /dev/null http://127.0.0.1:8124/manifest.json; do sleep 2; done; sleep 5
 	uv run python dev/smoke.py rules_verify
@@ -69,6 +71,7 @@ dev-smoke:      ## end-to-end check against dev HA (see dev/smoke.py; restarts t
 	uv run python dev/smoke.py hub_e2e_verify
 	uv run python dev/smoke.py messages_verify
 	uv run python dev/smoke.py inbox_verify
+	uv run python dev/smoke.py channels_verify
 
 dev-down:
 	$(COMPOSE) down
