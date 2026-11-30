@@ -37,11 +37,6 @@ def home_of(state: State | None, from_entity: bool) -> bool | None:
     return state.state == "on" if from_entity else state.state == STATE_HOME
 
 
-def is_home(hass: HomeAssistant, person: str, home_entity: str = "") -> bool | None:
-    """Whether a person is home now, from their home entity if they have one (D-220)."""
-    return home_of(hass.states.get(home_entity or person), bool(home_entity))
-
-
 def in_zone(hass: HomeAssistant, person: str, zone: str, entity: str = "") -> bool | None:
     """Whether a person is in a zone now; None when it is unknown.
 
@@ -50,9 +45,9 @@ def in_zone(hass: HomeAssistant, person: str, zone: str, entity: str = "") -> bo
     the zone is in the person's `in_zones` attribute."""
     if entity:
         return home_of(hass.states.get(entity), True)
-    if zone == HOME_ZONE:
-        return is_home(hass, person)
     state = hass.states.get(person)
+    if zone == HOME_ZONE:
+        return home_of(state, False)
     if is_unknown(state):
         return None
     assert state is not None
@@ -65,10 +60,12 @@ class PresenceTracker:
         self,
         hass: HomeAssistant,
         debounce: Callable[[], int],
-        home_entity: Callable[[str], str] = lambda person: "",
+        at_home: Callable[[str], bool | None],
+        home_entity: Callable[[str], str],
     ) -> None:
         self._hass = hass
         self._debounce = debounce
+        self._at_home = at_home
         self._home_entity = home_entity
         self._store: Store[dict[str, Any]] = Store(hass, 1, PRESENCE_KEY)
         self.home: set[str] = set()
@@ -87,11 +84,7 @@ class PresenceTracker:
         self._last_to_leave_at = dt_util.parse_datetime(str(data.get("last_to_leave_at") or ""))
         self._first_home_at = dt_util.parse_datetime(str(data.get("first_home_at") or ""))
         # What happened while Home Assistant was stopped is unknown: take the states as they are.
-        self.home = {
-            s.entity_id
-            for s in self._hass.states.async_all("person")
-            if is_home(self._hass, s.entity_id, self._home_entity(s.entity_id))
-        }
+        self.home = self._home_now()
         self._unsub = self._hass.bus.async_listen(
             "state_changed", self._on_change, event_filter=self._is_source
         )
@@ -101,10 +94,11 @@ class PresenceTracker:
         profile changed its home entity. Last to leave and First home stay as they were."""
         if self._unsub is None:
             return  # not started yet: async_start reads them
-        self.home = {
-            s.entity_id
-            for s in self._hass.states.async_all("person")
-            if is_home(self._hass, s.entity_id, self._home_entity(s.entity_id))
+        self.home = self._home_now()
+
+    def _home_now(self) -> set[str]:
+        return {
+            s.entity_id for s in self._hass.states.async_all("person") if self._at_home(s.entity_id)
         }
 
     async def async_stop(self) -> None:

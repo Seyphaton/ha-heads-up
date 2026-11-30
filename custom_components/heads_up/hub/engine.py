@@ -33,7 +33,6 @@ from ..const import (
     GLOBAL_SNOOZE_KEY,
     HOLD_AWAY,
     HOLD_QUIET,
-    HOME_ZONE,
     OPT_INBOX_ALL,
     OPT_INBOX_RETENTION_MONTHS,
     OPT_PRESENCE_DEBOUNCE,
@@ -69,7 +68,6 @@ from .policies.chain import Chain, Hold, Skip, Step
 from .policies.models import Policy
 from .policies.presence import PresenceStage
 from .policies.quiet import QuietHoursStage
-from .presence import in_zone
 from .resolver import HubResolver, Recipient
 from .stats import StatsStore
 from .trace import TraceBuffer, TraceEntry
@@ -220,9 +218,8 @@ class HubEngine:
         self.chain.replace(QuietHoursStage(self.policies, hass))
         self.chain.replace(
             PresenceStage(
-                hass,
                 self.policies,
-                self.resolver.zone_entity,
+                self.resolver.where,
                 self.resolver.household,
                 self.channels.personal_ids,
             )
@@ -1042,20 +1039,9 @@ class HubEngine:
                     reached.setdefault(person, []).append(CHANNEL_BANNER)
             elif item.channel == "speak":
                 # Speech has no person: it counts for the people at home while it is said (D-276).
-                for person in self._persons_at_home():
+                for person in self.resolver.persons_at_home():
                     reached.setdefault(person, []).append("speak")
         return {p: list(dict.fromkeys(c)) for p, c in reached.items()}
-
-    def _persons_at_home(self) -> list[str]:
-        """Who is home now, as the At home audience says it; unknown presence does not count."""
-        return [
-            s.entity_id
-            for s in self.hass.states.async_all("person")
-            if in_zone(
-                self.hass, s.entity_id, HOME_ZONE, self.resolver.zone_entity(s.entity_id, HOME_ZONE)
-            )
-            is True
-        ]
 
     def _banner_persons(self, banner: Banner) -> list[str]:
         """Who sees a banner: the persons it names, or everyone who has a Home Assistant user."""

@@ -77,7 +77,7 @@ class HubResolver:
         self._hass = hass
         self._options = options
         self.presence = PresenceTracker(
-            hass, lambda: int(options[OPT_PRESENCE_DEBOUNCE]), self.home_entity
+            hass, lambda: int(options[OPT_PRESENCE_DEBOUNCE]), self.at_home, self.home_entity
         )
         self._audiences: dict[str, Audience] = {}
         self._groups: dict[str, Group] = {}
@@ -126,6 +126,25 @@ class HubResolver:
         if stored is None:
             return ""
         return stored.home_entity if zone == HOME_ZONE else stored.zone_entities.get(zone, "")
+
+    # Where people are: every part of the hub asks here (D-316) ---------------------------
+
+    def where(self, person: str, zone: str) -> bool | None:
+        """Whether a person is in a zone now; None when it is unknown."""
+        if not zone:  # an audience by zone without a zone: in none
+            return None if is_unknown(self._hass.states.get(person)) else False
+        return in_zone(self._hass, person, zone, self.zone_entity(person, zone))
+
+    def at_home(self, person: str) -> bool | None:
+        return self.where(person, HOME_ZONE)
+
+    def persons_at_home(self) -> list[str]:
+        """Who is home now, as the At home audience says it; unknown presence does not count."""
+        return [
+            s.entity_id
+            for s in self._hass.states.async_all("person")
+            if self.at_home(s.entity_id) is True
+        ]
 
     def location_persons(self, entity_id: str) -> list[str]:
         """The persons whose place in some zone this entity gives: the person itself (for the
@@ -376,10 +395,7 @@ class HubResolver:
         zone = (zone or "") if kind in ZONE_KINDS else HOME_ZONE
         entity = self.zone_entity(person, zone)
         source = self._hass.states.get(entity or person)
-        if zone:
-            inside = in_zone(self._hass, person, zone, entity)
-        else:  # an audience by zone without a zone: in none
-            inside = None if is_unknown(source) else False
+        inside = self.where(person, zone)
         if inside is None:
             # Unknown presence: critical notifies anyway, lower severities skip (D-080).
             if severity == "critical":
