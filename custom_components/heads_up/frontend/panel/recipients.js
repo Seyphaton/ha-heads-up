@@ -37,7 +37,16 @@ export const STRINGS = {
     mail_address_hint: "Where this person's mail goes. Mail also has to be switched on in the accepted channels. Without an address, mail to this person fails.",
     zone_home: "Home",
     location: "Where this person is",
-    location_hint: "Without a choice below, Heads Up uses where Home Assistant says the person is: the zone of {person}. Choose an input boolean or binary sensor only for a zone where that is not reliable; the person counts as in the zone while it is on. Used by At home, Not home, Last to leave, First home, audiences by zone and the Presence policy.",
+    kind: "Type",
+    kind_person: "Person",
+    kind_screen: "Shared screen",
+    kind_hint: "A shared screen is one several people look at. It is always in one zone and never counts as somebody at home. If a message reaches only screens through an audience, Fallback treats it as reaching nobody.",
+    screen: "screen",
+    screen_zone: "Where the screen stands",
+    screen_zone_hint: "At home, Not home, audiences by zone and the Presence policy use this zone.",
+    place_always: "Always here",
+    place_never: "Never here",
+    location_hint: "Without a choice below, Heads Up uses where Home Assistant says the person is: the zone of {person}. Choose Always here or Never here for an answer that does not change, or an input boolean or binary sensor where the location is not reliable; the person counts as in the zone while it is on. Used by At home, Not home, Last to leave, First home, audiences by zone and the Presence policy.",
     location_ha: "Home Assistant: {state}",
     now_in: "in the zone now",
     now_out: "not in the zone now",
@@ -98,7 +107,16 @@ export const STRINGS = {
     mail_address_hint: "Wohin die Mail dieser Person geht. E-Mail muss auch bei den angenommenen Kanälen aktiviert sein. Ohne Adresse scheitert Mail an diese Person.",
     zone_home: "Zuhause",
     location: "Wo diese Person ist",
-    location_hint: "Ohne Auswahl unten nutzt Heads Up, wo die Person laut Home Assistant ist: die Zone von {person}. Wähle einen Eingabe-Schalter oder binären Sensor nur für eine Zone, in der das nicht zuverlässig ist; die Person gilt als in der Zone, solange er an ist. Gilt für At home, Not home, Last to leave, First home, Zielgruppen nach Zone und die Richtlinie Anwesenheit.",
+    kind: "Typ",
+    kind_person: "Person",
+    kind_screen: "Gemeinsamer Bildschirm",
+    kind_hint: "Ein gemeinsamer Bildschirm ist einer, auf den mehrere Personen schauen. Er ist immer in einer Zone und zählt nie als jemand zu Hause. Erreicht eine Meldung über eine Zielgruppe nur Bildschirme, gilt sie für Fallback als niemandem zugestellt.",
+    screen: "Bildschirm",
+    screen_zone: "Wo der Bildschirm steht",
+    screen_zone_hint: "Zu Hause, Nicht zu Hause, Zielgruppen nach Zone und die Richtlinie Anwesenheit nutzen diese Zone.",
+    place_always: "Immer hier",
+    place_never: "Nie hier",
+    location_hint: "Ohne Auswahl unten nutzt Heads Up, wo die Person laut Home Assistant ist: die Zone von {person}. Wähle Immer hier oder Nie hier für eine Antwort, die sich nicht ändert, oder einen Eingabe-Schalter oder binären Sensor, wo der Standort nicht zuverlässig ist; die Person gilt als in der Zone, solange er an ist. Gilt für At home, Not home, Last to leave, First home, Zielgruppen nach Zone und die Richtlinie Anwesenheit.",
     location_ha: "Home Assistant: {state}",
     now_in: "gerade in der Zone",
     now_out: "gerade nicht in der Zone",
@@ -159,7 +177,16 @@ export const STRINGS = {
     mail_address_hint: "Où va le courriel de cette personne. Courriel doit aussi être activé dans les canaux acceptés. Sans adresse, le courriel à cette personne échoue.",
     zone_home: "Maison",
     location: "Où est cette personne",
-    location_hint: "Sans choix ci-dessous, Heads Up utilise l'endroit où Home Assistant situe la personne : la zone de {person}. Choisissez un interrupteur d'entrée ou un capteur binaire seulement pour une zone où ce n'est pas fiable ; la personne compte comme dans la zone tant qu'il est allumé. Utilisé pour At home, Not home, Last to leave, First home, les audiences par zone et la politique Présence.",
+    kind: "Type",
+    kind_person: "Personne",
+    kind_screen: "Écran partagé",
+    kind_hint: "Un écran partagé est un écran que plusieurs personnes regardent. Il est toujours dans une zone et ne compte jamais comme quelqu'un à la maison. Si un message n'atteint que des écrans par une audience, la politique de repli considère qu'il n'a atteint personne.",
+    screen: "écran",
+    screen_zone: "Où se trouve l'écran",
+    screen_zone_hint: "À la maison, Pas à la maison, les audiences par zone et la politique Présence utilisent cette zone.",
+    place_always: "Toujours ici",
+    place_never: "Jamais ici",
+    location_hint: "Sans choix ci-dessous, Heads Up utilise l'endroit où Home Assistant situe la personne : la zone de {person}. Choisissez Toujours ici ou Jamais ici pour une réponse qui ne change pas, ou un interrupteur d'entrée ou un capteur binaire là où la position n'est pas fiable ; la personne compte comme dans la zone tant qu'il est allumé. Utilisé pour At home, Not home, Last to leave, First home, les audiences par zone et la politique Présence.",
     location_ha: "Home Assistant : {state}",
     now_in: "dans la zone en ce moment",
     now_out: "hors de la zone en ce moment",
@@ -220,7 +247,16 @@ export const STRINGS = {
     mail_address_hint: "A dónde va el correo de esta persona. Correo también debe estar activado en los canales aceptados. Sin dirección, el correo a esta persona falla.",
     zone_home: "Casa",
     location: "Dónde está esta persona",
-    location_hint: "Sin elegir nada abajo, Heads Up usa dónde dice Home Assistant que está la persona: la zona de {person}. Elige un interruptor de entrada o un sensor binario solo para una zona en la que eso no sea fiable; la persona cuenta como en la zona mientras está encendido. Se usa para At home, Not home, Last to leave, First home, las audiencias por zona y la política Presencia.",
+    kind: "Tipo",
+    kind_person: "Persona",
+    kind_screen: "Pantalla compartida",
+    kind_hint: "Una pantalla compartida es una que miran varias personas. Está siempre en una zona y nunca cuenta como alguien en casa. Si un mensaje solo llega a pantallas por una audiencia, la política de reserva considera que no llegó a nadie.",
+    screen: "pantalla",
+    screen_zone: "Dónde está la pantalla",
+    screen_zone_hint: "En casa, Fuera de casa, las audiencias por zona y la política Presencia usan esta zona.",
+    place_always: "Siempre aquí",
+    place_never: "Nunca aquí",
+    location_hint: "Sin elegir nada abajo, Heads Up usa dónde dice Home Assistant que está la persona: la zona de {person}. Elige Siempre aquí o Nunca aquí para una respuesta que no cambia, o un interruptor de entrada o un sensor binario donde la ubicación no sea fiable; la persona cuenta como en la zona mientras está encendido. Se usa para At home, Not home, Last to leave, First home, las audiencias por zona y la política Presencia.",
     location_ha: "Home Assistant: {state}",
     now_in: "en la zona ahora",
     now_out: "fuera de la zona ahora",
@@ -250,6 +286,9 @@ export const STRINGS = {
 // The channels a profile can accept, in the order of the list.
 export const PROFILE_CHANNELS = ["banner", "push", "popup", "mail", "inbox"];
 const DEFAULT_CHANNELS = ["banner", "push", "popup", "inbox"]; // mail is opt-in per person
+const SCREEN_CHANNELS = ["banner", "popup"];
+// Stored instead of an entity: the recipient is always or never in the zone (D-316).
+export const FIXED_PLACES = ["always", "never"];
 
 // Up to two initials of a name: the round mark in front of a person's row.
 export function initials(name) {
@@ -262,6 +301,7 @@ export function fill(template, params) {
 
 // On/off entities that can stand for a zone (D-220, D-229), plus the stored one when it is gone.
 export function homeEntities(hass, current) {
+  if (FIXED_PLACES.includes(current)) current = "";
   // Heads Up's own audience sensors are left out: a zone from an audience would go in circles.
   const ids = Object.keys(hass?.states || {}).filter((id) => ["binary_sensor", "input_boolean"].includes(id.split(".")[0]) && hass?.entities?.[id]?.platform !== "heads_up").sort();
   if (current && !ids.includes(current)) ids.push(current);
@@ -280,8 +320,17 @@ export function profileValues(profile) {
     ...(Object.keys(profile.custom_targets || {}).length ? { custom_targets: Object.fromEntries(Object.entries(profile.custom_targets).map(([id, v]) => [id, { ...v }])) } : {}),
     home_entity: profile.home_entity || "",
     zone_entities: { ...(profile.zone_entities || {}) },
+    ...(profile.shared_screen ? { shared_screen: true, screen_zone: profile.screen_zone || "" } : {}),
     enabled: profile.enabled !== false,
   };
+}
+
+// Making a recipient a shared screen, or a person again: channels that were never changed follow
+// the type, a choice of the admin's own is kept.
+export function setScreen(values, on) {
+  const [from, to] = on ? [DEFAULT_CHANNELS, SCREEN_CHANNELS] : [SCREEN_CHANNELS, DEFAULT_CHANNELS];
+  const untouched = values.channels.length === from.length && from.every((c) => values.channels.includes(c));
+  return { ...values, shared_screen: on, screen_zone: values.screen_zone || "", channels: untouched ? [...to] : values.channels };
 }
 
 // The destinations that hold something, as they are stored.
@@ -317,6 +366,7 @@ export function personChannels(data) {
 export function isDefault(values) {
   return (
     values.enabled !== false &&
+    !values.shared_screen &&
     values.manual.length === 0 &&
     values.removed.length === 0 &&
     !values.primary &&
@@ -340,7 +390,13 @@ export function toProfileData(person, values, creating) {
   if (values.removed.length) data.removed_devices = [...values.removed];
   if (values.primary) data.primary = values.primary;
   if (String(values.mail_address || "").trim()) data.mail_address = String(values.mail_address).trim();
-  if (values.home_entity) data.home_entity = values.home_entity;
+  if (values.shared_screen) {
+    data.shared_screen = true;
+    if (values.screen_zone) data.screen_zone = values.screen_zone;
+  }
+  // A fixed answer for Home has its own field: the other takes entities only.
+  if (FIXED_PLACES.includes(values.home_entity)) data.home_fixed = values.home_entity;
+  else if (values.home_entity) data.home_entity = values.home_entity;
   const zones = Object.fromEntries(Object.entries(values.zone_entities || {}).filter(([, e]) => e).sort());
   if (Object.keys(zones).length) data.zone_entities = zones;
   return data;
@@ -459,6 +515,7 @@ export function mount(container, ctx) {
     const off = p.enabled === false;
     const states = profileChannels().map((channel) => channelState(p, channel));
     const lead = [el("span", { className: "rec-initial", textContent: initials(p.name), "aria-hidden": "true" }), el("span", { className: "tl-name", textContent: p.name })];
+    if (p.shared_screen) lead.push(el("span", { className: "badge", textContent: t.screen }));
     if (off) lead.push(el("span", { className: "badge", textContent: t.disabled }));
     const phones = phonesLabel(p, t);
     const said = (c) => (c.state === "off" ? t.ch_off : c.warn ? t[`ch_warn_${c.warn}`] : t.ch_on);
@@ -506,6 +563,8 @@ export function mount(container, ctx) {
     box.append(ui.checkbox(t.enabled, values.enabled !== false, (on) => { values.enabled = on; render(); }));
     box.append(el("div", { className: "hint", textContent: t.enabled_hint }));
     if (!view.user) box.append(el("div", { className: "hint problems", textContent: t.no_user }));
+    const kinds = [{ value: "", label: t.kind_person }, { value: "screen", label: t.kind_screen }];
+    box.append(ui.field(t.kind, ui.selectInput(kinds, values.shared_screen ? "screen" : "", (v) => { profile.values = setScreen(values, v === "screen"); render(); }), t.kind_hint));
     const devices = [];
     for (const d of view.devices) {
       const kept = d.source === "manual" ? values.manual.includes(d.device_id) : !values.removed.includes(d.device_id);
@@ -536,7 +595,7 @@ export function mount(container, ctx) {
     const options = [{ value: "", label: t.add_device_none }, ...data.choices.registrations.filter((r) => !present.has(r.id) || values.removed.includes(r.id)).map((r) => ({ value: r.id, label: r.name }))];
     box.append(ui.field(t.add_device, ui.selectInput(options, "", (v) => { profile.values = addDevice(values, v); render(); })));
     box.append(ui.field(t.mail_address, ui.textInput(values.mail_address || "", (v) => { values.mail_address = v; }), t.mail_address_hint));
-    box.append(locationSection(view, values));
+    box.append(values.shared_screen ? screenSection(values) : locationSection(view, values));
     box.append(ui.chips(t.channels, profileChannels().map((c) => ({ value: c, label: t[`channel_${c}`] || s.channel[c] || c })), values.channels, (list) => { values.channels = list; }));
     if (personChannels(data).length) box.append(destinationSection(values));
     const status = el("div", { className: "hint", textContent: message });
@@ -552,7 +611,7 @@ export function mount(container, ctx) {
       row.append(reset);
     }
     box.append(status, row);
-    if (view.subentry_id) box.append(el("div", { className: "hint", textContent: s.common.yaml }), ui.yamlBlock(ui.toYaml({ person: view.person, enabled: values.enabled !== false, channels: values.channels.map(ui.shortChannel), destinations: Object.fromEntries(Object.entries(filledTargets(values.custom_targets)).map(([id, value]) => [ui.shortChannel(id), value])), devices: values.manual, removed_devices: values.removed, primary: values.primary || null, mail_address: values.mail_address || null, home_entity: values.home_entity || null, zone_entities: toProfileData(view.person, values, false).zone_entities || null }), s.common));
+    if (view.subentry_id) box.append(el("div", { className: "hint", textContent: s.common.yaml }), ui.yamlBlock(ui.toYaml({ person: view.person, enabled: values.enabled !== false, channels: values.channels.map(ui.shortChannel), destinations: Object.fromEntries(Object.entries(filledTargets(values.custom_targets)).map(([id, value]) => [ui.shortChannel(id), value])), devices: values.manual, removed_devices: values.removed, primary: values.primary || null, mail_address: values.mail_address || null, shared_screen: values.shared_screen || null, screen_zone: values.screen_zone || null, home_entity: values.home_entity || null, zone_entities: toProfileData(view.person, values, false).zone_entities || null }), s.common));
     return box;
   }
 
@@ -582,6 +641,12 @@ export function mount(container, ctx) {
     return section;
   }
 
+  // A shared screen has one place and no location of its own.
+  function screenSection(values) {
+    const zones = zoneOrder(data.choices.zones).map((z) => ({ value: z.id === "zone.home" ? "" : z.id, label: z.id === "zone.home" ? t.zone_home : z.name }));
+    return ui.field(t.screen_zone, ui.selectInput(zones, values.screen_zone || "", (v) => { values.screen_zone = v; }), t.screen_zone_hint);
+  }
+
   // Per zone: Home Assistant's location of the person (the default, with what it says now) or
   // an on/off entity that overrides it for that zone (D-229).
   function locationSection(view, values) {
@@ -595,10 +660,11 @@ export function mount(container, ctx) {
       const note = el("span", { className: "hint" });
       const showNote = (id) => {
         const found = id ? hass?.states?.[id] : null;
-        note.textContent = id ? fill(t.entity_now, { entity: id, state: found ? found.state : "—" }) : "";
+        note.textContent = id && !FIXED_PLACES.includes(id) ? fill(t.entity_now, { entity: id, state: found ? found.state : "—" }) : "";
       };
       const choices = homeEntities(hass, current).map((id) => ({ value: id, label: id }));
-      const select = ui.selectInput([{ value: "", label: ha }, ...choices], current, (v) => {
+      const fixed = FIXED_PLACES.map((value) => ({ value, label: t[`place_${value}`] }));
+      const select = ui.selectInput([{ value: "", label: ha }, ...fixed, ...choices], current, (v) => {
         if (isHome) values.home_entity = v;
         else values.zone_entities[zone.id] = v;
         showNote(v);
@@ -754,9 +820,16 @@ export function mount(container, ctx) {
     await load();
   }
 
+  // A link from another page (?person=…) opens that person's row, once.
+  let wanted = new URLSearchParams(globalThis.location?.search || "").get("person");
+
   async function load() {
     data = await hass.callWS({ type: "heads_up/panel_config" });
+    const found = data.profiles.find((p) => p.person === wanted);
+    wanted = null;
+    if (found) profile = { person: found.person, view: found, values: profileValues(found) };
     render();
+    if (found) root.querySelector(`[aria-controls="${rowId("person", found.person)}"]`)?.scrollIntoView({ block: "start" });
   }
 
   root.append(el("div", { textContent: "…" }));
