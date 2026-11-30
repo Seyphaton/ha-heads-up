@@ -2085,3 +2085,9 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
   - The escalation warning "reached nobody" is unchanged: a screen counts there.
 - Blast radius: see DESIGN §31.6.
 
+## D-318 3.1.0-beta.2 prepared (2026-11-30, maintainer)
+- Context: `3.1.0-beta.1` is tagged. `fix/custom-channel-panel` (D-315) and Phase 25 on top of it (D-316, D-317) are not merged.
+- Decision (maintainer, "create pr and prepare 3.1.0 beta 3? the next one"): prepare the next pre-release and open a pull request into `main`. The next number is `3.1.0-beta.2`: no beta.2 tag exists.
+- Done: manifest `3.1.0-beta.2`; the CHANGELOG keeps `[Unreleased]`; runbook step in `docs/dev/RELEASE.md`. `feature/shared-screens` carries D-315, so one pull request holds both.
+- Not done, each only on the maintainer's order (D-020): merge into `main`, tag, GitHub pre-release.
+
