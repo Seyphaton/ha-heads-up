@@ -6,7 +6,7 @@ their own modules so H4c adds its own without touching these.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -177,9 +177,10 @@ class Policy:
         return out
 
 
-def presence_channels(policy: Policy) -> tuple[str, ...]:
-    """The channels a Presence policy covers; none chosen means push, popup, mail and inbox."""
-    return policy.channels or PRESENCE_PEOPLE_CHANNELS
+def presence_channels(policy: Policy, personal: Collection[str] = ()) -> tuple[str, ...]:
+    """The channels a Presence policy covers; none chosen means push, popup, mail, inbox and
+    every custom channel with a destination for each person (`personal`, D-304)."""
+    return policy.channels or (*PRESENCE_PEOPLE_CHANNELS, *personal)
 
 
 def policy_from_data(name: str, subentry_id: str, data: Mapping[str, Any]) -> Policy | None:

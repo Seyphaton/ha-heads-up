@@ -12,11 +12,13 @@ Taking both from the call would add nothing, so it is refused.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import replace
 from typing import Any
 
-from ...const import CHANNEL_BANNER, POLICY_CHANNELS
+from ...const import CHANNEL_BANNER
 from ...models import Banner
+from ..custom import is_custom, policy_channel
 from .models import Policy
 
 CHANNELS_FROM = ("policy", "call", "failed")
@@ -42,23 +44,30 @@ def check(data: dict[str, Any], kind: str) -> dict[str, str]:
         channels = data.get("channels") or []
         if not channels:
             errors["channels"] = "channels_required"
-        elif any(c not in POLICY_CHANNELS for c in channels):
+        elif not all(policy_channel(c) for c in channels):
             errors["channels"] = "channel_unknown"
     return errors
 
 
-def target_keys(data: dict[str, Any]) -> list[str]:
+def takes_people(channel: str) -> bool:
+    """Whether a target of people goes with this channel. A custom channel with one fixed
+    destination ignores a target, so every custom channel can be given one here (D-304)."""
+    return channel in PEOPLE_CHANNELS or is_custom(channel)
+
+
+def target_keys(data: dict[str, Any], personal: Collection[str] = ()) -> list[str]:
     """The target fields of a policy form that apply, by key: none when the recipients come from
     the call, the people and speakers targets when the channels do, else one per channel."""
     if (data.get("targets_from") or "policy") == "call":
         return []
     if (data.get("channels_from") or "policy") != "policy":
         return [PEOPLE_KEY, SPEAK_KEY]
-    return [c for c in data.get("channels") or [] if c != "persistent"]
+    chosen = data.get("channels") or []
+    return [c for c in chosen if c != "persistent" and (not is_custom(c) or c in personal)]
 
 
 def _call_people(banner: Banner) -> dict[str, Any] | None:
-    for channel in PEOPLE_CHANNELS:
+    for channel in (*PEOPLE_CHANNELS, *(c for c in banner.targets if is_custom(c))):
         if target := banner.targets.get(channel):
             return dict(target)
     return None
@@ -78,7 +87,7 @@ def message_for(banner: Banner, policy: Policy, unreached: set[str] | None = Non
         people = _call_people(banner)
         speakers = banner.targets.get("speak")
         for channel in channels:
-            if channel in PEOPLE_CHANNELS and people:
+            if takes_people(channel) and people:
                 targets[channel] = dict(people)
             elif channel == "speak" and speakers:
                 targets[channel] = dict(speakers)
@@ -86,8 +95,9 @@ def message_for(banner: Banner, policy: Policy, unreached: set[str] | None = Non
         targets = {c: dict(policy.targets[c]) for c in channels if c in policy.targets}
     else:
         for channel in channels:
-            key = PEOPLE_KEY if channel in PEOPLE_CHANNELS else SPEAK_KEY
-            target = policy.targets.get(key) if channel in (*PEOPLE_CHANNELS, "speak") else None
+            key = PEOPLE_KEY if takes_people(channel) else SPEAK_KEY
+            known = takes_people(channel) or channel == "speak"
+            target = policy.targets.get(key) if known else None
             if target:
                 targets[channel] = dict(target)
     return replace(banner, channels=channels, targets=targets)

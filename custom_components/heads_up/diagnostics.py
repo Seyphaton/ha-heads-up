@@ -21,7 +21,15 @@ async def async_get_config_entry_diagnostics(
     data: dict[str, Any] = {
         "options": dict(entry.options),
         "subentries": [
-            {"type": s.subentry_type, "title": s.title, "data": dict(s.data)}
+            {
+                "type": s.subentry_type,
+                "title": s.title,
+                # The target and the extra data of a custom channel, and a person's destinations,
+                # can hold secrets (D-301, D-304).
+                "data": async_redact_data(
+                    dict(s.data), {"service_target", "service_data", "custom_targets"}
+                ),
+            }
             for s in entry.subentries.values()
         ],
         "counts": {

@@ -57,6 +57,8 @@ export const STRINGS = {
     intro_who_text: "Audiences decide who gets it: everyone, the admins, whoever is home or the person who left last.",
     intro_when_text: "Policies decide when: stay quiet at night, repeat what nobody acknowledged, hold small things for one summary.",
     channels_foot: "Banner, push, popup and the bell need nothing here. The Channels page changes how each one looks and sounds.",
+    ch_custom: "A channel you added.",
+    channels_own: "You can add channels of your own on the Channels page and map them to a notify call.",
     mail_service: "Mail notify service",
     mail_service_none: "Not set (mail stays off)",
     mail_address: "Global address (optional)",
@@ -158,6 +160,8 @@ export const STRINGS = {
     intro_who_text: "Zielgruppen bestimmen, wer sie bekommt: alle, die Admins, wer zu Hause ist oder wer zuletzt gegangen ist.",
     intro_when_text: "Richtlinien bestimmen, wann: nachts leise bleiben, wiederholen, was niemand bestätigt hat, Kleinkram zu einer Zusammenfassung sammeln.",
     channels_foot: "Banner, Push, Popup und die Glocke brauchen hier nichts. Auf der Seite Kanäle änderst du, wie jeder aussieht und klingt.",
+    ch_custom: "Ein Kanal, den du hinzugefügt hast.",
+    channels_own: "Auf der Seite Kanäle kannst du eigene Kanäle hinzufügen und einem Notify-Aufruf zuordnen.",
     mail_service: "Notify-Dienst für E-Mail",
     mail_service_none: "Nicht gesetzt (E-Mail bleibt aus)",
     mail_address: "Gemeinsame Adresse (optional)",
@@ -259,6 +263,8 @@ export const STRINGS = {
     intro_who_text: "Les audiences décident qui le reçoit : tout le monde, les admins, ceux qui sont là ou la dernière personne partie.",
     intro_when_text: "Les politiques décident quand : rester calme la nuit, répéter ce que personne n'a confirmé, regrouper les petites choses en un résumé.",
     channels_foot: "Bannière, push, fenêtre et la cloche n'ont besoin de rien ici. La page Canaux change leur apparence et leur son.",
+    ch_custom: "Un canal que vous avez ajouté.",
+    channels_own: "Sur la page Canaux, vous pouvez ajouter vos propres canaux et les relier à un appel notify.",
     mail_service: "Service notify pour le courriel",
     mail_service_none: "Non défini (le courriel reste désactivé)",
     mail_address: "Adresse commune (facultative)",
@@ -360,6 +366,8 @@ export const STRINGS = {
     intro_who_text: "Las audiencias deciden quién lo recibe: todos, los admins, quien está en casa o quien salió el último.",
     intro_when_text: "Las políticas deciden cuándo: callar de noche, repetir lo que nadie confirmó, juntar lo pequeño en un resumen.",
     channels_foot: "Banner, push, ventana y la campana no necesitan nada aquí. La página Canales cambia cómo se ve y suena cada uno.",
+    ch_custom: "Un canal que has añadido.",
+    channels_own: "En la página Canales puedes añadir canales propios y asignarlos a una llamada notify.",
     mail_service: "Servicio notify para el correo",
     mail_service_none: "Sin definir (el correo sigue apagado)",
     mail_address: "Dirección común (opcional)",
@@ -700,7 +708,11 @@ export async function mount(container, ctx) {
       }
       grid.append(box);
     }
-    out.push(grid, el("div", { className: "hint", textContent: t.channels_foot }));
+    // The channels the user added, if any; they are set up on the Channels page (D-301).
+    for (const name of Object.values(ctx.customChannels || {})) {
+      grid.append(el("div", { className: "mini" }, [el("strong", { textContent: name }), el("span", { textContent: t.ch_custom })]));
+    }
+    out.push(grid, el("div", { className: "hint", textContent: t.channels_foot }), el("div", { className: "hint", textContent: t.channels_own }));
     if (message) out.push(el("div", { className: "error", role: "alert", textContent: message }));
     out.push(nav(button(t.next, () => go(2), "primary")));
     return out;

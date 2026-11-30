@@ -17,6 +17,7 @@ from homeassistant.helpers import area_registry as ar
 from ..binary_sensor import audience_entity_ids
 from ..const import (
     AUDIENCE_SUBENTRY,
+    CHANNEL_SUBENTRY,
     DEFAULT_OPTIONS,
     GROUP_SUBENTRY,
     GROUP_SUFFIX,
@@ -61,6 +62,7 @@ from ..sensor import group_entity_id
 from ..switch import policy_entity_id
 from .audiences import BUILTINS
 from .channels import mail
+from .custom import config_from_data
 from .identity import GROUP_PREFIX
 from .policies.convert import OPT_CONVERSION_ITEMS
 from .recipients import area_speakers, registrations, speaker_entities
@@ -202,6 +204,33 @@ def check_channels(changes: dict[str, Any], hass: HomeAssistant | None = None) -
     return errors
 
 
+def custom_channels(hass: HomeAssistant, hub: Any, subs: list[Any]) -> list[dict[str, Any]]:
+    """The user's own channels, as the Channels page lists and edits them (D-301)."""
+    out = []
+    for sub in subs:
+        if sub.subentry_type != CHANNEL_SUBENTRY:
+            continue
+        channel_id = str(sub.data.get("channel_id") or "")
+        config = config_from_data(sub.title, sub.subentry_id, sub.data)
+        out.append(
+            {
+                "channel_id": channel_id,
+                "name": sub.title,
+                "subentry_id": sub.subentry_id,
+                "data": dict(sub.data),
+                "destination": config.destination if config else "",
+                "mode": config.target_mode if config else "fixed",
+                "problem": "invalid"
+                if config is None
+                else ("missing" if config.missing(hass) else None),
+                "used_by": [p.name for p in hub.policies.ordered() if channel_id in p.channels]
+                if hub is not None
+                else [],
+            }
+        )
+    return out
+
+
 async def editors(hass: HomeAssistant, manager: BannerManager, entry: Any) -> dict[str, Any]:
     hub = manager.hub
     subs = list(entry.subentries.values())
@@ -286,6 +315,7 @@ async def editors(hass: HomeAssistant, manager: BannerManager, entry: Any) -> di
                 "enabled": profile.enabled,
                 "channels": list(profile.channels),
                 "mail_address": profile.mail_address,
+                "custom_targets": {k: dict(v) for k, v in profile.custom_targets.items()},
                 "home_entity": profile.home_entity,
                 "zone_entities": dict(profile.zone_entities),
                 "devices": [
@@ -329,12 +359,15 @@ async def editors(hass: HomeAssistant, manager: BannerManager, entry: Any) -> di
         else {}
     )
     if hub:
+        for channel in hub.channels.personal_ids():
+            known[channel] = hub.recipients.known(channel)
         # The persons of the "people" target of a policy whose channels come from the call (D-181).
         known["people"] = hub.recipients.known("popup")
         # Speech is offered by key: a group and an area are not undone by a rename (D-199).
         known["speak"] = [value for value, _label in hub.resolver.speak_choices()]
     return {
         "entry_id": entry.entry_id,
+        "custom_channels": custom_channels(hass, hub, subs),
         "audiences": audiences,
         "groups": groups,
         "profiles": profiles,
@@ -366,6 +399,10 @@ async def editors(hass: HomeAssistant, manager: BannerManager, entry: Any) -> di
             ),
             "recipients": known,
             "notify_services": notify_services(hass),
+            "notify_entities": [
+                {"id": s.entity_id, "name": s.attributes.get("friendly_name") or s.entity_id}
+                for s in sorted(hass.states.async_all("notify"), key=lambda s: s.entity_id)
+            ],
             # The engine speech uses, so the Channels page can offer its languages (N-108).
             "tts_engine": tts_engine(hass, manager.options),
         },

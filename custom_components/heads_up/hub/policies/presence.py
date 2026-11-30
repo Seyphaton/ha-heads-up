@@ -32,6 +32,7 @@ from ...const import (
     PRESENCE_WHEN,
     PRESENCE_WHO,
 )
+from ..custom import is_custom
 from ..presence import in_zone
 from . import clock
 from .chain import Hold, Skip, Step
@@ -45,7 +46,8 @@ def check(data: dict[str, Any]) -> dict[str, str]:
     errors: dict[str, str] = {}
     if int(data.get("max_wait") or 0) < 0:
         errors["max_wait"] = "wait_invalid"
-    if any(c not in PRESENCE_CHANNELS for c in data.get("channels") or []):
+    chosen = data.get("channels") or []
+    if any(c not in PRESENCE_CHANNELS and not is_custom(c) for c in chosen):
         errors["channels"] = "channel_unknown"
     zone = str(data.get("zone") or HOME_ZONE)
     if not zone.startswith("zone."):
@@ -72,11 +74,13 @@ class PresenceStage:
         policies: PolicyBook,
         zone_entity: Callable[[str, str], str] = lambda person, zone: "",
         household: Callable[[str], list[str]] = lambda audience: [],
+        personal: Callable[[], list[str]] = list,
     ) -> None:
         self._hass = hass
         self._policies = policies
         self._zone_entity = zone_entity
         self._household = household
+        self._personal = personal
 
     def _inside(self, person: str, zone: str) -> bool | None:
         if (known := clock.home(person, zone)) is not None:
@@ -86,9 +90,10 @@ class PresenceStage:
     def applies(self, policy: Policy, step: Step) -> bool | None:
         """Whether the policy's condition holds for this delivery; None: not for it or unknown."""
         channel = step.channel
-        if channel not in presence_channels(policy):
+        personal = self._personal()
+        if channel not in presence_channels(policy, personal):
             return None
-        if channel in PRESENCE_PEOPLE_CHANNELS:
+        if channel in PRESENCE_PEOPLE_CHANNELS or channel in personal:
             person = step.target.person
             # Named recipients count as audience members do (D-232; 1.0 Away skipped them).
             if person is None:

@@ -184,6 +184,8 @@ From an earlier 1.0.0 pre-release to 1.0.0: Heads Up stores policies, audiences 
 
 From 1.0.0 to 1.1.0: Away policies become Presence policies. They behave as before, except that a person the call names in `recipients` is held too. The first start after the update writes a backup of the policies to `.storage/heads_up.migration_v2_2` first. The severity `success` is renamed to `passive` in the settings, policies, watch rules and stored messages; calls that send `success` keep working. Your push levels stay as they were.
 
+From 3.0 or earlier to 3.1.0: the stored messages, delivery records and delivery trace get a new version, and an earlier release does not load them. This applies even if you add no channel. To go back, restore a backup from before the update.
+
 From 2.x to 3.0.0: the policy form no longer has Not for severities and From watch rule. The first start converts the policies that used them, writes a backup of the policies to `.storage/heads_up.migration_v3_2` first, and keeps what each policy did. A sensor `sensor.heads_up_inbox_<person>` appears for each person, and a store `heads_up.inbox` is created. The speech settings and the two push rate limits moved from the Settings page and the Configure screen to the Speech and Push rows of the Channels page; their values are kept. Messages between people and the all notifications section of the inbox are off until an administrator switches them on, so nothing changes in what people receive.
 
 From 1.x to 2.0.0: policies no longer run in a list order or a mode. Every policy that fits a message acts. The first start converts your policies so that they do what they did:

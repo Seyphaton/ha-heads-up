@@ -24,7 +24,13 @@ from ..const import (
     canonical_severity,
 )
 from ..models import Banner
-from ..services import NOTIFY_SCHEMA, _check_names, banner_people
+from ..services import (
+    NOTIFY_SCHEMA,
+    _check_channels,
+    _check_names,
+    _custom_targets,
+    banner_people,
+)
 from .engine import HubEngine
 
 TEST_TAG = "test"
@@ -49,7 +55,9 @@ def check(hub: HubEngine, payload: dict[str, Any]) -> dict[str, Any]:
     except vol.Invalid as err:
         raise TestSendError("invalid_format", str(err)) from err
     try:
-        to, policy = _check_names(hub, data.get("to", {}), data.get("policy"))
+        _check_channels(hub, data["channels"])
+        targets = _custom_targets(hub, data, data.get("to", {}))
+        to, policy = _check_names(hub, targets, data.get("policy"))
     except ServiceValidationError as err:
         raise TestSendError(str(err.translation_key), str(err)) from err
     # The stored spelling, as the action uses it: a pasted call may name an audience by its sensor.
@@ -96,6 +104,23 @@ async def banner_from(hub: HubEngine, data: dict[str, Any]) -> Banner:
         volume=data.get("volume"),
         mail_subject=data.get("mail_subject"),
         mail_body=data.get("mail_body"),
+    )
+
+
+def channel_message(channel_id: str, name: str) -> Banner:
+    """The test message of one custom channel: never stored."""
+    now = dt_util.utcnow()
+    return Banner(
+        id=f"{TEST_ID_PREFIX}{secrets.token_hex(4)}",
+        title=TEST_TITLE,
+        message=name,
+        severity="info",
+        dismissible=True,
+        dismiss_scope="user",
+        created_at=now,
+        updated_at=now,
+        tag=TEST_TAG,
+        channels=[channel_id],
     )
 
 

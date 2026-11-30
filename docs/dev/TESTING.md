@@ -52,6 +52,12 @@
 | `tests/hub/test_push_lifecycle.py` | replace by tag, all devices of a person, clear on every end, per-user dismissal, snooze and remind, waiting message, ledger tag and person, missing and failing services, no device, restart, startup clear, hub off |
 | `tests/hub/test_push_actions.py` | press round trip: dismiss, snooze, own button, user from the person or the event, mismatch, stale, wrong recipient, foreign actions, untrusted tag, listener removed on unload |
 | `tests/hub/test_policy_matching.py` | severity and tag matching, empty lists, `policy` field (name, none, disabled), duplicates |
+| `tests/hub/test_earlier_delivery.py` | a held, skipped or failed update keeps the earlier delivery for a clear, a dismissal, a snooze and push buttons (D-313) |
+| `tests/hub/test_update_not_repeated.py` | mail, speech and a custom channel are not repeated by updates, also around quiet hours, reminders, a clear and a watch rule (D-166, D-310) |
+| `tests/hub/test_custom_channels.py` | custom channels (D-301): form, both destinations, templates, failures, no repeat on update, cap, unknown ID, action forms, policies and a watch rule, quiet setting, summary, deleted channel, restart, WebSocket commands, diagnostics |
+| `tests/hub/test_custom_channels_person.py` | channels per person (D-304): forms, both modes, skips, call targets, updates and snooze, inbox copy, policies and a watch rule, Presence, messages between people, panel commands, diagnostics |
+| `tests/card/custom-channels-person.test.js` | the per-person parts of the panel pages and the inbox card (pure functions) |
+| `tests/card/custom-channels.test.js` | the channel form of the panel (pure functions), channel names, Message Log and Test send with a custom channel |
 | `tests/hub/test_policy_chain.py` | stage order, skip stops the chain, stubs pass, unknown stage |
 | `tests/hub/test_policy_flow.py` | policy form: both types, targets per channel, unknown names, duplicates, reserved name, reconfigure |
 | `tests/hub/test_policy_escalation.py` | timing with the freezer, ledger timer row, acknowledge, dismiss counts or not, chain of two, severity change, clear and condition end, overdue step after a restart (once), pending step after a restart, deleted audience reported, disabled, `policy` field, tags |

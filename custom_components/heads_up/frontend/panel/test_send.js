@@ -47,6 +47,7 @@ export const STRINGS = {
     target_audience: "Audience",
     target_recipients: "Recipients",
     target_persistent: "No target: it goes to everyone.",
+    target_custom: "{channel}: no target, it sends to its own destination.",
     audience_now: "Right now: {names}",
     audience_nobody: "Right now: nobody",
     recipients_count: "{n} chosen",
@@ -162,6 +163,7 @@ export const STRINGS = {
     target_audience: "Zielgruppe",
     target_recipients: "Empfänger",
     target_persistent: "Kein Ziel: geht an alle.",
+    target_custom: "{channel}: kein Ziel, sendet an sein eigenes Ziel.",
     audience_now: "Jetzt: {names}",
     audience_nobody: "Jetzt: niemand",
     recipients_count: "{n} gewählt",
@@ -277,6 +279,7 @@ export const STRINGS = {
     target_audience: "Audience",
     target_recipients: "Destinataires",
     target_persistent: "Pas de cible : va à tout le monde.",
+    target_custom: "{channel} : pas de cible, il envoie à sa propre destination.",
     audience_now: "En ce moment : {names}",
     audience_nobody: "En ce moment : personne",
     recipients_count: "{n} choisis",
@@ -392,6 +395,7 @@ export const STRINGS = {
     target_audience: "Audiencia",
     target_recipients: "Destinatarios",
     target_persistent: "Sin destino: va a todos.",
+    target_custom: "{channel}: sin destino, envía a su propio destino.",
     audience_now: "Ahora: {names}",
     audience_nobody: "Ahora: nadie",
     recipients_count: "{n} elegidos",
@@ -467,6 +471,10 @@ const SEVERITIES = ["passive", "info", "warning", "critical"];
 const SNOOZE_MINUTES = [5, 15, 30, 60, 120, 240, 480, 1440];
 const CHANNELS = ["banner", "push", "popup", "speak", "persistent", "mail", "inbox"];
 const NEEDS_TARGET = ["push", "popup", "speak", "mail", "inbox"];
+// A channel of the user's own with one destination takes no target; one with a destination for
+// each person (`personal`) takes people like push does (D-301, D-304).
+const isCustom = (channel) => String(channel).startsWith("custom_");
+const noTarget = (channel, personal = []) => channel === "persistent" || (isCustom(channel) && !personal.includes(channel));
 
 export function fill(template, params) {
   return Object.entries(params).reduce((text, [key, value]) => text.replace(`{${key}}`, value ?? ""), template);
@@ -544,7 +552,7 @@ export function buildCall(values, ids = {}) {
   Object.assign(data, values.extra || {});
   const targets = {};
   for (const channel of values.channels) {
-    if (channel === "persistent") continue;
+    if (noTarget(channel, ids.personal)) continue;
     const audience = values[`${channel}_audience`];
     const recipients = values[`${channel}_recipients`] || [];
     if (audience && channel !== "speak") targets[channel] = { audience: ids.audiences?.[audience] ?? audience };
@@ -553,7 +561,7 @@ export function buildCall(values, ids = {}) {
   // The same people on every channel that takes people become one `audience` or `recipients`
   // field; speech has its own `speakers`. A banner without a target is open to everyone, so it
   // blocks the short form when the others have one.
-  const people = values.channels.filter((c) => c !== "speak" && c !== "persistent");
+  const people = values.channels.filter((c) => c !== "speak" && !noTarget(c, ids.personal));
   const first = targets[people[0]];
   const shared = first && people.every((c) => JSON.stringify(targets[c]) === JSON.stringify(first));
   if (shared) {
@@ -628,7 +636,7 @@ export function fromCall(call, ids = {}) {
   const policy = take("policy");
   values.policy = (Array.isArray(policy) ? policy : policy ? [policy] : []).map((p) => policies[p] ?? p);
   const channels = take("channels");
-  values.channels = (Array.isArray(channels) ? channels : channels ? [channels] : []).filter((c) => CHANNELS.includes(c));
+  values.channels = (Array.isArray(channels) ? channels : channels ? [channels] : []).filter((c) => CHANNELS.includes(c) || isCustom(c));
   // Who gets it: the shared `audience` or `recipients` go to every channel that takes people,
   // `speakers` to speech, and `to` sets a channel by itself.
   const audiences = invert(ids.audiences);
@@ -636,7 +644,7 @@ export function fromCall(call, ids = {}) {
   const recipients = take("recipients");
   const speakers = take("speakers");
   const to = take("to") || {};
-  const people = values.channels.filter((c) => c !== "speak" && c !== "persistent");
+  const people = values.channels.filter((c) => c !== "speak" && !noTarget(c, ids.personal));
   for (const channel of people) {
     if (audience) values[`${channel}_audience`] = audiences[audience] ?? audience;
     else if (recipients) values[`${channel}_recipients`] = [...recipients];
@@ -651,11 +659,11 @@ export function fromCall(call, ids = {}) {
 }
 
 // Problems as a list of { code, channel? }; empty means the call is valid.
-export function validate(values) {
+export function validate(values, personal = []) {
   const found = [];
   if (!String(values.message).trim()) found.push({ code: "message_required" });
   if (values.channels.length === 0) found.push({ code: "channels_required" });
-  for (const channel of values.channels.filter((c) => NEEDS_TARGET.includes(c))) {
+  for (const channel of values.channels.filter((c) => NEEDS_TARGET.includes(c) || personal.includes(c))) {
     const audience = values[`${channel}_audience`];
     const recipients = values[`${channel}_recipients`] || [];
     if (!audience && recipients.length === 0) found.push({ code: "target_required", channel });
@@ -745,7 +753,7 @@ export function laterText(step, t, s) {
 // Mail and speech cannot be taken back, dismissed or snoozed: "behaviour_none" when the call has
 // nothing else, "behaviour_some" when other channels still use the choices, otherwise null.
 export function behaviourUnused(channels) {
-  const quiet = (channels || []).filter((c) => c === "mail" || c === "speak");
+  const quiet = (channels || []).filter((c) => c === "mail" || c === "speak" || isCustom(c));
   if (quiet.length === 0) return null;
   return quiet.length === (channels || []).length ? "behaviour_none" : "behaviour_some";
 }
@@ -795,6 +803,7 @@ export function mount(container, ctx) {
   const entityIds = () => ({
     audiences: audienceIds(data),
     policies: Object.fromEntries((data?.policies || []).filter((p) => p.entity_id).map((p) => [p.name, p.entity_id])),
+    personal: ctx.personalChannels || [],
   });
 
   // Which sections are open stays as the user left it when the page is drawn again.
@@ -899,7 +908,7 @@ export function mount(container, ctx) {
 
     const call = [
       ui.field(t.severity, ui.selectInput(SEVERITIES.map((k) => ({ value: k, label: s.severity[k] })), values.severity, (v) => { values.severity = v; change(); })),
-      ui.chips(t.channels, CHANNELS.map((c) => ({ value: c, label: channelLabel(c) })), values.channels, (list) => { values.channels = list; render(); schedule(); }),
+      ui.chips(t.channels, [...CHANNELS, ...Object.keys(ctx.customChannels || {})].map((c) => ({ value: c, label: channelLabel(c) })), values.channels, (list) => { values.channels = list; render(); schedule(); }),
       ui.field(t.tag, ui.textInput(values.tag, (v) => { values.tag = v; change(); }), t.tag_hint),
       ui.checkbox(t.match_automatic, values.match_automatic, (on) => { values.match_automatic = on; change(); }),
       el("div", { className: "hint", textContent: t.match_automatic_hint }),
@@ -909,6 +918,10 @@ export function mount(container, ctx) {
     const who = [];
     const labels = { audience: t.target_audience, recipients: t.target_recipients, persistent: t.target_persistent };
     for (const channel of values.channels) {
+      if (isCustom(channel) && noTarget(channel, ctx.personalChannels)) {
+        who.push(el("div", { className: "hint", textContent: fill(t.target_custom, { channel: channelLabel(channel) }) }));
+        continue;
+      }
       who.push(ui.targetBlock(channel, values, data.choices, { ...labels, channel: fill(t.target_channel, { channel: channelLabel(channel) }) }, (mode2) => { if (mode2) render(); schedule(); }));
       const chosen = values[`${channel}_audience`];
       const audience = data.audiences.find((a) => a.name === (data.choices.audience_choices || []).find((c) => c.id === chosen)?.name);
@@ -935,7 +948,7 @@ export function mount(container, ctx) {
 
   function resultNode() {
     const box = el("section", { className: "hu-result" }, [el("h2", { textContent: t.result })]);
-    const problems = validate(values);
+    const problems = validate(values, ctx.personalChannels);
     if (problems.length) {
       box.append(el("div", { className: "hint problems", textContent: problems.map((p) => fill(s.buttons.problems[p.code] || t.problems[p.code], { channel: p.channel ? channelLabel(p.channel) : "" })).join(" ") }));
       return box;
@@ -1003,7 +1016,7 @@ export function mount(container, ctx) {
 
   function yamlNode() {
     const box = el("section", { className: "hu-yaml" }, [el("h2", { textContent: t.send_title })]);
-    const valid = validate(values).length === 0;
+    const valid = validate(values, ctx.personalChannels).length === 0;
     const copy = el("button", { type: "button", textContent: t.copy });
     const status = el("span", { className: "hint", style: "margin-left:8px" });
     status.setAttribute("role", "status");
@@ -1094,7 +1107,7 @@ export function mount(container, ctx) {
   }
 
   async function runPreview() {
-    if (validate(values).length) {
+    if (validate(values, ctx.personalChannels).length) {
       repaintResult();
       return;
     }

@@ -305,6 +305,25 @@
         "everyone": "Everyone it reaches",
         "only": "Only these"
       }
+    },
+    "custom_target_kind": {
+      "options": {
+        "entity": "Notify entity",
+        "service": "Notify action"
+      }
+    },
+    "custom_quiet": {
+      "options": {
+        "send": "Send",
+        "skip": "Skip"
+      }
+    },
+    "custom_target_mode": {
+      "options": {
+        "fixed": "One fixed destination",
+        "person_target": "Each person's own notify entity or action",
+        "person_value": "One notify action, a target value per person"
+      }
     }
   },
   "entity": {
@@ -359,6 +378,18 @@
     },
     "area_needs_id": {
       "message": "Area \"{name}\" is given by its area ID. Use {entity_id}."
+    },
+    "unknown_channel": {
+      "message": "Channel \"{name}\" does not exist. Custom channels: {valid}."
+    },
+    "unknown_channel_hint": {
+      "message": "Channel \"{name}\" does not exist. Did you mean \"{suggestion}\"? Custom channels: {valid}."
+    },
+    "channel_needs_target": {
+      "message": "Channel \"{name}\" sends to people: give recipients or audience."
+    },
+    "channel_takes_no_target": {
+      "message": "Channel \"{name}\" has one fixed destination and takes no target."
     }
   },
   "issues": {
@@ -850,6 +881,87 @@
     }
   },
   "config_subentries": {
+    "channel": {
+      "entry_type": "Channel",
+      "initiate_flow": {
+        "user": "Add channel"
+      },
+      "step": {
+        "user": {
+          "title": "Add channel",
+          "description": "A channel of your own that sends one notify call to a fixed destination. Calls and policies name it by its ID.",
+          "data": {
+            "name": "Name",
+            "channel_id": "ID",
+            "target_mode": "Who it reaches",
+            "target_kind": "Send to",
+            "entity_id": "Notify entity",
+            "service": "Notify action",
+            "service_target": "Target",
+            "service_data": "Extra data",
+            "title": "Title",
+            "message": "Message",
+            "quiet": "When Quiet hours says send quietly",
+            "per_minute": "Messages per minute"
+          },
+          "data_description": {
+            "channel_id": "Starts with custom_ and cannot be changed later. Empty: made from the name.",
+            "service": "The notify action without notify., for example telegram_family.",
+            "service_target": "Optional. Passed to the action as target.",
+            "service_data": "Optional. Passed to the action as data.",
+            "title": "Empty: the title of the message. Allowed placeholders: {allowed}. With a destination per person also person and person_id.",
+            "message": "Empty: the text of the message. Allowed placeholders: {allowed}. With a destination per person also person and person_id.",
+            "per_minute": "Messages over this number are skipped. Critical messages are always sent.",
+            "target_mode": "Cannot be changed later. With a destination per person, enter it in each recipient profile."
+          }
+        },
+        "reconfigure": {
+          "title": "Change channel",
+          "description": "A channel of your own that sends one notify call to a fixed destination. Calls and policies name it by its ID.",
+          "data": {
+            "name": "Name",
+            "target_kind": "Send to",
+            "entity_id": "Notify entity",
+            "service": "Notify action",
+            "service_target": "Target",
+            "service_data": "Extra data",
+            "title": "Title",
+            "message": "Message",
+            "quiet": "When Quiet hours says send quietly",
+            "per_minute": "Messages per minute"
+          },
+          "data_description": {
+            "service": "The notify action without notify., for example telegram_family.",
+            "service_target": "Optional. Passed to the action as target.",
+            "service_data": "Optional. Passed to the action as data.",
+            "title": "Empty: the title of the message. Allowed placeholders: {allowed}. With a destination per person also person and person_id.",
+            "message": "Empty: the text of the message. Allowed placeholders: {allowed}. With a destination per person also person and person_id.",
+            "per_minute": "Messages over this number are skipped. Critical messages are always sent."
+          }
+        }
+      },
+      "error": {
+        "name_required": "Enter a name.",
+        "name_exists": "Another channel already has this name.",
+        "channel_id_invalid": "The ID is custom_ followed by up to 40 lowercase letters, digits or _.",
+        "channel_id_exists": "Another channel already has this ID.",
+        "target_kind_unknown": "Choose where to send.",
+        "notify_entity_required": "Choose a notify entity.",
+        "notify_entity_not_found": "This notify entity does not exist.",
+        "notify_service_required": "Choose a notify action.",
+        "notify_service_unknown": "This notify action does not exist.",
+        "service_target_too_long": "At most 20 targets of up to 254 characters.",
+        "service_data_not_mapping": "The extra data must be a mapping of keys and values.",
+        "custom_template_too_long": "The template is too long.",
+        "custom_template_placeholder": "Use only the placeholders {allowed}.",
+        "quiet_unknown": "Choose send or skip.",
+        "per_minute_range": "A whole number from 1 to 600.",
+        "target_mode_unknown": "Choose who the channel reaches."
+      },
+      "abort": {
+        "reconfigure_successful": "Re-configuration was successful."
+      }
+    },
     "rule": {
       "entry_type": "Watch rule",
       "initiate_flow": {
@@ -1123,7 +1235,8 @@
             "channels": "Accepted channels",
             "mail_address": "Mail address",
             "home_entity": "Home from",
-            "zone_entities": "Other zones from"
+            "zone_entities": "Other zones from",
+            "custom_targets": "Own channel destinations"
           },
           "data_description": {
             "enabled": "Off: this person gets nothing on any channel, not even critical messages or messages that name them directly. Banners without a target stay visible on their dashboard.",
@@ -1133,7 +1246,8 @@
             "channels": "Channels that may reach this person. A channel left out is skipped for them.",
             "mail_address": "Where mail for this person goes: the address passed as the target of the notify service chosen on the Channels page. Turn on Mail in Channels above. Empty: mail to this person fails with no_mail_address.",
             "home_entity": "Optional: an input boolean or binary sensor that says this person is home while it is on. Empty: the person's own state, as Home Assistant reports it. Used for At home, Not home, Last to leave, First home, audiences by the zone Home and the Presence policy.",
-            "zone_entities": "Optional, for zones other than Home: per zone an input boolean or binary sensor that says this person is in the zone while it is on, one per line, for example zone.work: binary_sensor.anna_at_work. A zone not listed uses the person's own state, as Home Assistant reports it: the zone the person is in."
+            "zone_entities": "Optional, for zones other than Home: per zone an input boolean or binary sensor that says this person is in the zone while it is on, one per line, for example zone.work: binary_sensor.anna_at_work. A zone not listed uses the person's own state, as Home Assistant reports it: the zone the person is in.",
+            "custom_targets": "Per channel ID: entity_id or service, or values. For example custom_chat with values holding a chat ID."
           }
         },
         "reconfigure": {
@@ -1147,7 +1261,8 @@
             "channels": "Accepted channels",
             "mail_address": "Mail address",
             "home_entity": "Home from",
-            "zone_entities": "Other zones from"
+            "zone_entities": "Other zones from",
+            "custom_targets": "Own channel destinations"
           },
           "data_description": {
             "enabled": "Off: this person gets nothing on any channel, not even critical messages or messages that name them directly. Banners without a target stay visible on their dashboard.",
@@ -1157,7 +1272,8 @@
             "channels": "Channels that may reach this person. A channel left out is skipped for them.",
             "mail_address": "Where mail for this person goes: the address passed as the target of the notify service chosen on the Channels page. Turn on Mail in Channels above. Empty: mail to this person fails with no_mail_address.",
             "home_entity": "Optional: an input boolean or binary sensor that says this person is home while it is on. Empty: the person's own state, as Home Assistant reports it. Used for At home, Not home, Last to leave, First home, audiences by the zone Home and the Presence policy.",
-            "zone_entities": "Optional, for zones other than Home: per zone an input boolean or binary sensor that says this person is in the zone while it is on, one per line, for example zone.work: binary_sensor.anna_at_work. A zone not listed uses the person's own state, as Home Assistant reports it: the zone the person is in."
+            "zone_entities": "Optional, for zones other than Home: per zone an input boolean or binary sensor that says this person is in the zone while it is on, one per line, for example zone.work: binary_sensor.anna_at_work. A zone not listed uses the person's own state, as Home Assistant reports it: the zone the person is in.",
+            "custom_targets": "Per channel ID: entity_id or service, or values. For example custom_chat with values holding a chat ID."
           }
         }
       },
@@ -1169,7 +1285,9 @@
         "channels_required": "Choose at least one channel.",
         "mail_address_too_long": "The address can be at most 254 characters.",
         "home_entity_invalid": "Choose an input boolean or a binary sensor.",
-        "zone_entities_invalid": "Each line needs a zone (zone.…) and an input boolean or binary sensor."
+        "zone_entities_invalid": "Each line needs a zone (zone.…) and an input boolean or binary sensor.",
+        "custom_target_invalid": "A destination of an own channel is not valid for it.",
+        "notify_service_unknown": "This notify action does not exist."
       },
       "abort": {
         "reconfigure_successful": "Re-configuration was successful."

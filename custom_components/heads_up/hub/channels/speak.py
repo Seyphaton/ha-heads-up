@@ -46,7 +46,6 @@ from .base import Capabilities, Outcome, Result, Target
 
 if TYPE_CHECKING:
     from ...manager import BannerManager
-    from ..engine import HubEngine
 
 _LOGGER = logging.getLogger(__name__)
 WARN_EVERY = 3600  # seconds between log warnings per speaker
@@ -126,9 +125,8 @@ class SpeakChannel:
         title=False, buttons=False, clear=False, replace=False, per_user=False
     )
 
-    def __init__(self, hass: HomeAssistant, hub: HubEngine, manager: BannerManager) -> None:
+    def __init__(self, hass: HomeAssistant, manager: BannerManager) -> None:
         self._hass = hass
-        self._hub = hub
         self._manager = manager
         self._warned: dict[str, float] = {}
         self._locks: dict[str, asyncio.Lock] = {}
@@ -193,10 +191,7 @@ class SpeakChannel:
             return outcome
 
     async def update(self, message: Banner, target: Target) -> Outcome:
-        # An update does not repeat what was already said.
-        row = self._hub.ledger.rows.get((message.id, self.name, target.key))
-        if row is not None and row.state.value == "sent":
-            return Outcome(Result.SKIPPED, "already_spoken")
+        # The engine asks only for a speaker that has not said this message yet.
         return await self.deliver(message, target)
 
     async def clear(self, message_id: str, target: Target, ref: str | None) -> Outcome:

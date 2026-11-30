@@ -44,6 +44,7 @@ from homeassistant.helpers.template import Template
 from .conditions import DEFAULT_OPERATOR, NO_STATE_OPERATORS, OPERATORS, check_state
 from .const import (
     AUDIENCE_SUBENTRY,
+    CHANNEL_SUBENTRY,
     DEFAULT_OPTIONS,
     DEFAULT_SEVERITY,
     DISMISS_SCOPES,
@@ -70,6 +71,7 @@ from .const import (
 from .hub import settings
 from .hub.flows import (
     AudienceSubentryFlow,
+    ChannelSubentryFlow,
     PolicySubentryFlow,
     RecipientGroupSubentryFlow,
     RecipientProfileSubentryFlow,
@@ -108,9 +110,11 @@ class HeadsUpConfigFlow(ConfigFlow, domain=DOMAIN):
     def async_get_supported_subentry_types(
         cls, config_entry: ConfigEntry
     ) -> dict[str, type[ConfigSubentryFlow]]:
-        # The order of the "Add ..." buttons on the integration page: who (audience, recipient
-        # group, recipient profile), then when (policy), then watch rules, as in the panel (D-132).
+        # The order of the "Add ..." buttons on the integration page: where (channel), who
+        # (audience, recipient group, recipient profile), then when (policy), then watch rules,
+        # as in the panel (D-132).
         return {
+            CHANNEL_SUBENTRY: ChannelSubentryFlow,
             AUDIENCE_SUBENTRY: AudienceSubentryFlow,
             GROUP_SUBENTRY: RecipientGroupSubentryFlow,
             PROFILE_SUBENTRY: RecipientProfileSubentryFlow,
