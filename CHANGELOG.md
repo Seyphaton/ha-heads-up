@@ -13,6 +13,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
+- A Presence policy can hold a channel of your own with one fixed destination, for example an announcement on a smart speaker. Select the channel in Channels it covers: it then waits, like speech, while nobody (or somebody) of an audience is in the zone, and goes out when that changes, for a message that still shows. Without that selection nothing changes. Restart Home Assistant after the update.
 - Shared screens: set a recipient's Type to Shared screen for a tablet or wall display without a location. At home then includes it, while Last to leave, First home, speech Presence rules and Fallback do not treat it as a person. Restart Home Assistant after the update.
 - Always here and Never here: for any recipient and zone, a fixed answer instead of a helper entity.
 - An audience's details list the persons it leaves out and why, with a link to the recipient.

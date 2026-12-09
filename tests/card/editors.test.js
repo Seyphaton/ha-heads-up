@@ -258,6 +258,8 @@ describe("policy editor", () => {
     expect(policyData({ ...blankPolicy("presence"), name: "Back", max_wait: 0 })).toMatchObject({ max_wait: 0, after_wait: "send" });
     expect(policyData({ ...blankPolicy("presence"), name: "Back" })).not.toHaveProperty("zone");
     expect(policyData({ ...blankPolicy("presence"), name: "Say", channels: ["speak"], household_who: "somebody" })).toMatchObject({ channels: ["speak"], household_who: "somebody" });
+    expect(policyData({ ...blankPolicy("presence"), name: "TV", channels: ["custom_tv", "speak"] }, ["custom_chat"])).toMatchObject({ channels: ["speak", "custom_tv"] });
+    expect(policyData({ ...blankPolicy("presence"), name: "Usual", channels: ["push", "popup", "mail", "inbox", "custom_chat"] }, ["custom_chat"])).not.toHaveProperty("channels");
     expect(fromPolicy({ name: "Old", data: { type: "away", max_wait: 30 } })).toMatchObject({ type: "presence", after_wait: "drop", max_wait: 30 });
     expect(policyData({ ...blankPolicy("fallback"), name: "Backup", channels: ["speak"], speak_recipients: ["media_player.k"] })).toMatchObject({ when: "no_audience", channels: ["speak"], speak_recipients: ["media_player.k"] });
     expect(policyData({ ...blankPolicy("deliver"), name: "Crit", severities: ["critical"], channels: ["push"], push_audience: "Admins" })).toEqual({
@@ -318,7 +320,10 @@ describe("policy editor", () => {
     expect(sentence({ ...blankPolicy("quiet_hours"), quiet_entity: "schedule.night", action: "wait" }, t)).toBe("Every message: while schedule.night is on, deliveries outside the dashboard are held until the end.");
     expect(sentence({ ...blankPolicy("reminder"), channels: ["push"] }, t)).toBe("Every message: while nobody acknowledges, the notification is repeated every 30 min, at most 3 times, only on Push.");
     expect(sentence({ ...blankPolicy("presence"), max_wait: 30 }, t)).toBe("Every message: a recipient who is not in Home: push, popup, mail and inbox are held until that changes, for at most 30 min, then sent anyway.");
-    expect(sentence({ ...blankPolicy("presence"), channels: ["speak"], presence_then: "drop" }, t)).toBe("Every message: speech while nobody of everyone is in Home is dropped.");
+    expect(sentence({ ...blankPolicy("presence"), channels: ["speak"], presence_then: "drop" }, t)).toBe("Every message: Speak, while nobody of everyone is in Home: dropped.");
+    // A channel of your own with one destination follows the household, as speech does (D-319).
+    expect(sentence({ ...blankPolicy("presence"), channels: ["custom_tv"], presence_then: "drop" }, t)).toBe("Every message: custom_tv, while nobody of everyone is in Home: dropped.");
+    expect(sentence({ ...blankPolicy("presence"), channels: ["custom_chat", "speak"], household_who: "somebody" }, t, { personal: ["custom_chat"] })).toBe("Every message: a recipient who is not in Home: push, popup, mail and inbox are held until that changes; Speak, while somebody of everyone is in Home: held until that changes.");
     expect(sentence({ ...blankPolicy("fallback"), when: "both", channels: ["persistent"] }, t)).toBe("Every message: if the audience is empty or delivery fails, it is sent on Persistent Notification instead.");
     expect(sentence({ ...blankPolicy("deliver"), severities: ["critical"], channels: ["push"] }, t)).toBe("Messages with severity Critical: it is also sent at once on Push.");
     expect(sentence({ ...blankPolicy("summarize") }, t)).toBe("Every message: held, and one summary is sent 60 min after the first held message.");
