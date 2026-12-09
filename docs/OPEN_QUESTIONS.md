@@ -196,6 +196,7 @@
 - The cap per minute starts again after a restart or reload.
 - Not seen on screen: the per-person screens in German, French and Spanish, narrow screens, the Help question.
 - `notify_services` offers `send_message` in the mail service picker; it is no mail service.
+- A Presence hold of a fixed channel (D-319) releases every held message at once on an arrival; the cap per minute then skips the rest, and a speaker may cut one announcement off with the next. Not checked on a real Alexa device. Idea: release one by one, or one summary. Not planned.
 
 ## Found while building Phase 24, not fixed
 - `scripts/docs_check.py` also reads Markdown under `.claude/worktrees/`, so `make check` fails while a worktree with `node_modules` exists.

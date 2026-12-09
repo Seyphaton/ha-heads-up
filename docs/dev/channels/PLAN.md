@@ -19,7 +19,7 @@ Branch `feature/custom-channels`, from `main` at `a5cbcce`. Step one: a fixed de
 - `entity`: fails with `target_missing` or `target_unavailable` before the call (HA raises no error, N-127). A title the entity cannot take (no `TITLE` feature) goes in front of the text.
 - No buttons, no clear. An update does not send again (`already_sent`), and keeps the `sent` row.
 - An unknown or deleted channel resolves to `UnavailableChannel` (`channel_unavailable`); a policy naming one still delivers its other channels and is listed as `channel_missing`.
-- Policies: Escalation, Reminder, Deliver, Fallback and Quiet hours accept custom channels. Presence does not. Summarize holds them like any channel.
+- Policies: Escalation, Reminder, Deliver, Fallback and Quiet hours accept custom channels. Presence holds a channel with one destination for the household only when it is selected (D-319; first built without it). Summarize holds them like any channel.
 - Watch rules reach them through policies, like every hub channel (parity, D-100).
 - Inbox "All notifications": no copy.
 - Action form: the channel lists of `notify` and `clear_notifications` get the custom channels at runtime (`async_set_service_schema`).

@@ -400,14 +400,14 @@ data:
 - It takes nothing back. When the message ends, what was sent stays at the destination.
 - An update of a message that was sent there does not send it again. An escalation and a reminder do, and so does the end of a snooze for a channel per person.
 - A sent delivery means that the notify call raised no error. Heads Up cannot tell whether the destination showed it.
-- With a fixed destination, it keeps no copy in the inbox and Presence policies do not act on it.
+- With a fixed destination, it keeps no copy in the inbox. A [Presence](#presence) policy holds it for the household, but only when you select it there.
 - The push setting for the lock screen does not apply: the destination gets what the templates give.
 
 ### Channels of your own, policies and messages
 
 Escalation, Reminder, Deliver, Fallback and Quiet hours can name your channels. A Quiet hours policy with no channel selected covers them too. Summarize holds their deliveries like those of every channel.
 
-A policy that adds a channel per person needs an audience or recipients for it, or takes them from the call. A [Presence](#presence) policy covers channels per person: all of them when it has no channel selected.
+A policy that adds a channel per person needs an audience or recipients for it, or takes them from the call. A [Presence](#presence) policy covers channels per person: all of them when it has no channel selected. A channel with a fixed destination is covered only when the policy selects it, and then follows the household, like speech.
 
 With [messages between people](#messages-between-people) on, the compose window of the inbox card offers each channel per person that somebody has set up. With the inbox setting for all notifications on, a delivery to a person leaves a copy in their inbox.
 
@@ -670,14 +670,14 @@ Between two times of day, or while an entity of your choice is on, deliveries ou
 
 ### Presence
 
-Holds or drops a delivery depending on where people are. Push, popup, mail, inbox and [your own channels](#your-own-channels) with a destination per person are checked for each recipient. Speech is checked for the household.
+Holds or drops a delivery depending on where people are. Push, popup, mail, inbox and [your own channels](#your-own-channels) with a destination per person are checked for each recipient. Speech and your own channels with a fixed destination are checked for the household.
 
 | Field | Default | Meaning |
 |---|---|---|
-| Channels it covers | push, popup, mail, inbox and your channels per person | Add Speak for speakers. With a selection, only the selected channels are covered. The banner is never held. |
+| Channels it covers | push, popup, mail, inbox and your channels per person | Add Speak for speakers, or a channel of your own with a fixed destination, for example an announcement on a speaker. With a selection, only the selected channels are covered. The banner is never held. |
 | Zone | Home | The zone that is checked. If a person's recipient profile names an entity for this zone, that entity counts instead of Home Assistant's location. |
 | Push, popup, mail, inbox: when the recipient | is not in the zone | Or: is in the zone. |
-| Speech: when … of this audience is in the zone | nobody, everyone | Nobody or somebody, of everyone or of a list of persons. |
+| Speech and fixed channels: when … of this audience is in the zone | nobody, everyone | Nobody or somebody, of everyone or of a list of persons. |
 | Then | Hold until that changes | Or: Drop. |
 | Wait at most (minutes) | 0 | For Hold. 0 means as long as the message lives. |
 | When the wait ends | Send anyway | Or: Drop (`max_wait_exceeded`). |
@@ -691,6 +691,7 @@ Holds or drops a delivery depending on where people are. Push, popup, mail, inbo
 - A change of presence counts after the presence delay in Settings (60 seconds by default), so a short flip at the zone edge releases nothing. With the delay at 0 it counts at once.
 - A released delivery is sent once, and not if the message was cleared, expired or acknowledged meanwhile, or the person dismissed or snoozed it.
 - Held deliveries are stored and survive a restart.
+- A fixed-destination channel held by Presence is sent once when its condition ends, for example when somebody comes home, and only for a message that is still showing. Several held messages are released together: what goes over the cap per minute of the channel is skipped, not delayed.
 
 <img src="images/presence-policy.png" width="500" alt="The Presence policy form: channels it covers, zone, when the recipient is not in the zone, then hold until that changes, wait at most 0 minutes">
 

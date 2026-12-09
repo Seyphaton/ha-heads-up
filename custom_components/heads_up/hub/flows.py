@@ -833,11 +833,6 @@ class PolicySubentryFlow(_HubFlow):
         chosen = (user_input.get("channels") or []) if kind != "get_through" else []
         if (hub := self._hub()) is not None and hub.channels.missing(chosen):
             errors.setdefault("channels", "channel_unknown")
-        if hub is not None and kind == "presence":
-            # Presence acts on people: a channel with one destination has none (D-304).
-            personal = hub.channels.personal_ids()
-            if any(custom.is_custom(c) and c not in personal for c in chosen):
-                errors.setdefault("channels", "channel_unknown")
         if not errors:
             existing = [
                 p
