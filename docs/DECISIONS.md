@@ -2091,3 +2091,13 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Done: manifest `3.1.0-beta.2`; the CHANGELOG keeps `[Unreleased]`; runbook step in `docs/dev/RELEASE.md`. `feature/shared-screens` carries D-315, so one pull request holds both.
 - Not done, each only on the maintainer's order (D-020): merge into `main`, tag, GitHub pre-release.
 
+## D-319 Presence holds a channel with one destination for the household (2026-12-09, maintainer)
+- Context: a user asked to announce a missed message on Alexa speakers when the first person arrives. A channel of your own that reaches Alexa through a notify entity has one fixed destination, and D-304 let Presence act only on channels with a destination per person, so such a channel could not be held.
+- Decision (maintainer, "Fix it"): a Presence policy may name a channel with one destination. It is checked for the household like speech: the fields Speech: when and the audience (renamed Speech and fixed channels: when) say whether it waits while nobody or somebody of the audience is in the zone. Unknown presence sends at once.
+- Covered only when named: a policy with no channel selected still covers people channels and channels per person (D-304 unchanged), so nothing changes on upgrade and a chat group channel is not held by accident.
+- Alternatives: a per-person check for a fixed channel (has no recipient); a new policy type or a per-channel setting; covering every custom channel by default.
+- Not changed: the banner is never held; Presence is never passed by Get through; the two-Presence conflict warning still looks at people channels (as for speech).
+- Build: `PresenceStage._household_channel`; the form check that refused such a channel is removed; the panel editor offers every channel of your own, shows the household fields when one is selected, and the sentence and the policy row name the channels; form labels and descriptions in four languages. Tests first (`tests/hub/test_presence_fixed_channels.py`, `tests/card/editors.test.js`).
+- Parity (rule 9): a policy holds a rule message as an action message (tested for a watch rule through a Deliver policy).
+- Limits (`docs/OPEN_QUESTIONS.md`): held messages are released together, so the cap per minute of the channel may skip some; only messages still showing are sent; not tried on a real speaker.
+- Blast radius: restart needed; notification path touched (a channel's delivery can now wait); changes what the Policies page offers and says; no storage change.

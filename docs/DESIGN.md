@@ -1154,6 +1154,9 @@ Config subentry `channel` (title: the name), edited by `ChannelSubentryFlow` (`h
 ### 30.3a Per person (D-304)
 `ChannelRegistry.per_person()` makes the engine plan such a channel through `HubResolver.resolve` (persons; `no_destination`). `_custom_targets` (`services.py`, also used by the dry run) copies the shared target of a call to it or refuses. `sources.takes_people()` gives every custom channel the policy's people; `target_keys(data, personal)` asks for them in the policy form. `PresenceStage` takes `personal_ids`; `presence_channels(policy, personal)`. `heads_up/send_message` accepts existing channels per person; `inbox_recipients` adds `custom` (ID and name) and each person's usable ones; `inbox_list` and `inbox_subscribe` carry `channel_names`. `channel_test` needs `person`. Attention `channel_person_missing`. An update is suppressed for a row that is `sent` or `cleared`.
 
+### 30.3b Presence holds a fixed channel (D-319)
+`PresenceStage._household_channel`: speech and a custom channel that is not per person (not in `personal`) are checked for the household (`household_who`, `household_audience`, unknown presence sends, `_can_end`), not per recipient. Such a channel is covered only when the policy names it (`presence_channels` default is unchanged: people channels and channels per person). The policy form no longer refuses it. A held row has no person, so `_release_away` releases it on any arrival and `_release` ends it as `no_longer_needed` for a message that is gone. Panel: the Presence editor offers every custom channel, shows the household fields when one is chosen, and the sentence names them. No storage change; an older release sends such a delivery at once.
+
 ### 30.4 Parity (rule 9)
 Watch rules have no channel fields (D-100). Policies add custom channels to rule messages as to action messages (`test_a_deliver_policy_reaches_it_from_an_action_and_a_watch_rule`). No source exception.
 
