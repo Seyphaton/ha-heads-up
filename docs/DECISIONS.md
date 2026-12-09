@@ -2101,3 +2101,8 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Parity (rule 9): a policy holds a rule message as an action message (tested for a watch rule through a Deliver policy).
 - Limits (`docs/OPEN_QUESTIONS.md`): held messages are released together, so the cap per minute of the channel may skip some; only messages still showing are sent; not tried on a real speaker.
 - Blast radius: restart needed; notification path touched (a channel's delivery can now wait); changes what the Policies page offers and says; no storage change.
+
+## D-320 3.1.0-beta.3 prepared (2026-12-09, maintainer)
+- Context: `3.1.0-beta.2` is merged, tagged and published. D-319 is built on `feature/presence-fixed-channels`.
+- Decision (maintainer, "Yes", to commit and prepare 3.1.0-beta.3): the next pre-release carries D-319. Manifest `3.1.0-beta.3`; the CHANGELOG keeps `[Unreleased]`; runbook step in `docs/dev/RELEASE.md`.
+- Not done, each only on the maintainer's order (D-020): push, pull request, merge into `main`, tag, GitHub pre-release. `make test-card` has not run on this branch (no Node on the build machine); CI runs it on the pull request.
