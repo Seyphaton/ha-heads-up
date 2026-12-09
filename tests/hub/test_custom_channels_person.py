@@ -367,14 +367,15 @@ async def test_presence_with_chosen_channels_leaves_it_out(
     assert len(chat) == 2
 
 
-async def test_presence_cannot_name_a_channel_with_one_destination(
+async def test_presence_can_name_a_channel_with_one_destination(
     hass: HomeAssistant, entry: MockConfigEntry, chat: list[ServiceCall]
 ) -> None:
     await add_channel(hass, entry, CHAT, service="family")
     result = await run(
         hass, entry, "policy", {"name": "Away", "type": "presence", "channels": [CHAT]}
     )
-    assert result["errors"] == {"channels": "channel_unknown"}
+    assert result["type"] is FlowResultType.CREATE_ENTRY  # held for the household (D-319)
+    assert subentry(entry, "policy").data["channels"] == [CHAT]
 
 
 # Messages between people -----------------------------------------------------------------

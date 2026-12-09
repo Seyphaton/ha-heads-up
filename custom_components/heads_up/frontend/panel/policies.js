@@ -90,7 +90,7 @@ export const STRINGS = {
     enabled_hint: "A disabled policy is never used, not even when a call names it.",
     sec_when: "Which messages",
     sec_does: "What it does",
-    type_desc: {"get_through": "Lets the messages it fits past quiet hours and summaries for the people it covers. It sends nothing itself: it only changes how a message arrives for people who get it anyway. To reach other people too, add a Deliver policy.", "escalation": "If nobody acknowledges within the time, the message is also delivered on the channels and to the targets you choose.", "reminder": "While nobody acknowledges, the message is repeated at an interval, up to a maximum.", "quiet_hours": "Between two times of day, deliveries outside the dashboard are sent quietly, held until the end or dropped.", "presence": "Holds or drops a delivery by where people are: for each recipient on push, popup, mail and inbox, for the household on speakers.", "fallback": "If the first delivery reached nobody, the message is delivered somewhere else: on other channels, or to other people on the same channels.", "summarize": "Matching messages are held on every channel, the banner included, and one summary is sent instead.", "deliver": "Matching messages are also delivered at once to the audience and channels you choose."},
+    type_desc: {"get_through": "Lets the messages it fits past quiet hours and summaries for the people it covers. It sends nothing itself: it only changes how a message arrives for people who get it anyway. To reach other people too, add a Deliver policy.", "escalation": "If nobody acknowledges within the time, the message is also delivered on the channels and to the targets you choose.", "reminder": "While nobody acknowledges, the message is repeated at an interval, up to a maximum.", "quiet_hours": "Between two times of day, deliveries outside the dashboard are sent quietly, held until the end or dropped.", "presence": "Holds or drops a delivery by where people are: for each recipient on push, popup, mail, inbox and channels of your own with a destination per person, for the household on speakers and channels of your own with one destination.", "fallback": "If the first delivery reached nobody, the message is delivered somewhere else: on other channels, or to other people on the same channels.", "summarize": "Matching messages are held on every channel, the banner included, and one summary is sent instead.", "deliver": "Matching messages are also delivered at once to the audience and channels you choose."},
     apply_label: "Attaches to messages",
     apply_auto: "Automatically",
     apply_auto_hint: "Every message whose severity and tag match gets this policy. An empty list matches any.",
@@ -118,8 +118,8 @@ export const STRINGS = {
     x_home_hold: "Hold until the person leaves {zone}",
     x_away_drop: "Drop when the person is not at {zone}",
     x_home_drop: "Drop when the person is at {zone}",
-    x_speak_nobody: "Speech only when someone is at {zone}",
-    x_speak_somebody: "Speech only when nobody is at {zone}",
+    x_speak_nobody: "{channels} only when someone is at {zone}",
+    x_speak_somebody: "{channels} only when nobody is at {zone}",
     x_through: "Ignores quiet hours and summaries",
     x_through_for: "Ignores quiet hours and summaries for {who}",
     x_deliver: "Also sends: {channels}",
@@ -232,7 +232,7 @@ export const STRINGS = {
     s_quiet_hours: "{applies}: between {from} and {to}{days}, deliveries outside the dashboard are {action}{channels}.",
     s_away: "{applies}: a person who is not home gets it when they arrive{wait}.",
     s_presence_people: "{who} who {where} {zone}: push, popup, mail and inbox are {then}",
-    s_presence_speak: "speech while {who} of {audience} is in {zone} is {then}",
+    s_presence_speak: "{channels}, while {who} of {audience} is in {zone}: {then}",
     w_recipient: "a recipient",
     w_in: "is in",
     w_not_in: "is not in",
@@ -246,12 +246,12 @@ export const STRINGS = {
     presence_channels: "Channels it covers (none selected: push, popup, mail, inbox)",
     zone: "Zone",
     presence_when: "Push, popup, mail, inbox: when the recipient",
-    household_who: "Speech: when",
+    household_who: "Speech and fixed channels: when",
     household_audience: "of this audience is in the zone",
     presence_then: "Then",
     after_wait: "When the wait ends",
     max_wait_presence: "Wait at most (minutes, 0: as long as the message lives)",
-    hint_odd: "Speech is then said only once nobody of this audience is in the zone.",
+    hint_odd: "Speech and fixed channels then send only once nobody of this audience is in the zone.",
     when_opts: {"not_in": "is not in the zone", "in": "is in the zone"},
     who_opts: {"nobody": "nobody", "somebody": "somebody"},
     then_opts: {"hold": "Hold until that changes", "drop": "Drop"},
@@ -337,7 +337,7 @@ export const STRINGS = {
     enabled_hint: "Eine deaktivierte Richtlinie wird nie genutzt, auch nicht, wenn ein Aufruf sie nennt.",
     sec_when: "Welche Meldungen",
     sec_does: "Was sie tut",
-    type_desc: {"get_through": "Lässt die passenden Meldungen für die erfassten Leute an Ruhezeit und Zusammenfassung vorbei. Sendet selbst nichts: Der Eintrag ändert nur, wie eine Meldung bei den Leuten ankommt, die sie ohnehin bekommen. Sollen weitere Leute sie bekommen, ergänze eine Richtlinie Zustellen.", "escalation": "Bestätigt niemand innerhalb der Zeit, wird die Meldung zusätzlich auf den gewählten Kanälen und an die gewählten Ziele zugestellt.", "reminder": "Solange niemand bestätigt, wird die Meldung in einem Abstand wiederholt, höchstens so oft wie eingestellt.", "quiet_hours": "Zwischen zwei Uhrzeiten werden Zustellungen außerhalb des Dashboards leise gesendet, bis zum Ende zurückgehalten oder verworfen.", "presence": "Hält eine Zustellung zurück oder verwirft sie, je nachdem wo Personen sind: für jeden Empfänger bei Push, Popup, Mail und Posteingang, für den Haushalt bei Lautsprechern.", "fallback": "Hat die erste Zustellung niemanden erreicht, wird die Meldung anderswo zugestellt: auf anderen Kanälen oder an andere Personen auf denselben Kanälen.", "summarize": "Passende Meldungen werden auf jedem Kanal zurückgehalten, auch im Banner, und stattdessen wird eine Zusammenfassung gesendet.", "deliver": "Passende Meldungen werden zusätzlich sofort an die gewählte Zielgruppe auf den gewählten Kanälen zugestellt."},
+    type_desc: {"get_through": "Lässt die passenden Meldungen für die erfassten Leute an Ruhezeit und Zusammenfassung vorbei. Sendet selbst nichts: Der Eintrag ändert nur, wie eine Meldung bei den Leuten ankommt, die sie ohnehin bekommen. Sollen weitere Leute sie bekommen, ergänze eine Richtlinie Zustellen.", "escalation": "Bestätigt niemand innerhalb der Zeit, wird die Meldung zusätzlich auf den gewählten Kanälen und an die gewählten Ziele zugestellt.", "reminder": "Solange niemand bestätigt, wird die Meldung in einem Abstand wiederholt, höchstens so oft wie eingestellt.", "quiet_hours": "Zwischen zwei Uhrzeiten werden Zustellungen außerhalb des Dashboards leise gesendet, bis zum Ende zurückgehalten oder verworfen.", "presence": "Hält eine Zustellung zurück oder verwirft sie, je nachdem wo Personen sind: für jeden Empfänger bei Push, Popup, Mail, Posteingang und eigenen Kanälen mit einem Ziel je Person, für den Haushalt bei Lautsprechern und eigenen Kanälen mit einem festen Ziel.", "fallback": "Hat die erste Zustellung niemanden erreicht, wird die Meldung anderswo zugestellt: auf anderen Kanälen oder an andere Personen auf denselben Kanälen.", "summarize": "Passende Meldungen werden auf jedem Kanal zurückgehalten, auch im Banner, und stattdessen wird eine Zusammenfassung gesendet.", "deliver": "Passende Meldungen werden zusätzlich sofort an die gewählte Zielgruppe auf den gewählten Kanälen zugestellt."},
     apply_label: "Gilt für Meldungen",
     apply_auto: "Automatisch",
     apply_auto_hint: "Jede Meldung, deren Schweregrad und Tag passen, bekommt diese Richtlinie. Eine leere Liste passt auf alles.",
@@ -365,8 +365,8 @@ export const STRINGS = {
     x_home_hold: "Zurückhalten, bis die Person {zone} verlässt",
     x_away_drop: "Verwerfen, wenn die Person nicht in {zone} ist",
     x_home_drop: "Verwerfen, wenn die Person in {zone} ist",
-    x_speak_nobody: "Sprache nur, wenn jemand in {zone} ist",
-    x_speak_somebody: "Sprache nur, wenn niemand in {zone} ist",
+    x_speak_nobody: "{channels} nur, wenn jemand in {zone} ist",
+    x_speak_somebody: "{channels} nur, wenn niemand in {zone} ist",
     x_through: "Ignoriert Ruhezeit und Zusammenfassung",
     x_through_for: "Ignoriert Ruhezeit und Zusammenfassung für {who}",
     x_deliver: "Sendet zusätzlich: {channels}",
@@ -479,7 +479,7 @@ export const STRINGS = {
     s_quiet_hours: "{applies}: zwischen {from} und {to}{days} werden Zustellungen außerhalb des Dashboards {action}{channels}.",
     s_away: "{applies}: wer nicht zu Hause ist, bekommt sie bei der Ankunft{wait}.",
     s_presence_people: "{who}, der {where} {zone} ist: Push, Popup, Mail und Posteingang werden {then}",
-    s_presence_speak: "Sprache, solange {who} von {audience} in {zone} ist, wird {then}",
+    s_presence_speak: "{channels}, solange {who} von {audience} in {zone} ist: {then}",
     w_recipient: "Ein Empfänger",
     w_in: "in",
     w_not_in: "nicht in",
@@ -493,12 +493,12 @@ export const STRINGS = {
     presence_channels: "Abgedeckte Kanäle (keiner gewählt: Push, Popup, Mail, Posteingang)",
     zone: "Zone",
     presence_when: "Push, Popup, Mail, Posteingang: wenn der Empfänger",
-    household_who: "Sprache: wenn",
+    household_who: "Sprache und feste Kanäle: wenn",
     household_audience: "dieser Zielgruppe in der Zone ist",
     presence_then: "Dann",
     after_wait: "Wenn die Wartezeit endet",
     max_wait_presence: "Höchstens warten (Minuten, 0: solange die Meldung besteht)",
-    hint_odd: "Sprache wird dann erst gesagt, wenn niemand dieser Zielgruppe in der Zone ist.",
+    hint_odd: "Sprache und feste Kanäle senden dann erst, wenn niemand dieser Zielgruppe in der Zone ist.",
     when_opts: {"not_in": "nicht in der Zone ist", "in": "in der Zone ist"},
     who_opts: {"nobody": "niemand", "somebody": "jemand"},
     then_opts: {"hold": "Zurückhalten, bis sich das ändert", "drop": "Verwerfen"},
@@ -584,7 +584,7 @@ export const STRINGS = {
     enabled_hint: "Une politique désactivée n'est jamais utilisée, même si un appel la nomme.",
     sec_when: "Quels messages",
     sec_does: "Ce qu'elle fait",
-    type_desc: {"get_through": "Fait passer les messages qu'elle concerne au-delà des heures calmes et des résumés pour les personnes concernées. N'envoie rien elle-même : elle change seulement la façon dont un message arrive chez ceux qui le reçoivent de toute façon. Pour joindre d'autres personnes, ajoutez une règle Livrer.", "escalation": "Si personne ne confirme dans le délai, le message est aussi remis sur les canaux et aux cibles que vous choisissez.", "reminder": "Tant que personne ne confirme, le message est répété à intervalle régulier, jusqu'à un maximum.", "quiet_hours": "Entre deux heures de la journée, les remises hors tableau de bord sont envoyées discrètement, retenues jusqu'à la fin ou abandonnées.", "presence": "Retient ou abandonne une livraison selon où se trouvent les personnes : pour chaque destinataire sur push, popup, courriel et boîte de réception, pour le foyer sur les haut-parleurs.", "fallback": "Si la première remise n'a joint personne, le message est remis ailleurs : sur d'autres canaux, ou à d'autres personnes sur les mêmes canaux.", "summarize": "Les messages correspondants sont retenus sur chaque canal, bannière comprise, et un seul résumé est envoyé à la place.", "deliver": "Les messages correspondants sont aussi remis tout de suite à l'audience et sur les canaux que vous choisissez."},
+    type_desc: {"get_through": "Fait passer les messages qu'elle concerne au-delà des heures calmes et des résumés pour les personnes concernées. N'envoie rien elle-même : elle change seulement la façon dont un message arrive chez ceux qui le reçoivent de toute façon. Pour joindre d'autres personnes, ajoutez une règle Livrer.", "escalation": "Si personne ne confirme dans le délai, le message est aussi remis sur les canaux et aux cibles que vous choisissez.", "reminder": "Tant que personne ne confirme, le message est répété à intervalle régulier, jusqu'à un maximum.", "quiet_hours": "Entre deux heures de la journée, les remises hors tableau de bord sont envoyées discrètement, retenues jusqu'à la fin ou abandonnées.", "presence": "Retient ou abandonne une livraison selon où se trouvent les personnes : pour chaque destinataire sur push, popup, courriel, boîte de réception et canaux à vous avec une destination par personne, pour le foyer sur les haut-parleurs et les canaux à vous avec une seule destination.", "fallback": "Si la première remise n'a joint personne, le message est remis ailleurs : sur d'autres canaux, ou à d'autres personnes sur les mêmes canaux.", "summarize": "Les messages correspondants sont retenus sur chaque canal, bannière comprise, et un seul résumé est envoyé à la place.", "deliver": "Les messages correspondants sont aussi remis tout de suite à l'audience et sur les canaux que vous choisissez."},
     apply_label: "S'applique aux messages",
     apply_auto: "Automatiquement",
     apply_auto_hint: "Chaque message dont la gravité et l'étiquette correspondent reçoit cette politique. Une liste vide correspond à tout.",
@@ -612,8 +612,8 @@ export const STRINGS = {
     x_home_hold: "Retenir jusqu'à ce que la personne quitte {zone}",
     x_away_drop: "Abandonner si la personne n'est pas à {zone}",
     x_home_drop: "Abandonner si la personne est à {zone}",
-    x_speak_nobody: "Voix seulement si quelqu'un est à {zone}",
-    x_speak_somebody: "Voix seulement si personne n'est à {zone}",
+    x_speak_nobody: "{channels} seulement si quelqu'un est à {zone}",
+    x_speak_somebody: "{channels} seulement si personne n'est à {zone}",
     x_through: "Ignore les heures calmes et les résumés",
     x_through_for: "Ignore les heures calmes et les résumés pour {who}",
     x_deliver: "Envoie aussi : {channels}",
@@ -726,7 +726,7 @@ export const STRINGS = {
     s_quiet_hours: "{applies} : entre {from} et {to}{days}, les livraisons hors tableau de bord sont {action}{channels}.",
     s_away: "{applies} : une personne qui n'est pas à la maison le reçoit à son arrivée{wait}.",
     s_presence_people: "{who} qui {where} {zone} : push, popup, courriel et boîte de réception sont {then}",
-    s_presence_speak: "la voix, tant que {who} de {audience} est dans {zone}, est {then}",
+    s_presence_speak: "{channels}, tant que {who} de {audience} est dans {zone} : {then}",
     w_recipient: "Un destinataire",
     w_in: "est dans",
     w_not_in: "n'est pas dans",
@@ -740,12 +740,12 @@ export const STRINGS = {
     presence_channels: "Canaux couverts (aucun choisi : push, popup, courriel, boîte de réception)",
     zone: "Zone",
     presence_when: "Push, popup, courriel, boîte de réception : quand le destinataire",
-    household_who: "Voix : quand",
+    household_who: "Voix et canaux fixes : quand",
     household_audience: "de cette audience est dans la zone",
     presence_then: "Ensuite",
     after_wait: "À la fin de l'attente",
     max_wait_presence: "Attendre au plus (minutes, 0 : tant que le message existe)",
-    hint_odd: "La voix n'est alors dite que lorsque personne de cette audience n'est dans la zone.",
+    hint_odd: "La voix et les canaux fixes n'envoient alors que lorsque personne de cette audience n'est dans la zone.",
     when_opts: {"not_in": "n'est pas dans la zone", "in": "est dans la zone"},
     who_opts: {"nobody": "personne", "somebody": "quelqu'un"},
     then_opts: {"hold": "Retenir jusqu'à ce que cela change", "drop": "Abandonner"},
@@ -831,7 +831,7 @@ export const STRINGS = {
     enabled_hint: "Una política desactivada nunca se usa, ni siquiera si una llamada la nombra.",
     sec_when: "Qué mensajes",
     sec_does: "Qué hace",
-    type_desc: {"get_through": "Deja pasar los mensajes que encaja más allá de las horas de silencio y los resúmenes para las personas afectadas. No envía nada: solo cambia cómo llega un mensaje a quienes lo reciben igualmente. Para llegar a otras personas, añade una regla Entregar.", "escalation": "Si nadie confirma en el tiempo, el mensaje se entrega también por los canales y a los destinos que elijas.", "reminder": "Mientras nadie confirma, el mensaje se repite a intervalos, hasta un máximo.", "quiet_hours": "Entre dos horas del día, las entregas fuera del panel se envían en silencio, se retienen hasta el final o se descartan.", "presence": "Retiene o descarta una entrega según dónde está la gente: para cada destinatario en push, ventana, correo y bandeja de entrada, para el hogar en los altavoces.", "fallback": "Si la primera entrega no llegó a nadie, el mensaje se entrega en otro sitio: por otros canales o a otras personas por los mismos canales.", "summarize": "Los mensajes que coinciden se retienen en todos los canales, el aviso incluido, y se envía un solo resumen.", "deliver": "Los mensajes que coinciden también se entregan al instante a la audiencia y por los canales que elijas."},
+    type_desc: {"get_through": "Deja pasar los mensajes que encaja más allá de las horas de silencio y los resúmenes para las personas afectadas. No envía nada: solo cambia cómo llega un mensaje a quienes lo reciben igualmente. Para llegar a otras personas, añade una regla Entregar.", "escalation": "Si nadie confirma en el tiempo, el mensaje se entrega también por los canales y a los destinos que elijas.", "reminder": "Mientras nadie confirma, el mensaje se repite a intervalos, hasta un máximo.", "quiet_hours": "Entre dos horas del día, las entregas fuera del panel se envían en silencio, se retienen hasta el final o se descartan.", "presence": "Retiene o descarta una entrega según dónde está la gente: para cada destinatario en push, ventana, correo, bandeja de entrada y canales propios con un destino por persona, para el hogar en los altavoces y en los canales propios con un solo destino.", "fallback": "Si la primera entrega no llegó a nadie, el mensaje se entrega en otro sitio: por otros canales o a otras personas por los mismos canales.", "summarize": "Los mensajes que coinciden se retienen en todos los canales, el aviso incluido, y se envía un solo resumen.", "deliver": "Los mensajes que coinciden también se entregan al instante a la audiencia y por los canales que elijas."},
     apply_label: "Se aplica a los mensajes",
     apply_auto: "Automáticamente",
     apply_auto_hint: "Cada mensaje cuya gravedad y etiqueta coinciden recibe esta política. Una lista vacía coincide con todo.",
@@ -859,8 +859,8 @@ export const STRINGS = {
     x_home_hold: "Retener hasta que la persona salga de {zone}",
     x_away_drop: "Descartar si la persona no está en {zone}",
     x_home_drop: "Descartar si la persona está en {zone}",
-    x_speak_nobody: "Voz solo si hay alguien en {zone}",
-    x_speak_somebody: "Voz solo si no hay nadie en {zone}",
+    x_speak_nobody: "{channels} solo si hay alguien en {zone}",
+    x_speak_somebody: "{channels} solo si no hay nadie en {zone}",
     x_through: "Ignora las horas de silencio y los resúmenes",
     x_through_for: "Ignora las horas de silencio y los resúmenes para {who}",
     x_deliver: "Envía también: {channels}",
@@ -973,7 +973,7 @@ export const STRINGS = {
     s_quiet_hours: "{applies}: entre {from} y {to}{days}, las entregas fuera del panel se {action}{channels}.",
     s_away: "{applies}: quien no está en casa lo recibe al llegar{wait}.",
     s_presence_people: "{who} que {where} {zone}: push, ventana, correo y bandeja de entrada se {then}",
-    s_presence_speak: "la voz, mientras {who} de {audience} esté en {zone}, se {then}",
+    s_presence_speak: "{channels}, mientras {who} de {audience} esté en {zone}: {then}",
     w_recipient: "Un destinatario",
     w_in: "está en",
     w_not_in: "no está en",
@@ -987,12 +987,12 @@ export const STRINGS = {
     presence_channels: "Canales que cubre (ninguno elegido: push, ventana, correo, bandeja de entrada)",
     zone: "Zona",
     presence_when: "Push, ventana, correo, bandeja de entrada: cuando el destinatario",
-    household_who: "Voz: cuando",
+    household_who: "Voz y canales fijos: cuando",
     household_audience: "de esta audiencia está en la zona",
     presence_then: "Entonces",
     after_wait: "Cuando termina la espera",
     max_wait_presence: "Esperar como máximo (minutos, 0: mientras exista el mensaje)",
-    hint_odd: "La voz solo se dice cuando nadie de esta audiencia está en la zona.",
+    hint_odd: "La voz y los canales fijos solo envían cuando nadie de esta audiencia está en la zona.",
     when_opts: {"not_in": "no está en la zona", "in": "está en la zona"},
     who_opts: {"nobody": "nadie", "somebody": "alguien"},
     then_opts: {"hold": "Retener hasta que eso cambie", "drop": "Descartar"},
@@ -1197,22 +1197,26 @@ export function quietEntities(hass, current) {
   return ids;
 }
 
-// The sentence of a Presence policy: one part for the people channels, one for speech (D-212).
-// A channel of the user's own starts with `custom_`; Presence takes those that reach people.
+// The sentence of a Presence policy: one part for the channels checked for each recipient, one
+// for those checked for the household (D-212, D-319). A channel of the user's own starts with
+// `custom_`; `personal` are those with a destination for each person. Speech and the others
+// have no recipient to check, so they follow the household.
 const isCustom = (channel) => String(channel).startsWith("custom_");
-const isPeople = (channel) => PEOPLE_CHANNELS.includes(channel) || isCustom(channel);
+const isPeople = (channel, personal) => PEOPLE_CHANNELS.includes(channel) || personal.includes(channel);
+const isHousehold = (channel, personal) => channel === "speak" || (isCustom(channel) && !personal.includes(channel));
+const householdNames = (covered, personal, t) => covered.filter((c) => isHousehold(c, personal)).map((c) => t.channel_names[c] || c).join(", ");
 
-function presenceSentence(values, t, applies) {
-  const covered = values.channels.length ? values.channels : PEOPLE_CHANNELS;
+function presenceSentence(values, t, applies, personal = []) {
+  const covered = values.channels.length ? values.channels : [...PEOPLE_CHANNELS, ...personal];
   const zone = values.zone === "zone.home" ? "Home" : values.zone.replace(/^zone\./, "");
   const then = values.presence_then === "drop" ? t.t_drop : t.t_hold;
   const parts = [];
-  if (covered.some(isPeople)) {
+  if (covered.some((c) => isPeople(c, personal))) {
     parts.push(fill(t.s_presence_people, { who: t.w_recipient, where: values.presence_when === "in" ? t.w_in : t.w_not_in, zone, then }));
   }
-  if (covered.includes("speak")) {
+  if (covered.some((c) => isHousehold(c, personal))) {
     const audience = values.household_audience || t.everyone;
-    parts.push(fill(t.s_presence_speak, { who: values.household_who === "somebody" ? t.somebody : t.nobody, audience, zone, then }));
+    parts.push(fill(t.s_presence_speak, { channels: householdNames(covered, personal, t), who: values.household_who === "somebody" ? t.somebody : t.nobody, audience, zone, then }));
   }
   let tail = "";
   if (values.presence_then === "hold" && values.max_wait > 0) tail = fill(t.s_wait, { n: values.max_wait }) + (values.after_wait === "drop" ? t.aw_drop : t.aw_send);
@@ -1329,7 +1333,7 @@ export function toFlowData(values, personal = []) {
       break;
     case "presence": {
       Object.assign(data, { max_wait: values.max_wait || 0, after_wait: values.after_wait || "send" });
-      const covered = [...PRESENCE_CHANNELS, ...personal].filter((c) => values.channels.includes(c));
+      const covered = [...PRESENCE_CHANNELS.filter((c) => values.channels.includes(c)), ...values.channels.filter(isCustom)];
       // Left out when it is exactly what an empty choice means.
       const usual = [...PEOPLE_CHANNELS, ...personal];
       if (covered.length && !(covered.length === usual.length && usual.every((c) => covered.includes(c)))) data.channels = covered;
@@ -1454,7 +1458,7 @@ export function appliesText(values, t) {
 export function sentence(values, t, labels = {}) {
   const audienceName = labels.audience || ((v) => v);
   const recipientName = labels.recipient || ((v) => v);
-  let text = sentenceBase(values, t, audienceName, recipientName);
+  let text = sentenceBase(values, t, audienceName, recipientName, labels.personal || []);
   // Recipients taken from the call are said once, after the sentence (D-181).
   if (["escalation", "fallback", "deliver"].includes(values.type)) {
     if (values.targets_from === "call") text = `${text}${t.s_recipients_call}`;
@@ -1488,7 +1492,7 @@ function tails(values, t) {
   return out;
 }
 
-function sentenceBase(values, t, audienceName, recipientName) {
+function sentenceBase(values, t, audienceName, recipientName, personal = []) {
   const applies = appliesText(values, t);
   const named = values.channels.map((c) => t.channel_names[c] || c).join(", ") || "—";
   const channels = values.channels_from === "call" ? t.s_channels_call : values.channels_from === "failed" ? t.s_channels_failed : named;
@@ -1504,7 +1508,7 @@ function sentenceBase(values, t, audienceName, recipientName) {
       return fill(t.s_quiet_hours, { applies, from: String(values.from_time).slice(0, 5), to: String(values.to_time).slice(0, 5), days, action: t[`a_${values.action}`], channels: only });
     }
     case "presence":
-      return presenceSentence(values, t, applies);
+      return presenceSentence(values, t, applies, personal);
     case "fallback":
       return fill(t.s_fallback, { applies, when: t[`w_${values.when}`], channels });
     case "deliver":
@@ -1627,12 +1631,13 @@ export function doesText(values, t, labels = {}) {
       break;
     }
     case "presence": {
-      const covered = values.channels.length ? values.channels : PEOPLE_CHANNELS;
-      if (covered.some(isPeople)) {
+      const personal = labels.personal || [];
+      const covered = values.channels.length ? values.channels : [...PEOPLE_CHANNELS, ...personal];
+      if (covered.some((c) => isPeople(c, personal))) {
         const key = `x_${values.presence_when === "in" ? "home" : "away"}_${values.presence_then === "drop" ? "drop" : "hold"}`;
         text = fill(t[key], { zone });
       } else {
-        text = fill(values.household_who === "somebody" ? t.x_speak_somebody : t.x_speak_nobody, { zone });
+        text = fill(values.household_who === "somebody" ? t.x_speak_somebody : t.x_speak_nobody, { zone, channels: householdNames(covered, personal, t) });
       }
       break;
     }
@@ -1696,7 +1701,7 @@ export function mount(container, ctx) {
       .map((l) => fill(t.links_note, { what: takenBy(l, t), other: `“${l.name}”` }))
       .join(" ");
   const policyName = (id) => (data.policies.find((p) => p.subentry_id === id) || {}).name || id;
-  const labels = () => ({ audience: (v) => ui.audienceLabel(v, data.choices), recipient: (v) => ui.recipientLabel(v, data.choices) });
+  const labels = () => ({ audience: (v) => ui.audienceLabel(v, data.choices), recipient: (v) => ui.recipientLabel(v, data.choices), personal });
 
   // The lanes as tables like the other configuration pages: an icon and the name, which messages,
   // what it does. A row opens its details: the sentence, the switch ID, the policies it skips for, and
@@ -2098,15 +2103,15 @@ export function mount(container, ctx) {
         holdsAnyway();
         break;
       case "presence": {
-        does.append(pills(t.presence_channels, [...PRESENCE_CHANNELS, ...personal].map((c) => ({ value: c, label: channelLabel(c) })), values.channels, (list) => { values.channels = list; again(); }));
+        does.append(pills(t.presence_channels, [...PRESENCE_CHANNELS, ...policyChannels(values.channels).filter(isCustom)].map((c) => ({ value: c, label: channelLabel(c) })), values.channels, (list) => { values.channels = list; again(); }));
         const zones = (data.choices.zones || []).map((z) => ({ value: z.id, label: z.name }));
         if (!zones.some((z) => z.value === values.zone)) zones.unshift({ value: values.zone, label: values.zone });
         does.append(ui.field(t.zone, ui.selectInput(zones, values.zone, (v) => { values.zone = v; paint(); })));
-        const covered = values.channels.length ? values.channels : PEOPLE_CHANNELS;
-        if (covered.some(isPeople)) {
+        const covered = values.channels.length ? values.channels : [...PEOPLE_CHANNELS, ...personal];
+        if (covered.some((c) => isPeople(c, personal))) {
           does.append(ui.field(t.presence_when, ui.selectInput(["not_in", "in"].map((k) => ({ value: k, label: t.when_opts[k] })), values.presence_when, (v) => { values.presence_when = v; paint(); })));
         }
-        if (covered.includes("speak")) {
+        if (covered.some((c) => isHousehold(c, personal))) {
           does.append(ui.field(t.household_who, ui.selectInput(["nobody", "somebody"].map((k) => ({ value: k, label: t.who_opts[k] })), values.household_who, (v) => { values.household_who = v; again(); })));
           const lists = (data.audiences || []).filter((a) => (a.data || {}).kind === "persons").map((a) => ({ value: a.subentry_id, label: a.name }));
           does.append(ui.field(t.household_audience, ui.selectInput([{ value: "", label: t.everyone }, ...lists], values.household_audience, (v) => { values.household_audience = v; paint(); })));

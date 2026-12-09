@@ -1,7 +1,8 @@
 """Presence: hold or drop a delivery by where people are (D-212, was Away, D-081).
 
-Push, popup, mail and inbox are checked per recipient: "the recipient is (not) in the zone".
-Speech is checked for the household: "nobody / somebody of an audience is in the zone". Then
+Push, popup, mail, inbox and a custom channel with a destination for each person are checked per
+recipient: "the recipient is (not) in the zone". Speech and a custom channel with one destination
+are checked for the household: "nobody / somebody of an audience is in the zone" (D-319). Then
 the delivery is held until that changes, or dropped. Unknown presence is sent at once (fail
 safe, D-080), the banner is never held and a reminder is never held. "Home" may come from a
 person's home entity (D-220), and any other zone from an entity on the person's recipient
@@ -80,6 +81,10 @@ class PresenceStage:
         self._household = household
         self._personal = personal
 
+    def _household_channel(self, channel: str) -> bool:
+        """Speech and a custom channel with one destination have no recipient to check."""
+        return channel == "speak" or (is_custom(channel) and channel not in self._personal())
+
     def _inside(self, person: str, zone: str) -> bool | None:
         if not self._fixed(person, zone) and (known := clock.home(person, zone)) is not None:
             return known  # the checker's "who is home"
@@ -88,7 +93,7 @@ class PresenceStage:
     def _can_end(self, policy: Policy, step: Step) -> bool:
         """Whether what a hold waits for can ever happen. A fixed place never changes (D-316)."""
         person = step.target.person
-        if step.channel != "speak":
+        if not self._household_channel(step.channel):
             return person is None or not self._fixed(person, policy.zone)
         household = self._household(policy.household_audience)
         if policy.household_who == "somebody":  # held while somebody is there
@@ -112,7 +117,7 @@ class PresenceStage:
             if inside is None:
                 return None
             return not inside if policy.presence_when == "not_in" else inside
-        if channel == "speak":
+        if self._household_channel(channel):
             known = [
                 inside
                 for person in self._household(policy.household_audience)
