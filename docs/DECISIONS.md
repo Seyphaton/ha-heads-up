@@ -2106,3 +2106,8 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Context: `3.1.0-beta.2` is merged, tagged and published. D-319 is built on `feature/presence-fixed-channels`.
 - Decision (maintainer, "Yes", to commit and prepare 3.1.0-beta.3): the next pre-release carries D-319. Manifest `3.1.0-beta.3`; the CHANGELOG keeps `[Unreleased]`; runbook step in `docs/dev/RELEASE.md`.
 - Not done, each only on the maintainer's order (D-020): push, pull request, merge into `main`, tag, GitHub pre-release. `make test-card` has not run on this branch (no Node on the build machine); CI runs it on the pull request.
+
+## D-321 3.1.0 prepared (2026-12-13, maintainer)
+- Context: `3.1.0-beta.3` (D-320) was prepared on `feature/presence-fixed-channels` and never pushed or tagged. The CHANGELOG already lists the whole 3.1.0 line under `[Unreleased]`.
+- Decision (maintainer, "Prepare current beta as a finale release"): the next version is the release `3.1.0`; `3.1.0-beta.3` is skipped and gets no tag. Manifest `3.1.0`; the CHANGELOG `[Unreleased]` heading is `[3.1.0] - 2026-12-13`, with the "Before you upgrade" list kept; the CHANGELOG intro names the 3.1.0 pre-releases like the 3.0.0 ones; runbook "Releasing 3.1.0" in `docs/dev/RELEASE.md` and `CLAUDE.md` follow.
+- Not done, each only on the maintainer's order (D-020): push, pull request, merge into `main`, tag `v3.1.0`, GitHub release. The tag must match the manifest (the `Release asset` workflow fails otherwise, D-297).
