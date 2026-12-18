@@ -9,7 +9,7 @@ Living design document: requirements and architecture. Decisions are referenced 
 | §4 data model, §5 lifecycle, §6 backend, §7 actions, §9 targeting | implemented and tested (Phases 2–3) |
 | §17 watch rules (config subentries, virtual banners) | implemented and tested (Phase 8); card unchanged |
 | §18 condition operators (shared matcher for actions and rules) | implemented and tested (Phase 9); card unchanged |
-| §19 condition `for` and template conditions | implemented and tested (Phase 10); waits stored over restarts, 7 days, `treat_unavailable_as` in rules (Phase 26, D-323); unit tests only; card unchanged |
+| §19 condition `for` and template conditions | implemented and tested (Phase 10); waits stored over restarts, 7 days, `treat_unavailable_as` in rules (Phase 26, D-323); restart behaviour also checked on the dev HA 2026.11.2; card unchanged |
 | §20 `empty` and `not_empty` operators, rule form without a prefilled State | implemented and tested (Phase 11); card unchanged |
 | §21 banner buttons and snooze | implemented and tested (Phase 12); card checked on the dev HA with a mouse |
 | §22 parity of banner sources, rule buttons, tap action, dismiss scope and template conditions | implemented and tested (Phase 12 follow-up) |
