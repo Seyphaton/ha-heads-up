@@ -65,7 +65,7 @@
 ## Roadmap candidates (maintainer-chosen order, none approved yet)
 - Still open from the Phase 12 idea: store the start of a condition `for` wait so a restart does not restart it (D-066). Buttons and snooze are built (Phase 12, below).
 - Phase 13 candidate: bounded, restart-safe history of created, cleared, dismissed, expired and snoozed banners, readable over WebSocket and optionally shown in the card.
-- Phase 14 candidate: watch rules by label, area or entity filter (reopens D-057); open: one banner per match or one aggregated banner.
+- Phase 14 candidate: watch rules by entity pattern, label, area or device class (reopens D-057); one banner per match or a summary, chosen per rule (D-322). Plan for this and Phase 13: `docs/dev/roadmap/PLAN-history-multi-rules.md`.
 - Phase 15 (design only, branch `design/notification-hub`, not merged): notification hub. Decisions D-075 to D-082, full record in `docs/dev/HUB_DESIGN.md`. Open items are listed under "Phase 15: notification hub" below.
 - Adoption candidates: translations, HACS default review feedback, repository settings and topics (`docs/dev/RELEASE.md` steps 3 to 5), the unchecked items listed above.
 - Parked: mirroring persistent notifications as banners (D-022), low value for the maintainer.
