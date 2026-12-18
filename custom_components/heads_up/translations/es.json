@@ -330,6 +330,12 @@
         "always": "Siempre aquí",
         "never": "Nunca aquí"
       }
+    },
+    "treat_unavailable_as": {
+      "options": {
+        "met": "La condición se cumple",
+        "not_met": "La condición no se cumple"
+      }
     }
   },
   "entity": {
@@ -983,6 +989,7 @@
             "operator": "Condición",
             "state": "Estado",
             "attribute": "Atributo",
+            "treat_unavailable_as": "Cuando la entidad no está disponible",
             "template": "Plantilla",
             "for": "La condición debe cumplirse durante",
             "message": "Mensaje",
@@ -1013,8 +1020,9 @@
             "operator": "Cómo se compara la entidad (o su atributo) con los valores de abajo.",
             "state": "«Es igual a», «No es igual a», «Contiene» y «No contiene» aceptan uno o más valores (predeterminado: on para igual y distinto). «Por encima» y «Por debajo» aceptan un número; «Entre» acepta dos, primero el menor y luego el mayor, ambos incluidos. «Está vacío» y «No está vacío» no necesitan valor.",
             "attribute": "Comparar este atributo en lugar del estado.",
+            "treat_unavailable_as": "Opcional. Vacío: el aviso está oculto mientras la entidad no está disponible o es desconocida. La condición se cumple: eso cuenta como coincidencia, además de la comparación normal. No se usa con una plantilla.",
             "template": "En lugar de una entidad: una plantilla de Home Assistant que es verdadera mientras el aviso deba mostrarse. Deja Condición, Estado y Atributo vacíos.",
-            "for": "Opcional. El aviso aparece solo después de que la condición se cumpla este tiempo sin interrupción, hasta 24 horas. Vacío: de inmediato. Tras un reinicio, la espera empieza de nuevo.",
+            "for": "Opcional. El aviso aparece solo después de que la condición se cumpla este tiempo sin interrupción, hasta 7 días. Vacío: enseguida. Un reinicio no vuelve a empezar la espera.",
             "title": "Encabezado opcional, hasta 100 caracteres.",
             "people": "Mostrar solo a estas personas. Vacío: a todos.",
             "dismissible": "Desactivado: sin botón de cierre, el aviso permanece mientras la condición sea verdadera. Activado: cada usuario puede ocultarlo hasta que la condición pase a falsa y vuelva a ser verdadera.",
@@ -1044,6 +1052,7 @@
             "operator": "Condición",
             "state": "Estado",
             "attribute": "Atributo",
+            "treat_unavailable_as": "Cuando la entidad no está disponible",
             "template": "Plantilla",
             "for": "La condición debe cumplirse durante",
             "message": "Mensaje",
@@ -1073,8 +1082,9 @@
             "operator": "Cómo se compara la entidad (o su atributo) con los valores de abajo.",
             "state": "«Es igual a», «No es igual a», «Contiene» y «No contiene» aceptan uno o más valores (predeterminado: on para igual y distinto). «Por encima» y «Por debajo» aceptan un número; «Entre» acepta dos, primero el menor y luego el mayor, ambos incluidos. «Está vacío» y «No está vacío» no necesitan valor.",
             "attribute": "Comparar este atributo en lugar del estado.",
+            "treat_unavailable_as": "Opcional. Vacío: el aviso está oculto mientras la entidad no está disponible o es desconocida. La condición se cumple: eso cuenta como coincidencia, además de la comparación normal. No se usa con una plantilla.",
             "template": "En lugar de una entidad: una plantilla de Home Assistant que es verdadera mientras el aviso deba mostrarse. Deja Condición, Estado y Atributo vacíos.",
-            "for": "Opcional. El aviso aparece solo después de que la condición se cumpla este tiempo sin interrupción, hasta 24 horas. Vacío: de inmediato. Tras un reinicio, la espera empieza de nuevo.",
+            "for": "Opcional. El aviso aparece solo después de que la condición se cumpla este tiempo sin interrupción, hasta 7 días. Vacío: enseguida. Un reinicio no vuelve a empezar la espera.",
             "title": "Encabezado opcional, hasta 100 caracteres.",
             "people": "Mostrar solo a estas personas. Vacío: a todos.",
             "dismissible": "Desactivado: sin botón de cierre, el aviso permanece mientras la condición sea verdadera. Activado: cada usuario puede ocultarlo hasta que la condición pase a falsa y vuelva a ser verdadera.",
@@ -1104,7 +1114,7 @@
         "state_count": "«Por encima» y «Por debajo» necesitan un número, «Entre» necesita dos.",
         "state_not_numeric": "Introduce solo números para esta condición.",
         "state_required": "Introduce al menos un valor.",
-        "for_too_long": "Usa 24 horas o menos.",
+        "for_too_long": "Usa 7 días o menos.",
         "snoozable_needs_dismissible": "«Se puede posponer» requiere que «Se puede cerrar» esté activado.",
         "entity_and_template": "Usa una entidad o una plantilla, no ambas.",
         "entity_or_template_required": "Elige una entidad o introduce una plantilla.",

@@ -44,7 +44,7 @@ MAX_TITLE: Final = 100
 MAX_MESSAGE: Final = 1000
 MAX_IMAGE: Final = 2048  # characters of an image URL or path (D-127)
 MAX_TIMEOUT_DAYS: Final = 365
-MAX_FOR_SECONDS: Final = 24 * 3600  # longest `for` of a condition (D-066)
+MAX_FOR_SECONDS: Final = 7 * 86400  # longest `for` of a condition (D-323)
 
 OPT_MAX_BANNERS: Final = "max_banners"
 OPT_EVICT: Final = "evict"

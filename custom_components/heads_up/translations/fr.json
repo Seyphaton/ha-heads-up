@@ -330,6 +330,12 @@
         "always": "Toujours ici",
         "never": "Jamais ici"
       }
+    },
+    "treat_unavailable_as": {
+      "options": {
+        "met": "La condition est remplie",
+        "not_met": "La condition n'est pas remplie"
+      }
     }
   },
   "entity": {
@@ -983,6 +989,7 @@
             "operator": "Condition",
             "state": "État",
             "attribute": "Attribut",
+            "treat_unavailable_as": "Quand l'entité est indisponible",
             "template": "Modèle",
             "for": "La condition doit durer",
             "message": "Message",
@@ -1013,8 +1020,9 @@
             "operator": "Comment l'entité (ou son attribut) est comparée aux valeurs ci-dessous.",
             "state": "« Est égal à », « N'est pas égal à », « Contient » et « Ne contient pas » acceptent une ou plusieurs valeurs (par défaut : on pour égal et différent). « Supérieur » et « Inférieur » acceptent un nombre ; « Entre » en accepte deux, le plus bas puis le plus haut, tous deux inclus. « Est vide » et « N'est pas vide » n'ont pas besoin de valeur.",
             "attribute": "Comparer cet attribut au lieu de l'état.",
+            "treat_unavailable_as": "Facultatif. Vide : la bannière est masquée tant que l'entité est indisponible ou inconnue. La condition est remplie : cela compte comme une correspondance, en plus de la comparaison normale. Pas avec un modèle.",
             "template": "À la place d'une entité : un modèle Home Assistant vrai tant que la bannière doit s'afficher. Laissez Condition, État et Attribut vides.",
-            "for": "Facultatif. La bannière n'apparaît qu'après que la condition a duré ce temps sans interruption, jusqu'à 24 heures. Vide : tout de suite. Après un redémarrage, l'attente recommence.",
+            "for": "Facultatif. La bannière n'apparaît qu'après que la condition a duré ce temps sans interruption, jusqu'à 7 jours. Vide : tout de suite. Un redémarrage ne relance pas l'attente.",
             "title": "Titre facultatif, 100 caractères au maximum.",
             "people": "Afficher seulement à ces personnes. Vide : tout le monde.",
             "dismissible": "Désactivé : pas de bouton de fermeture, la bannière reste tant que la condition est vraie. Activé : chaque utilisateur peut la masquer jusqu'à ce que la condition devienne fausse puis vraie à nouveau.",
@@ -1044,6 +1052,7 @@
             "operator": "Condition",
             "state": "État",
             "attribute": "Attribut",
+            "treat_unavailable_as": "Quand l'entité est indisponible",
             "template": "Modèle",
             "for": "La condition doit durer",
             "message": "Message",
@@ -1073,8 +1082,9 @@
             "operator": "Comment l'entité (ou son attribut) est comparée aux valeurs ci-dessous.",
             "state": "« Est égal à », « N'est pas égal à », « Contient » et « Ne contient pas » acceptent une ou plusieurs valeurs (par défaut : on pour égal et différent). « Supérieur » et « Inférieur » acceptent un nombre ; « Entre » en accepte deux, le plus bas puis le plus haut, tous deux inclus. « Est vide » et « N'est pas vide » n'ont pas besoin de valeur.",
             "attribute": "Comparer cet attribut au lieu de l'état.",
+            "treat_unavailable_as": "Facultatif. Vide : la bannière est masquée tant que l'entité est indisponible ou inconnue. La condition est remplie : cela compte comme une correspondance, en plus de la comparaison normale. Pas avec un modèle.",
             "template": "À la place d'une entité : un modèle Home Assistant vrai tant que la bannière doit s'afficher. Laissez Condition, État et Attribut vides.",
-            "for": "Facultatif. La bannière n'apparaît qu'après que la condition a duré ce temps sans interruption, jusqu'à 24 heures. Vide : tout de suite. Après un redémarrage, l'attente recommence.",
+            "for": "Facultatif. La bannière n'apparaît qu'après que la condition a duré ce temps sans interruption, jusqu'à 7 jours. Vide : tout de suite. Un redémarrage ne relance pas l'attente.",
             "title": "Titre facultatif, 100 caractères au maximum.",
             "people": "Afficher seulement à ces personnes. Vide : tout le monde.",
             "dismissible": "Désactivé : pas de bouton de fermeture, la bannière reste tant que la condition est vraie. Activé : chaque utilisateur peut la masquer jusqu'à ce que la condition devienne fausse puis vraie à nouveau.",
@@ -1104,7 +1114,7 @@
         "state_count": "« Supérieur » et « Inférieur » demandent un nombre, « Entre » en demande deux.",
         "state_not_numeric": "Saisissez uniquement des nombres pour cette condition.",
         "state_required": "Saisissez au moins une valeur.",
-        "for_too_long": "Utilisez 24 heures ou moins.",
+        "for_too_long": "Utilisez 7 jours ou moins.",
         "snoozable_needs_dismissible": "« Reportable » nécessite que « Fermable » soit activé.",
         "entity_and_template": "Utilisez une entité ou un modèle, pas les deux.",
         "entity_or_template_required": "Choisissez une entité ou saisissez un modèle.",
