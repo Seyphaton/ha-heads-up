@@ -82,6 +82,20 @@ _LOGGER = logging.getLogger(__name__)
 _NO_STATE = {STATE_UNAVAILABLE, STATE_UNKNOWN}
 
 
+def _stored_waits(raw: Any) -> dict[str, dict[str, Any]]:
+    """The `for` waits of the store. A damaged entry is dropped: its wait starts again."""
+    waits: dict[str, dict[str, Any]] = {}
+    for key, item in raw.items() if isinstance(raw, dict) else []:
+        since = dt_util.parse_datetime(str(item.get("since"))) if isinstance(item, dict) else None
+        if since is not None and since.tzinfo and isinstance(item.get("condition"), dict):
+            waits[key] = {
+                "since": since,
+                "condition": item["condition"],
+                "done": item.get("done") is True,
+            }
+    return waits
+
+
 def _progress_entity(banner: Banner) -> str | None:
     """The entity a progress bar follows by itself, if it does (D-263)."""
     progress = banner.progress
@@ -134,6 +148,13 @@ class BannerManager:
         self._untrack: CALLBACK_TYPE | None = None
         # Pending `for` waits and template trackers, by banner or rule ID (DESIGN §19).
         self._for_timers: dict[str, CALLBACK_TYPE] = {}
+        # When each `for` wait started, stored so a restart continues it (D-323). `_restored`
+        # holds the stored ones until the condition has a real value again; `_due` those that
+        # ran out before setup was done.
+        self._waits: dict[str, dict[str, Any]] = {}
+        self._restored: dict[str, dict[str, Any]] = {}
+        self._due: set[str] = set()
+        self._ready = False
         self._template_trackers: dict[str, TrackTemplateResultInfo] = {}
         # One timer per snooze, by (banner ID, user ID or GLOBAL_SNOOZE_KEY) (DESIGN §21).
         self._snooze_timers: dict[tuple[str, str], CALLBACK_TYPE] = {}
@@ -152,6 +173,7 @@ class BannerManager:
         data = await self._store.async_load() or {}
         now = dt_util.utcnow()
         dropped = False
+        self._restored = _stored_waits(data.get("waits"))
         maps = self.hub.identity if self.hub is not None else None
         for raw in data.get("banners", []):
             try:
@@ -190,6 +212,9 @@ class BannerManager:
     def rename_entity(self, old: str, new: str) -> int:
         """An entity ID changed in Home Assistant: stored messages follow it (D-201)."""
         changed = 0
+        # A running wait follows too, or the next restart would not recognise its condition.
+        for wait in [*self._waits.values(), *self._restored.values()]:
+            wait["condition"] = rewrite(wait["condition"], old, new)
         for banner in self.banners.values():
             before = (banner.people, banner.targets, banner.condition)
             banner.people = [new if p == old else p for p in banner.people]
@@ -212,8 +237,12 @@ class BannerManager:
         for cancel in self._progress_timers.values():
             cancel()
         self._progress_timers.clear()
-        for banner_id in [*self._for_timers, *self._template_trackers]:
-            self._cancel_wait(banner_id)
+        # Timers only: the start times are saved below and continue at the next load.
+        for cancel in self._for_timers.values():
+            cancel()
+        self._for_timers.clear()
+        self._due.clear()
+        for banner_id in list(self._template_trackers):
             self._untrack_template(banner_id)
         self._listeners.clear()
         self._transition_listeners.clear()
@@ -249,7 +278,7 @@ class BannerManager:
             if waits:
                 met = False
 
-        self._cancel_wait(banner_id)
+        self._forget_wait(banner_id)
         self._untrack_template(banner_id)
         result: dict[str, Any] = {"id": banner_id, "status": "updated" if existing else "created"}
         if condition is not None and met is not True:
@@ -630,7 +659,7 @@ class BannerManager:
         for banner_id in list(self.rules):
             if banner_id not in wanted:
                 gone = self.rules.pop(banner_id)
-                self._cancel_wait(banner_id)
+                self._forget_wait(banner_id)
                 self._cancel_snoozes(banner_id)
                 self._cancel_progress(banner_id)
                 self._untrack_template(banner_id)
@@ -716,11 +745,19 @@ class BannerManager:
         self._cancel_wait(banner_id)
         self._cancel_snoozes(banner_id)
         self._untrack_template(banner_id)
+        treat = source.get("treat_unavailable_as")
+        if treat and "entity_id" in condition:
+            condition["treat_unavailable_as"] = treat
         met = self._evaluate(condition) is True
         if met and condition.get("for"):
-            # True now, but it counts only after `for` seconds; the timer restarts on load (D-066).
-            met = False
-            self._start_wait_for(banner_id, condition["for"])
+            carried = self._restored.get(banner_id)
+            if carried and carried["done"] and carried["condition"] == condition:
+                # It had already waited before the restart: shown again, without events (D-323).
+                self._waits[banner_id] = self._restored.pop(banner_id)
+            else:
+                # True now, but it counts only after `for` seconds (D-066).
+                met = False
+                self._start_wait_for(banner_id, condition)
         dismissible = source.get("dismissible", False)
         return Banner(
             id=banner_id,
@@ -784,8 +821,10 @@ class BannerManager:
     def _apply_rule(self, banner: Banner, elapsed: bool = False) -> bool:
         # Unavailable, unknown and removed entities hide the banner (D-053).
         assert banner.condition is not None
-        raw = self._evaluate(banner.condition) is True
-        met = self._effective(banner, raw, elapsed)
+        value = self._evaluate(banner.condition)
+        if value is False:
+            self._drop_restored(banner.id)
+        met = self._effective(banner, value is True, elapsed)
         if met is None:
             met = banner.condition_met is True
         message = self._rule_message(banner.id, self._rule_sources[banner.id])
@@ -906,7 +945,10 @@ class BannerManager:
     def _apply_condition(self, banner: Banner, elapsed: bool = False) -> bool:
         """Re-evaluate one banner's condition. Returns True if anything changed."""
         assert banner.condition is not None
-        met = self._effective(banner, self._evaluate(banner.condition), elapsed)
+        value = self._evaluate(banner.condition)
+        if value is False:
+            self._drop_restored(banner.id)
+        met = self._effective(banner, value, elapsed)
         if met is None or met == banner.condition_met:
             return False
         previous, banner.condition_met = banner.condition_met, met
@@ -1059,7 +1101,7 @@ class BannerManager:
         banner = self.banners.pop(banner_id)
         if cancel := self._timers.pop(banner_id, None):
             cancel()
-        self._cancel_wait(banner_id)
+        self._forget_wait(banner_id)
         self._cancel_snoozes(banner_id)
         self._cancel_progress(banner_id)
         self._untrack_template(banner_id)
@@ -1079,27 +1121,85 @@ class BannerManager:
 
     def _start_wait(self, banner: Banner) -> None:
         assert banner.condition is not None
-        self._start_wait_for(banner.id, banner.condition["for"])
+        self._start_wait_for(banner.id, banner.condition)
 
-    def _start_wait_for(self, banner_id: str, seconds: float) -> None:
-        self._cancel_wait(banner_id)
+    def _start_wait_for(self, banner_id: str, condition: Mapping[str, Any]) -> None:
+        """Arm the timer for the rest of `for`: all of it, unless a stored start applies."""
+        self._cancel_timer(banner_id)
+        now = dt_util.utcnow()
+        wait = self._waits.get(banner_id)
+        if wait is None or wait["condition"] != condition:
+            carried = self._restored.pop(banner_id, None)
+            if carried and carried["condition"] == condition:
+                wait = carried
+            else:
+                wait = {"since": now, "condition": dict(condition), "done": False}
+            self._waits[banner_id] = wait
+            self._save()
+        left = condition["for"] - (now - wait["since"]).total_seconds()
+        if left <= 0 and not self._ready:
+            self._due.add(banner_id)  # shown once everything listens (`async_ready`)
+            return
         self._for_timers[banner_id] = async_call_later(
-            self.hass, seconds, partial(self._for_elapsed, banner_id)
+            self.hass, max(left, 0), partial(self._for_elapsed, banner_id)
         )
 
-    def _cancel_wait(self, banner_id: str) -> None:
+    def _cancel_timer(self, banner_id: str) -> None:
+        self._due.discard(banner_id)
         if cancel := self._for_timers.pop(banner_id, None):
             cancel()
+
+    def _cancel_wait(self, banner_id: str) -> None:
+        self._cancel_timer(banner_id)
+        if self._waits.pop(banner_id, None) is not None:
+            self._save()
+
+    def _forget_wait(self, banner_id: str) -> None:
+        """The message is new or gone: nothing of an earlier wait applies to it."""
+        self._cancel_wait(banner_id)
+        if self._restored.pop(banner_id, None) is not None:
+            self._save()
+
+    def _drop_restored(self, banner_id: str) -> None:
+        """A false condition ends a stored wait, once entities had the time to load."""
+        if self._ready and self._restored.pop(banner_id, None) is not None:
+            self._save()
+
+    @callback
+    def async_ready(self, _hass: HomeAssistant | None = None) -> None:
+        """Home Assistant has started: show what ran out meanwhile, drop what no longer applies."""
+        self._ready = True
+        for banner_id in list(self._due):
+            self._for_elapsed(banner_id, dt_util.utcnow())
+        for banner_id in list(self._restored):
+            banner = self.banners.get(banner_id) or self.rules.get(banner_id)
+            if banner is None or banner.condition is None:
+                del self._restored[banner_id]
+                self._save()
+            elif self._evaluate(banner.condition) is False:
+                self._drop_restored(banner_id)
 
     @callback
     def _for_elapsed(self, banner_id: str, _now: datetime) -> None:
         self._for_timers.pop(banner_id, None)
-        if banner_id in self.banners:
-            changed = self._apply_condition(self.banners[banner_id], elapsed=True)
-        elif banner_id in self.rules:
-            changed = self._apply_rule(self.rules[banner_id], elapsed=True)
-        else:
+        self._due.discard(banner_id)
+        banner = self.banners.get(banner_id) or self.rules.get(banner_id)
+        if banner is None or banner.condition is None:
             return
+        wait = self._waits.get(banner_id)
+        if wait is not None and self._evaluate(banner.condition) is None:
+            # No value yet (an integration still loading): the start stays for later.
+            self._restored[banner_id] = self._waits.pop(banner_id)
+        if banner_id in self.banners:
+            changed = self._apply_condition(banner, elapsed=True)
+            if banner_id in self._waits and banner.condition_met:
+                del self._waits[banner_id]  # the stored banner keeps the result itself
+                self._save()
+        else:
+            changed = self._apply_rule(banner, elapsed=True)
+            if banner_id in self._waits and banner.condition_met:
+                self._waits[banner_id]["done"] = True
+                self._save()
         if changed:
             self._changed()
 
@@ -1215,7 +1315,12 @@ class BannerManager:
         self.hass.bus.async_fire(event, {"id": banner.id, "tag": banner.tag, **extra})
 
     def _data(self) -> dict[str, Any]:
-        return {"banners": [b.to_dict() for b in self.banners.values()]}
+        data: dict[str, Any] = {"banners": [b.to_dict() for b in self.banners.values()]}
+        if waits := {**self._restored, **self._waits}:
+            data["waits"] = {
+                key: {**wait, "since": wait["since"].isoformat()} for key, wait in waits.items()
+            }
+        return data
 
     def _save(self) -> None:
         self._store.async_delay_save(self._data, SAVE_DELAY)

@@ -44,7 +44,7 @@ def test_schema_drops_a_zero_for() -> None:
     assert "for" not in CONDITION_SCHEMA({"entity_id": WINDOW, "for": 0})
 
 
-@pytest.mark.parametrize("bad", [-1, {"hours": 25}, "soon"])
+@pytest.mark.parametrize("bad", [-1, {"days": 8}, "soon"])
 def test_schema_rejects_bad_for(bad: object) -> None:
     with pytest.raises(vol.Invalid):
         CONDITION_SCHEMA({"entity_id": WINDOW, "for": bad})
@@ -221,7 +221,7 @@ async def test_once_mode_banner_with_for_is_removed_when_it_ends(
     assert banners(entry) == {}
 
 
-async def test_wait_restarts_after_a_reload(
+async def test_wait_continues_after_a_reload(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     create: CreateBanner,
@@ -233,10 +233,8 @@ async def test_wait_restarts_after_a_reload(
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert shown(entry) == []
-    await advance(hass, freezer, 40)
-    assert shown(entry) == []  # the timer started again at the reload (D-066)
     await advance(hass, freezer, 21)
-    assert shown(entry) == ["open"]
+    assert shown(entry) == ["open"]  # the wait kept its start (D-323)
 
 
 async def test_a_banner_already_shown_stays_after_a_reload(
@@ -527,7 +525,7 @@ async def test_flow_leaves_for_out_when_omitted_or_zero(
         assert "for" not in result["data"]
 
 
-async def test_flow_rejects_a_duration_over_24_hours(
+async def test_flow_rejects_a_duration_over_7_days(
     hass: HomeAssistant, entry: MockConfigEntry
 ) -> None:
     await set_state(hass, "off")
@@ -535,7 +533,7 @@ async def test_flow_rejects_a_duration_over_24_hours(
         (entry.entry_id, "rule"), context={"source": config_entries.SOURCE_USER}
     )
     result = await hass.config_entries.subentries.async_configure(
-        flow["flow_id"], await _flow_input(**{"for": {"days": 2}})
+        flow["flow_id"], await _flow_input(**{"for": {"days": 8}})
     )
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"for": "for_too_long"}
@@ -557,3 +555,21 @@ async def test_template_with_now_follows_the_clock(
     assert shown(entry) == []
     await advance(hass, freezer, 31 * 60)
     assert shown(entry) == ["late"]
+
+
+async def test_flow_stores_treat_unavailable_as_and_a_template_drops_it(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    await set_state(hass, "off")
+    for extra, stored in (
+        ({"treat_unavailable_as": "met"}, "met"),
+        ({"treat_unavailable_as": "met", "template": "{{ true }}", "entity_id": None}, None),
+    ):
+        flow = await hass.config_entries.subentries.async_init(
+            (entry.entry_id, "rule"), context={"source": config_entries.SOURCE_USER}
+        )
+        given = await _flow_input(**extra)
+        given = {key: value for key, value in given.items() if value is not None}
+        result = await hass.config_entries.subentries.async_configure(flow["flow_id"], given)
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        assert result["data"].get("treat_unavailable_as") == stored

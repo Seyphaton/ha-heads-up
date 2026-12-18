@@ -2116,3 +2116,10 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Context: after 3.1.0 the maintainer picked the candidates "Phase 13" (history) and "Phase 14" (watch rules for many entities, reopens D-057) for deeper planning. Plan: `docs/dev/roadmap/PLAN-history-multi-rules.md`.
 - Decisions (maintainer): history gets persistence, an age limit and Message Log filters, and no new card. A multi-entity rule picks entities by entity ID pattern and filters (label, area, device class, exclude list). One banner per entity or one summary banner is chosen per rule. A time-based condition is wanted ("some kind of for xx minutes"); the plan proposes `older_than`, to be confirmed.
 - Not decided: approval to build either phase, their order (proposed: history first), and the proposals marked in the plan.
+
+## D-323 Phase 26: unavailable in watch rules, `for` over restarts, 7 days (2026-12-18, maintainer)
+- Context: steps 1 to 3 of the extension list given for conditions (D-322 planning). Maintainer: "approved 1-3".
+- Decisions: (1) watch rules get `treat_unavailable_as` like action conditions. (2) The start of a `for` wait is stored, so a restart or reload continues it; the time Home Assistant was off counts as true. Supersedes the restart part of D-066. (3) `for` may be up to 7 days.
+- Build details decided without a question: the first real value after a restart decides; an unavailable or unloaded entity keeps the stored start; a wait that ran out while down shows after Home Assistant has started; a rule that had finished its wait shows at setup without events; editing a rule or calling again starts a new wait; the stored key is `waits` in the banner store, with no version change; the rule form offers both values through the flow and the panel offers hide or met.
+- Parity (rule 9): actions and watch rules both have all three.
+- Gate log: 2026-12-18 Phase 26 approved.

@@ -2,6 +2,17 @@
 
 All notable changes are listed here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/). Only releases are listed; the 1.0.0 pre-releases are summarized under 1.0.0, and the 2.1.0 and 3.0.0 pre-releases under 3.0.0, and the 3.1.0 pre-releases under 3.1.0.
 
+## [Unreleased]
+
+### Added
+
+- Watch rules have the field "When the entity is unavailable". Set it to "Condition is met" to show a banner for a device that dropped off. Restart Home Assistant after the update.
+
+### Changed
+
+- `for` can be up to 7 days, in actions and watch rules (before: 24 hours). A message with a long `for` also needs a longer `timeout`.
+- A restart or reload no longer starts a `for` wait again. The wait continues, and the time Home Assistant was off counts.
+
 ## [3.1.0] - 2026-12-13
 
 ### Before you upgrade

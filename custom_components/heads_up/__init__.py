@@ -9,6 +9,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
 from .binary_sensor import audience_entity_ids, notify_audiences_changed
@@ -72,6 +73,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: HeadsUpConfigEntry) -> b
     if manager.hub is not None:
         await manager.hub.async_start(set(manager.banners) | set(manager.rules))
     entry.runtime_data = manager
+    # Runs at once when Home Assistant is already up (HA_API_NOTES).
+    entry.async_on_unload(async_at_started(hass, manager.async_ready))
     follow_renames(hass, entry)
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
     if manager.hub is not None:

@@ -330,6 +330,12 @@
         "always": "Immer hier",
         "never": "Nie hier"
       }
+    },
+    "treat_unavailable_as": {
+      "options": {
+        "met": "Bedingung ist erfüllt",
+        "not_met": "Bedingung ist nicht erfüllt"
+      }
     }
   },
   "entity": {
@@ -983,6 +989,7 @@
             "operator": "Bedingung",
             "state": "Zustand",
             "attribute": "Attribut",
+            "treat_unavailable_as": "Wenn die Entität nicht verfügbar ist",
             "template": "Vorlage",
             "for": "Bedingung muss gelten für",
             "message": "Nachricht",
@@ -1013,8 +1020,9 @@
             "operator": "Wie die Entität (oder ihr Attribut) mit den Werten unten verglichen wird.",
             "state": "„Ist gleich“, „Ist ungleich“, „Enthält“ und „Enthält nicht“ nehmen einen oder mehrere Werte (Standard: on für „Ist gleich“ und „Ist ungleich“). „Über“ und „Unter“ nehmen eine Zahl; „Zwischen“ nimmt zwei, erst niedrig, dann hoch, beide eingeschlossen. „Ist leer“ und „Ist nicht leer“ brauchen keinen Wert.",
             "attribute": "Dieses Attribut statt des Zustands vergleichen.",
+            "treat_unavailable_as": "Optional. Leer: Das Banner ist ausgeblendet, solange die Entität nicht verfügbar oder unbekannt ist. Bedingung ist erfüllt: Das zählt als Treffer, zusätzlich zum normalen Vergleich. Nicht mit einer Vorlage.",
             "template": "Statt einer Entität: eine Home-Assistant-Vorlage, die wahr ist, solange das Banner erscheinen soll. Lass Bedingung, Zustand und Attribut leer.",
-            "for": "Optional. Das Banner erscheint erst, nachdem die Bedingung so lange ohne Unterbrechung gegolten hat, bis zu 24 Stunden. Leer: sofort. Nach einem Neustart beginnt die Wartezeit neu.",
+            "for": "Optional. Das Banner erscheint erst, nachdem die Bedingung so lange ohne Unterbrechung gegolten hat, bis zu 7 Tagen. Leer: sofort. Ein Neustart startet die Wartezeit nicht neu.",
             "title": "Optionale Überschrift, bis 100 Zeichen.",
             "people": "Nur diesen Personen zeigen. Leer: allen.",
             "dismissible": "Aus: keine Schließen-Schaltfläche, das Banner bleibt, solange die Bedingung wahr ist. An: Jeder Benutzer kann es ausblenden, bis die Bedingung falsch und wieder wahr wird.",
@@ -1044,6 +1052,7 @@
             "operator": "Bedingung",
             "state": "Zustand",
             "attribute": "Attribut",
+            "treat_unavailable_as": "Wenn die Entität nicht verfügbar ist",
             "template": "Vorlage",
             "for": "Bedingung muss gelten für",
             "message": "Nachricht",
@@ -1073,8 +1082,9 @@
             "operator": "Wie die Entität (oder ihr Attribut) mit den Werten unten verglichen wird.",
             "state": "„Ist gleich“, „Ist ungleich“, „Enthält“ und „Enthält nicht“ nehmen einen oder mehrere Werte (Standard: on für „Ist gleich“ und „Ist ungleich“). „Über“ und „Unter“ nehmen eine Zahl; „Zwischen“ nimmt zwei, erst niedrig, dann hoch, beide eingeschlossen. „Ist leer“ und „Ist nicht leer“ brauchen keinen Wert.",
             "attribute": "Dieses Attribut statt des Zustands vergleichen.",
+            "treat_unavailable_as": "Optional. Leer: Das Banner ist ausgeblendet, solange die Entität nicht verfügbar oder unbekannt ist. Bedingung ist erfüllt: Das zählt als Treffer, zusätzlich zum normalen Vergleich. Nicht mit einer Vorlage.",
             "template": "Statt einer Entität: eine Home-Assistant-Vorlage, die wahr ist, solange das Banner erscheinen soll. Lass Bedingung, Zustand und Attribut leer.",
-            "for": "Optional. Das Banner erscheint erst, nachdem die Bedingung so lange ohne Unterbrechung gegolten hat, bis zu 24 Stunden. Leer: sofort. Nach einem Neustart beginnt die Wartezeit neu.",
+            "for": "Optional. Das Banner erscheint erst, nachdem die Bedingung so lange ohne Unterbrechung gegolten hat, bis zu 7 Tagen. Leer: sofort. Ein Neustart startet die Wartezeit nicht neu.",
             "title": "Optionale Überschrift, bis 100 Zeichen.",
             "people": "Nur diesen Personen zeigen. Leer: allen.",
             "dismissible": "Aus: keine Schließen-Schaltfläche, das Banner bleibt, solange die Bedingung wahr ist. An: Jeder Benutzer kann es ausblenden, bis die Bedingung falsch und wieder wahr wird.",
@@ -1104,7 +1114,7 @@
         "state_count": "„Über“ und „Unter“ brauchen eine Zahl, „Zwischen“ braucht zwei.",
         "state_not_numeric": "Gib für diese Bedingung nur Zahlen ein.",
         "state_required": "Gib mindestens einen Wert ein.",
-        "for_too_long": "Verwende 24 Stunden oder weniger.",
+        "for_too_long": "Verwende 7 Tage oder weniger.",
         "snoozable_needs_dismissible": "„Zurückstellbar“ benötigt, dass „Schließbar“ an ist.",
         "entity_and_template": "Verwende eine Entität oder eine Vorlage, nicht beides.",
         "entity_or_template_required": "Wähle eine Entität oder gib eine Vorlage ein.",

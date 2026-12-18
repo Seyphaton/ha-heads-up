@@ -80,6 +80,14 @@ describe("watch rule form", () => {
     expect(toFlowData(empty).state).toBeUndefined();
   });
 
+  it("stores what an unavailable entity counts as, only for an entity rule", () => {
+    const values = { ...blankValues(), name: "A", entity_id: "light.a", message: "x", unavailable: "met" };
+    expect(toFlowData(values).treat_unavailable_as).toBe("met");
+    expect(fromRule({ name: "A", data: toFlowData(values) }).unavailable).toBe("met");
+    expect(toFlowData({ ...values, kind: "template", template: "{{ true }}" }).treat_unavailable_as).toBeUndefined();
+    expect(toFlowData({ ...values, unavailable: "" }).treat_unavailable_as).toBeUndefined();
+  });
+
   it("leaves unset optional fields out", () => {
     const data = toFlowData({ ...blankValues(), name: "A", entity_id: "light.a", message: "x" });
     for (const key of ["title", "icon", "image", "color", "icon_url", "subtitle", "progress", "attribute", "for", "dismiss_scope", "snoozable", "snooze_scope", "snooze_options", "actions"]) {

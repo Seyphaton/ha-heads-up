@@ -185,7 +185,7 @@ Snooze needs `dismissible: true`. The card runs a button's `action` itself, so a
 |---|---|---|
 | `entity_id` | required unless `template` is set | The entity to watch. It must exist when you call the action. |
 | `template` | none | A Home Assistant template. The condition holds while it renders true (`true`, `on`, `yes`, `1`). It cannot be combined with `entity_id`, `operator`, `state` or `attribute`. |
-| `for` | none | How long the condition must hold without a break before the message shows, for example `{minutes: 5}` or `"00:05:00"`. From 1 second to 24 hours. See below. |
+| `for` | none | How long the condition must hold without a break before the message shows, for example `{minutes: 5}` or `"00:05:00"`. From 1 second to 7 days. See below. |
 | `operator` | `equals` | How to compare. See the table below. |
 | `state` | `"on"` for `equals` and `not_equals`; required for the others except `empty` and `not_empty`, which ignore it | The value or values to compare with. |
 | `treat_unavailable_as` | none | `met` or `not_met`: what an `unavailable` or `unknown` entity counts as. Left out, it changes nothing. Not with `template`. |
@@ -218,9 +218,10 @@ What happens:
 
 - The message shows only after the condition has been true for the whole `for` time. If it turns false first, the wait starts again the next time it is true. While it waits the response status is `waiting`.
 - Once shown, the message follows the condition as usual: `mode: once` ends it, `mode: recurring` hides it and waits `for` again the next time.
-- After a Home Assistant restart or an integration reload, a message that was already shown stays. A message that was still waiting starts its wait again from the restart.
+- After a Home Assistant restart or an integration reload, a message that was already shown stays. A message that was still waiting continues its wait. The time in between counts, although Heads Up cannot see what happened then.
+- The first real value after the restart decides. If the condition is false, the wait ends. If it is true and the time is up, the message shows.
 - If the entity is `unavailable` or `unknown` when the wait ends, nothing is shown; the wait starts again when it has a matching state.
-- Keep `for` shorter than `timeout`, which keeps running during the wait.
+- Keep `for` shorter than `timeout`, which keeps running during the wait. The shipped default timeout is 24 hours, so set `timeout` when `for` is that long or longer.
 
 #### `template`: any condition you can write
 
@@ -571,7 +572,7 @@ Response data: `entries`, a list of `time`, `message_id`, `channel`, `recipient`
 | Heads Up is not set up. Add the integration first. | The integration is not added or is disabled. |
 | Heads Up already holds N banners and none can be evicted. | The limit is reached and every message is `critical`, or eviction is turned off. |
 | Condition entity X does not exist. | `condition.entity_id` names an entity Home Assistant does not know. |
-| Validation error on `template`, `for` or an entity field | The template does not parse, `for` is over 24 hours, or `template` is combined with `entity_id`, `operator`, `state` or `attribute`. |
+| Validation error on `template`, `for` or an entity field | The template does not parse, `for` is over 7 days, or `template` is combined with `entity_id`, `operator`, `state` or `attribute`. |
 | Audience, recipient or policy "X" does not exist. | A name in `audience`, `recipients`, `speakers` or `policy` is unknown. The message lists the valid names. |
 | A sentence naming the field, for example "The field message is required." | A field breaks the rules in the tables above. Nothing is stored. |
 
@@ -642,7 +643,8 @@ The panel's Banner watch rules page has the same form with a switch at the top r
 | State | empty; `on` is used for equals and does not equal | The values to compare with. Above and below take one number, between takes two (low, high). Is empty and is not empty need no value; one you enter is not saved. |
 | Attribute | none | Compare this attribute instead of the state. The value is compared as text; numeric conditions need a number. |
 | Template | none | Use instead of Entity: a Home Assistant template that is true while the banner should show. Leave Condition, State and Attribute empty. `{name}` in the message is then the rule name. |
-| Condition must hold for | none | Optional, up to 24 hours. The banner appears only after the condition has held this long without a break. After a restart the wait starts again. |
+| When the entity is unavailable | hide the banner | Condition is met: `unavailable` or `unknown` counts as a match, next to the normal comparison. Not used with a template. |
+| Condition must hold for | none | Optional, up to 7 days. The banner appears only after the condition has held this long without a break. A restart does not start the wait again. |
 | Message | – | Banner text, up to 1000 characters. `{name}` becomes the entity's name. Home Assistant templates such as `{{ states('input_text.reason') }}` are rendered; the text updates when the entities the template reads change (not for `now()`). |
 | Title | none | Up to 100 characters. |
 | Severity | `warning` | Color, icon and sort order, as for [the action fields](#heads_upnotify). |
@@ -694,7 +696,7 @@ Notes:
 ### What you see
 
 - The banner shows while the condition is true and goes away when it is false. It has no timeout.
-- With "Condition must hold for" set, a true condition first waits. The banner shows after that time, and the "time ago" text counts from then. If the condition turns false first, the wait starts again. Disabling, changing or deleting the rule also starts it again or ends it. For the example "Door open too long" set 5 minutes.
+- With "Condition must hold for" set, a true condition first waits. The banner shows after that time, and the "time ago" text counts from then. If the condition turns false first, the wait starts again. Disabling, changing or deleting the rule also starts it again or ends it. A Home Assistant restart does not: the wait continues, and the time in between counts. For the example "Door open too long" set 5 minutes.
 - While the entity is `unavailable` or `unknown`, or does not exist, the banner is hidden. This includes "does not equal": a rule "is not `on`" does not show for an unavailable entity.
 - A numeric condition hides the banner while the value is not a number. A missing attribute hides it for every condition except equals, where it does not match.
 - A dismissible rule hides the banner for the user who closed it, until the entity leaves the state and enters it again. A restart also brings it back.

@@ -41,6 +41,10 @@ export const STRINGS = {
     f_operator: "Condition",
     f_state: "Value (several: separate with commas)",
     f_attribute: "Attribute (optional, instead of the state)",
+    f_unavailable: "When the entity is unavailable",
+    unavailable_hide: "Hide the banner",
+    unavailable_met: "Condition is met",
+    sentence_unavailable: " It also counts when the entity is unavailable.",
     f_for: "Must hold for, in minutes (optional)",
     f_template: "Template",
     f_message: "Message",
@@ -125,6 +129,10 @@ export const STRINGS = {
     f_operator: "Bedingung",
     f_state: "Wert (mehrere: mit Kommas trennen)",
     f_attribute: "Attribut (optional, statt des Zustands)",
+    f_unavailable: "Wenn die Entität nicht verfügbar ist",
+    unavailable_hide: "Banner ausblenden",
+    unavailable_met: "Bedingung ist erfüllt",
+    sentence_unavailable: " Es zählt auch, wenn die Entität nicht verfügbar ist.",
     f_for: "Muss gelten für, in Minuten (optional)",
     f_template: "Vorlage",
     f_message: "Meldung",
@@ -209,6 +217,10 @@ export const STRINGS = {
     f_operator: "Condition",
     f_state: "Valeur (plusieurs : séparez par des virgules)",
     f_attribute: "Attribut (facultatif, à la place de l'état)",
+    f_unavailable: "Quand l'entité est indisponible",
+    unavailable_hide: "Masquer la bannière",
+    unavailable_met: "La condition est remplie",
+    sentence_unavailable: " Une entité indisponible compte aussi.",
     f_for: "Doit durer, en minutes (facultatif)",
     f_template: "Modèle",
     f_message: "Message",
@@ -293,6 +305,10 @@ export const STRINGS = {
     f_operator: "Condición",
     f_state: "Valor (varios: sepáralos con comas)",
     f_attribute: "Atributo (opcional, en lugar del estado)",
+    f_unavailable: "Cuando la entidad no está disponible",
+    unavailable_hide: "Ocultar el aviso",
+    unavailable_met: "La condición se cumple",
+    sentence_unavailable: " También cuenta si la entidad no está disponible.",
     f_for: "Debe cumplirse durante, en minutos (opcional)",
     f_template: "Plantilla",
     f_message: "Mensaje",
@@ -352,7 +368,7 @@ export function fill(template, params) {
 
 export function blankValues() {
   return {
-    name: "", kind: "entity", entity_id: "", operator: "equals", state: "", attribute: "", for_minutes: "", template: "",
+    name: "", kind: "entity", entity_id: "", operator: "equals", state: "", attribute: "", unavailable: "", for_minutes: "", template: "",
     message: "", title: "", severity: "warning", icon: "", image: "", color: "", icon_url: "", subtitle: "", progress_entity: "", progress_min: "", progress_max: "", progress_interval: "", actions: [], tap_action: null, tap_problem: "", who: "everyone", audience: "", people: [],
     dismissible: false, dismiss_scope: "", snoozable: "", snooze_scope: "", snooze_minutes: [], snooze_custom: false, policy: "", enabled: true,
   };
@@ -371,6 +387,7 @@ export function fromRule(rule) {
     operator: d.operator || "equals",
     state: (d.state || []).join(", "),
     attribute: text(d.attribute),
+    unavailable: text(d.treat_unavailable_as),
     for_minutes: d.for ? String(Math.round(d.for / 60)) : "",
     template: text(d.template),
     message: text(d.message),
@@ -423,6 +440,7 @@ export function toFlowData(values, own) {
     data.operator = values.operator;
     if (!NO_VALUE.includes(values.operator)) data.state = splitValues(values.state);
     if (values.attribute.trim()) data.attribute = values.attribute.trim();
+    if (values.unavailable) data.treat_unavailable_as = values.unavailable;
   }
   const minutes = Number(values.for_minutes);
   if (values.for_minutes !== "" && minutes > 0) data.for = { hours: Math.floor(minutes / 60), minutes: Math.floor(minutes % 60), seconds: Math.round((minutes % 1) * 60) };
@@ -497,7 +515,7 @@ export function sentence(values, t) {
   const forText = Number(values.for_minutes) > 0 ? fill(t.sentence_for, { n: values.for_minutes }) : "";
   if (values.kind === "template") return fill(t.sentence_template, { message: values.message, severity }) + forText;
   const value = NO_VALUE.includes(values.operator) ? "" : splitValues(values.state).join(", ") || "on";
-  return fill(t.sentence_entity, { message: values.message, severity, entity: values.entity_id || "…", operator: t.operators[values.operator], value }).replace(" .", ".") + forText;
+  return fill(t.sentence_entity, { message: values.message, severity, entity: values.entity_id || "…", operator: t.operators[values.operator], value }).replace(" .", ".") + (values.unavailable === "met" ? t.sentence_unavailable : "") + forText;
 }
 
 const CSS = `
@@ -598,7 +616,7 @@ export function mount(container, ctx) {
     const policy = !d.policy ? t.policy_all : d.policy === "none" ? t.policy_none : policyName(d.policy);
     body.append(
       ui.facts([
-        [t.d_when, (d.template ? d.template : conditionText(d, t)) + (d.for ? fill(t.sentence_for, { n: Math.round(d.for / 60) }) : "")],
+        [t.d_when, (d.template ? d.template : conditionText(d, t)) + (d.treat_unavailable_as === "met" && !d.template ? t.sentence_unavailable : "") + (d.for ? fill(t.sentence_for, { n: Math.round(d.for / 60) }) : "")],
         [t.f_message, shown],
         [t.d_who, whoText(d)],
         [t.f_policy, policy],
@@ -755,8 +773,12 @@ export function mount(container, ctx) {
       box.append(ui.field(t.f_operator, ui.selectInput(OPERATORS.map((o) => ({ value: o, label: t.operators[o] })), values.operator, (v) => { values.operator = v; again(); })));
       if (!NO_VALUE.includes(values.operator)) box.append(text("state", t.f_state));
       box.append(text("attribute", t.f_attribute));
+      // "not_met" is what a rule does anyway; it stays selectable only when the stored rule has it.
+      const unavailable = [{ value: "", label: t.unavailable_hide }, { value: "met", label: t.unavailable_met }];
+      if (values.unavailable === "not_met") unavailable.push({ value: "not_met", label: t.unavailable_hide });
+      box.append(ui.field(t.f_unavailable, ui.selectInput(unavailable, values.unavailable, (v) => { values.unavailable = v; paint(); })));
     }
-    box.append(ui.field(t.f_for, ui.numberInput(values.for_minutes, (v) => { values.for_minutes = Number.isNaN(v) ? "" : String(v); paint(); }, { min: 0, max: 1440, step: "any" })));
+    box.append(ui.field(t.f_for, ui.numberInput(values.for_minutes, (v) => { values.for_minutes = Number.isNaN(v) ? "" : String(v); paint(); }, { min: 0, max: 10080, step: "any" })));
 
     box.append(el("h3", { className: "sec", textContent: t.sec_what }));
     const msg = el("textarea", { value: values.message, rows: 3 });

@@ -330,6 +330,12 @@
         "always": "Always here",
         "never": "Never here"
       }
+    },
+    "treat_unavailable_as": {
+      "options": {
+        "met": "Condition is met",
+        "not_met": "Condition is not met"
+      }
     }
   },
   "entity": {
@@ -983,6 +989,7 @@
             "operator": "Condition",
             "state": "State",
             "attribute": "Attribute",
+            "treat_unavailable_as": "When the entity is unavailable",
             "template": "Template",
             "for": "Condition must hold for",
             "message": "Message",
@@ -1013,8 +1020,9 @@
             "operator": "How the entity (or its attribute) is compared with the values below.",
             "state": "Equals, does not equal, contains and does not contain take one or more values (default: on for equals and does not equal). Above and below take one number; between takes two, low then high, both included. Is empty and is not empty need no value.",
             "attribute": "Compare this attribute instead of the state.",
+            "treat_unavailable_as": "Optional. Empty: the banner is hidden while the entity is unavailable or unknown. Condition is met: that counts as a match, next to the normal comparison. Not used with a template.",
             "template": "Instead of an entity: a Home Assistant template that is true while the banner should show. Leave Condition, State and Attribute empty.",
-            "for": "Optional. The banner appears only after the condition has held this long without a break, up to 24 hours. Empty: right away. After a restart the wait starts again.",
+            "for": "Optional. The banner appears only after the condition has held this long without a break, up to 7 days. Empty: right away. A restart does not start the wait again.",
             "title": "Optional heading, up to 100 characters.",
             "people": "Show only to these people. Empty: everyone.",
             "dismissible": "Off: no close button, the banner stays while the condition is true. On: each user can hide it until the condition turns false and true again.",
@@ -1044,6 +1052,7 @@
             "operator": "Condition",
             "state": "State",
             "attribute": "Attribute",
+            "treat_unavailable_as": "When the entity is unavailable",
             "template": "Template",
             "for": "Condition must hold for",
             "message": "Message",
@@ -1073,8 +1082,9 @@
             "operator": "How the entity (or its attribute) is compared with the values below.",
             "state": "Equals, does not equal, contains and does not contain take one or more values (default: on for equals and does not equal). Above and below take one number; between takes two, low then high, both included. Is empty and is not empty need no value.",
             "attribute": "Compare this attribute instead of the state.",
+            "treat_unavailable_as": "Optional. Empty: the banner is hidden while the entity is unavailable or unknown. Condition is met: that counts as a match, next to the normal comparison. Not used with a template.",
             "template": "Instead of an entity: a Home Assistant template that is true while the banner should show. Leave Condition, State and Attribute empty.",
-            "for": "Optional. The banner appears only after the condition has held this long without a break, up to 24 hours. Empty: right away. After a restart the wait starts again.",
+            "for": "Optional. The banner appears only after the condition has held this long without a break, up to 7 days. Empty: right away. A restart does not start the wait again.",
             "title": "Optional heading, up to 100 characters.",
             "people": "Show only to these people. Empty: everyone.",
             "dismissible": "Off: no close button, the banner stays while the condition is true. On: each user can hide it until the condition turns false and true again.",
@@ -1104,7 +1114,7 @@
         "state_count": "Above and below need one number, between needs two.",
         "state_not_numeric": "Enter numbers only for this condition.",
         "state_required": "Enter at least one value.",
-        "for_too_long": "Use 24 hours or less.",
+        "for_too_long": "Use 7 days or less.",
         "snoozable_needs_dismissible": "Snoozable needs Dismissible to be on.",
         "entity_and_template": "Use an entity or a template, not both.",
         "entity_or_template_required": "Choose an entity or enter a template.",

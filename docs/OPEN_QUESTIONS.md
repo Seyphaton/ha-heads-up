@@ -55,7 +55,7 @@
 ## Phase 10: `for` and template conditions
 - Not verified on the dev HA or in the rule form UI: the "Condition must hold for" field (duration selector wording, validation message), a real wait over several minutes, a template condition through the REST action. `make dev-smoke` was not extended.
 - Templates in watch rules are not built (maintainer scope: `create_banner` only).
-- A waiting banner (or a rule true at setup) restarts its wait after a restart; storing the start of the wait would avoid the delay (D-066).
+- A `for` wait continues after a restart and counts the downtime as true (D-323). Not checked on a running instance with a slow integration.
 - A downgrade to a version without `condition.template` fails to load stored banners with a template condition (DESIGN §19.3).
 
 ## Phase 11: empty operators
@@ -63,7 +63,6 @@
 - Not built: a trigger for the moment a value changes (conditions describe a state, not a change).
 
 ## Roadmap candidates (maintainer-chosen order, none approved yet)
-- Still open from the Phase 12 idea: store the start of a condition `for` wait so a restart does not restart it (D-066). Buttons and snooze are built (Phase 12, below).
 - Phase 13 candidate: bounded, restart-safe history of created, cleared, dismissed, expired and snoozed banners, readable over WebSocket and optionally shown in the card.
 - Phase 14 candidate: watch rules by entity pattern, label, area or device class (reopens D-057); one banner per match or a summary, chosen per rule (D-322). Plan for this and Phase 13: `docs/dev/roadmap/PLAN-history-multi-rules.md`.
 - Phase 15 (design only, branch `design/notification-hub`, not merged): notification hub. Decisions D-075 to D-082, full record in `docs/dev/HUB_DESIGN.md`. Open items are listed under "Phase 15: notification hub" below.

@@ -147,7 +147,7 @@ _STATE_ERRORS = {
 def _for_seconds(value: timedelta) -> int:
     seconds = round(value.total_seconds())
     if seconds < 0 or seconds > MAX_FOR_SECONDS:
-        raise vol.Invalid("for must be between 1 second and 24 hours")
+        raise vol.Invalid("for must be between 1 second and 7 days")
     return seconds
 
 

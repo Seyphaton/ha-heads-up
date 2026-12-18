@@ -77,7 +77,15 @@ from .hub.flows import (
     RecipientProfileSubentryFlow,
 )
 from .hub.identity import NAME_PREFIX
-from .services import ACTIONS_SCHEMA, COLOR, IMAGE, PROGRESS, SUBTITLE, TAP_ACTION_SCHEMA
+from .services import (
+    ACTIONS_SCHEMA,
+    COLOR,
+    IMAGE,
+    PROGRESS,
+    SUBTITLE,
+    TAP_ACTION_SCHEMA,
+    UNAVAILABLE_AS,
+)
 
 
 class HeadsUpConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -257,6 +265,12 @@ _RULE_SCHEMA = vol.Schema(
         # No prefilled value: an empty field means "on" for equals and not_equals (D-068).
         vol.Optional("state"): TextSelector(TextSelectorConfig(multiple=True)),
         vol.Optional("attribute"): TextSelector(),
+        # Left out, an unavailable entity hides the banner (D-053, D-323).
+        vol.Optional("treat_unavailable_as"): SelectSelector(
+            SelectSelectorConfig(
+                options=list(UNAVAILABLE_AS), translation_key="treat_unavailable_as"
+            )
+        ),
         # Plain text, not TemplateSelector: that one rejects a bad template before our own error.
         vol.Optional("template"): TextSelector(TextSelectorConfig(multiline=True)),
         vol.Optional("for"): DurationSelector(DurationSelectorConfig(enable_day=True)),
@@ -315,7 +329,7 @@ def _rule_data(user_input: dict[str, Any]) -> dict[str, Any]:
     template = (data.pop("template", None) or "").strip()
     if template:
         # A template replaces the entity and everything compared on it.
-        for key in ("entity_id", "operator", "state", "attribute"):
+        for key in ("entity_id", "operator", "state", "attribute", "treat_unavailable_as"):
             data.pop(key, None)
         data["template"] = template
     elif states := _states(user_input):
