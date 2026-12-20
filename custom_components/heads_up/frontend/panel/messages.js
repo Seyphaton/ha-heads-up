@@ -4,6 +4,22 @@ export const STRINGS = {
   en: {
     filter_audience: "Messages sent to {name}: {n} of {total} in the log.",
     filter_none: "No message sent to {name} is in the log any more.",
+    filter_text: "Search title, text or ID",
+    filter_severity: "Severity",
+    filter_any: "All",
+    filter_source: "Source",
+    source_rule: "Watch rule",
+    source_call: "Action call",
+    filter_state: "State",
+    state_active: "Showing",
+    state_ended: "Ended",
+    state_acknowledged: "Acknowledged",
+    filter_channel: "Channel",
+    filter_from: "From",
+    filter_to: "To",
+    filter_clear: "Clear filters",
+    filter_count: "{n} of {total} messages match.",
+    filter_empty: "No message matches the filters.",
     show_all: "Show all",
     inactive: "inactive",
     tap_hint: "Select a message to see where it was delivered.",
@@ -47,6 +63,22 @@ export const STRINGS = {
   de: {
     filter_audience: "Meldungen an {name}: {n} von {total} im Protokoll.",
     filter_none: "Keine Meldung an {name} ist mehr im Protokoll.",
+    filter_text: "Titel, Text oder ID suchen",
+    filter_severity: "Dringlichkeit",
+    filter_any: "Alle",
+    filter_source: "Herkunft",
+    source_rule: "Überwachungsregel",
+    source_call: "Aktionsaufruf",
+    filter_state: "Zustand",
+    state_active: "Wird angezeigt",
+    state_ended: "Beendet",
+    state_acknowledged: "Bestätigt",
+    filter_channel: "Kanal",
+    filter_from: "Von",
+    filter_to: "Bis",
+    filter_clear: "Filter zurücksetzen",
+    filter_count: "{n} von {total} Meldungen passen.",
+    filter_empty: "Keine Meldung passt zu den Filtern.",
     show_all: "Alle zeigen",
     inactive: "inaktiv",
     tap_hint: "Wähle eine Meldung, um zu sehen, wohin sie zugestellt wurde.",
@@ -90,6 +122,22 @@ export const STRINGS = {
   fr: {
     filter_audience: "Messages envoyés à {name} : {n} sur {total} dans le journal.",
     filter_none: "Aucun message envoyé à {name} n'est encore dans le journal.",
+    filter_text: "Chercher titre, texte ou ID",
+    filter_severity: "Gravité",
+    filter_any: "Tous",
+    filter_source: "Origine",
+    source_rule: "Règle de surveillance",
+    source_call: "Appel d'action",
+    filter_state: "État",
+    state_active: "Affiché",
+    state_ended: "Terminé",
+    state_acknowledged: "Acquitté",
+    filter_channel: "Canal",
+    filter_from: "Du",
+    filter_to: "Au",
+    filter_clear: "Effacer les filtres",
+    filter_count: "{n} messages sur {total} correspondent.",
+    filter_empty: "Aucun message ne correspond aux filtres.",
     show_all: "Tout afficher",
     inactive: "inactif",
     tap_hint: "Choisissez un message pour voir où il a été livré.",
@@ -133,6 +181,22 @@ export const STRINGS = {
   es: {
     filter_audience: "Mensajes enviados a {name}: {n} de {total} en el registro.",
     filter_none: "Ningún mensaje enviado a {name} sigue en el registro.",
+    filter_text: "Buscar título, texto o ID",
+    filter_severity: "Gravedad",
+    filter_any: "Todos",
+    filter_source: "Origen",
+    source_rule: "Regla de vigilancia",
+    source_call: "Llamada a la acción",
+    filter_state: "Estado",
+    state_active: "Mostrándose",
+    state_ended: "Terminado",
+    state_acknowledged: "Confirmado",
+    filter_channel: "Canal",
+    filter_from: "Desde",
+    filter_to: "Hasta",
+    filter_clear: "Quitar filtros",
+    filter_count: "{n} de {total} mensajes coinciden.",
+    filter_empty: "Ningún mensaje coincide con los filtros.",
     show_all: "Mostrar todo",
     inactive: "inactivo",
     tap_hint: "Elige un mensaje para ver dónde se entregó.",
@@ -245,6 +309,11 @@ const CSS = `
 .hu-messages h2 { font-size: 16px; margin: 0 0 8px; }
 .hu-messages .filter { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 10px 0 4px; padding: 8px 12px; border-radius: 8px; background: var(--secondary-background-color); font-size: 14px; }
 .hu-messages .filter button { min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--divider-color); background: transparent; color: var(--primary-text-color); font: inherit; cursor: pointer; }
+.hu-messages .filters { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 10px 0 4px; }
+.hu-messages .filters label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--secondary-text-color); }
+.hu-messages .filters input, .hu-messages .filters select { min-height: 40px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); font: inherit; }
+.hu-messages .filters .text { flex: 1 1 220px; }
+.hu-messages .filters .text input { width: 100%; box-sizing: border-box; }
 .hu-messages ul { list-style: none; margin: 0; padding: 0; }
 .hu-messages .msgs li { margin-top: 8px; }
 .hu-messages button.row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; min-height: 56px; padding: 10px 12px; border: 1px solid var(--divider-color); border-radius: 10px; background: var(--secondary-background-color, transparent); color: var(--primary-text-color); font: inherit; cursor: pointer; }
@@ -278,6 +347,33 @@ const CSS = `
 export function timerName(row, t) {
   const text = { escalation: t.timer_escalation, reminder: t.timer_reminder, deliver: t.timer_deliver }[row.type];
   return text ? fill(text, { policy: row.policy }) : row.policy;
+}
+
+export const NO_FILTER = { text: "", severity: "", source: "", state: "", channel: "", from: "", to: "" };
+
+export function hasFilter(filter) {
+  return Object.values(filter).some(Boolean);
+}
+
+// The messages that match every filled filter (D-324). Dates are days in the browser's time zone.
+export function filterMessages(list, filter) {
+  const text = filter.text.trim().toLowerCase();
+  const from = filter.from ? new Date(`${filter.from}T00:00:00`).getTime() : null;
+  const to = filter.to ? new Date(`${filter.to}T23:59:59.999`).getTime() : null;
+  return list.filter((m) => {
+    if (text && ![m.title, m.message, m.id].some((v) => String(v ?? "").toLowerCase().includes(text))) return false;
+    if (filter.severity && m.severity !== filter.severity) return false;
+    if (filter.source === "rule" && m.source !== "rule") return false;
+    if (filter.source === "call" && m.source === "rule") return false;
+    if (filter.state === "active" && !m.active) return false;
+    if (filter.state === "ended" && !m.ended) return false;
+    if (filter.state === "acknowledged" && !(m.states || []).some((x) => x.state === "acknowledged")) return false;
+    if (filter.channel && !(m.delivered_channels || []).includes(filter.channel)) return false;
+    const created = Date.parse(m.created_at);
+    if (from !== null && !(created >= from)) return false;
+    if (to !== null && !(created <= to)) return false;
+    return true;
+  });
 }
 
 // The messages that were sent to an audience, by its key.
@@ -412,9 +508,87 @@ export function mount(container, ctx) {
     sheet.replaceChildren(head, traceBody());
   }
 
+  // The filter bar and the list are built once, so the refresh does not take the focus from a
+  // field that is being typed in; it only repaints the rows.
+  let box = null;
+  let filter = { ...NO_FILTER };
+  let rowsHost = null;
+  let channelSelect = null;
+  let channelKey = "";
+
+  function field(name, control, extra = "") {
+    return el("label", { className: extra }, [document.createTextNode(name), control]);
+  }
+
+  function dropdown(options, value, onChange) {
+    const node = el("select", {}, options.map(([v, text]) => el("option", { value: v, textContent: text })));
+    node.value = value;
+    node.addEventListener("change", () => onChange(node.value));
+    return node;
+  }
+
+  function buildFilters() {
+    const set = (key) => (value) => {
+      filter = { ...filter, [key]: value };
+      paintRows();
+    };
+    const any = ["", t.filter_any];
+    const text = el("input", { type: "search", placeholder: t.filter_text });
+    text.setAttribute("aria-label", t.filter_text);
+    text.addEventListener("input", () => set("text")(text.value));
+    channelSelect = el("select");
+    channelSelect.addEventListener("change", () => set("channel")(channelSelect.value));
+    const from = el("input", { type: "date" });
+    from.addEventListener("change", () => set("from")(from.value));
+    const to = el("input", { type: "date" });
+    to.addEventListener("change", () => set("to")(to.value));
+    const clear = el("button", { type: "button", textContent: t.filter_clear });
+    clear.addEventListener("click", () => {
+      filter = { ...NO_FILTER };
+      text.value = from.value = to.value = "";
+      for (const node of bar.querySelectorAll("select")) node.value = "";
+      paintRows();
+    });
+    const bar = el("div", { className: "filters" }, [
+      field(t.filter_text, text, "text"),
+      field(t.filter_severity, dropdown([any, ...Object.keys(s.severity).map((k) => [k, s.severity[k]])], "", set("severity"))),
+      field(t.filter_source, dropdown([any, ["rule", t.source_rule], ["call", t.source_call]], "", set("source"))),
+      field(t.filter_state, dropdown([any, ["active", t.state_active], ["ended", t.state_ended], ["acknowledged", t.state_acknowledged]], "", set("state"))),
+      field(t.filter_channel, channelSelect),
+      field(t.filter_from, from),
+      field(t.filter_to, to),
+      el("div", { style: "align-self:flex-end" }, [clear]),
+    ]);
+    return bar;
+  }
+
+  // The channels that appear in the list, so the filter offers only those.
+  function paintChannels() {
+    const found = [...new Set(list.flatMap((m) => m.delivered_channels || []))].sort();
+    const key = found.join("|");
+    if (key === channelKey) return;
+    channelKey = key;
+    channelSelect.replaceChildren(el("option", { value: "", textContent: t.filter_any }), ...found.map((c) => el("option", { value: c, textContent: fmt.channelName(c, s) })));
+    channelSelect.value = found.includes(filter.channel) ? filter.channel : "";
+  }
+
   function renderList() {
-    const box = el("section", {}, [el("h2", { textContent: t.recent }), el("div", { className: "sub", textContent: t.tap_hint }), el("div", { className: "sub", textContent: t.recent_hint })]);
-    const shown = audience ? byAudience(list, audience) : list;
+    if (!box) {
+      rowsHost = el("div");
+      box = el("section", {}, [el("h2", { textContent: t.recent }), el("div", { className: "sub", textContent: t.tap_hint }), el("div", { className: "sub", textContent: t.recent_hint }), buildFilters(), rowsHost]);
+      const refresh = el("button", { type: "button", className: "refresh", textContent: t.refresh });
+      refresh.addEventListener("click", load);
+      box.append(refresh);
+      listHost.replaceChildren(box);
+    }
+    paintChannels();
+    paintRows();
+  }
+
+  function paintRows() {
+    const matching = filterMessages(list, filter);
+    const shown = audience ? byAudience(matching, audience) : matching;
+    const parts = [];
     if (audience) {
       const name = audienceNames[audience] || audience;
       const all = el("button", { type: "button", textContent: t.show_all });
@@ -424,7 +598,10 @@ export function mount(container, ctx) {
         renderList();
       });
       const text = shown.length ? fill(t.filter_audience, { name, n: shown.length, total: list.length }) : fill(t.filter_none, { name });
-      box.append(el("div", { className: "filter" }, [el("span", { textContent: text }), all]));
+      parts.push(el("div", { className: "filter" }, [el("span", { textContent: text }), all]));
+    }
+    if (hasFilter(filter) && list.length) {
+      parts.push(el("div", { className: "sub", textContent: matching.length ? fill(t.filter_count, { n: matching.length, total: list.length }) : t.filter_empty }));
     }
     const ul = el("ul", { className: "msgs" });
     if (list.length === 0) ul.append(el("li", { className: "sub", textContent: t.none }));
@@ -443,11 +620,7 @@ export function mount(container, ctx) {
       row.addEventListener("click", () => select(message.id));
       ul.append(el("li", {}, [row]));
     }
-    box.append(ul);
-    const refresh = el("button", { type: "button", className: "refresh", textContent: t.refresh });
-    refresh.addEventListener("click", load);
-    box.append(refresh);
-    listHost.replaceChildren(box);
+    rowsHost.replaceChildren(...parts, ul);
   }
 
   async function select(id) {

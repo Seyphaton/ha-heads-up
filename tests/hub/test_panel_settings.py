@@ -51,6 +51,7 @@ async def test_get_returns_every_option_the_layout_and_the_token(
         "dedupe_seconds": 30,
         "trace_entries": 500,
         "recent_messages": 100,
+        "history_days": 30,
     }
     assert [s["name"] for s in result["layout"]] == [
         "sidebar",

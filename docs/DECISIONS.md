@@ -2123,3 +2123,10 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Build details decided without a question: the first real value after a restart decides; an unavailable or unloaded entity keeps the stored start; a wait that ran out while down shows after Home Assistant has started; a rule that had finished its wait shows at setup without events; editing a rule or calling again starts a new wait; the stored key is `waits` in the banner store, with no version change; the rule form offers both values through the flow and the panel offers hide or met.
 - Parity (rule 9): actions and watch rules both have all three.
 - Gate log: 2026-12-18 Phase 26 approved.
+
+## D-324 Phase 13 gate answers and build: message history (2026-12-21, maintainer)
+- Context: plan `docs/dev/roadmap/PLAN-history-multi-rules.md`. The maintainer said "build rest first, pull request later" and chose Phase 13 before Phase 14, `older_than` inside Phase 14, and a default of 30 days.
+- Decisions: (1) one new store `heads_up.history` for the recent messages and the activity log, saved with a delay. (2) New option `history_days`, default 30, 1 to 365. (3) Message Log filters: text, severity, source, state, channel and dates, in the browser. (4) Clear history also clears this store, except messages that still show. (5) No new card: the inbox covers viewers.
+- Build details decided without a question: a stored message that no longer shows ends with the reason `ended_while_stopped`; a restored message keeps its position; the age limit never removes a message that still shows; the hourly Activity count is rebuilt from the loaded log; the store version stays 1. `heads_up.stats_clear` is reused for the clear.
+- Privacy: message text is now stored in `.storage` and in backups; SECURITY.md says so. A message between people stays without text.
+- Gate log: 2026-12-21 Phase 13 approved (order and defaults).

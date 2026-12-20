@@ -22,7 +22,7 @@ Every block has a heading of its own. Save is enabled only when something change
 | Messages | Dismiss settings (default dismiss scope, default timeout in days, hours, minutes and seconds, the ended-buttons switch) and snooze settings (snoozable by default, default snooze scope). Each card says which channels it applies to. The snooze choices of the banner and the snooze time of push and popup are on the Channels page, in the Banner, Push and Popup rows. |
 | Presence | The presence delay for Last to leave, First home and the Presence policy. |
 | Limits | Maximum number of stored messages, evicting when full and seconds in which identical updates are ignored. |
-| History | Trace entries kept and recent messages kept. |
+| History | Trace entries kept, recent messages kept and how many days the history is kept. |
 | Identity | The install token, read only. Only in the panel; the options screen shows it at the top. |
 
 ## Defaults at a glance
@@ -38,7 +38,7 @@ Every block has a heading of its own. Save is enabled only when something change
 | Message timeout | 24 hours unless you set `timeout`. `timeout: 0` keeps the message until it is cleared. |
 | Message count | 50 stored messages. When the limit is reached, the message with the lowest severity is removed, the oldest first. Critical messages are never removed this way, and creating a message fails when none can be. |
 | Snooze | Choices of 15 minutes, 1 hour and 4 hours when a message is snoozable. Messages are not snoozable by default. |
-| History | The delivery trace keeps 500 entries and is kept across restarts. The Message Log lists the last 100 messages; after a restart it lists only the messages that have not ended. |
+| History | The delivery trace keeps 500 entries. The Message Log lists the last 100 messages. Ended messages and the last actions are deleted after 30 days. All of it is kept across restarts. |
 
 ## Panel
 
@@ -139,8 +139,13 @@ See [Mail](configuration.md#mail).
 |---|---|---|
 | Trace entries kept (`trace_entries`) | 500 (50–5000) | The size of the delivery trace, which says why each message did or did not arrive, and of the last actions on the Overview. |
 | Recent messages kept (`recent_messages`) | 100 (10–1000) | The size of the list of recent messages in the Message Log. |
+| Keep history for (`history_days`) | 30 (1–365) | Messages that ended and entries of the last actions are deleted after this many days. A message that still shows stays in the list. |
 
-The delivery trace is stored and kept across restarts. The recent messages and the last actions are kept in memory: after a restart the Message Log lists only the messages that have not ended, and the last actions start empty. The audience usage counts are stored too.
+The delivery trace, the recent messages, the last actions and the audience usage counts are stored and kept across restarts. The recent messages and the last actions include the title and text of each message. They are in Home Assistant's storage and in its backups.
+
+A message that ended while Home Assistant was stopped shows as ended, with the reason "ended while Home Assistant was stopped". Messages between people are listed without their text.
+
+Clear history on the Settings page deletes the activity counts, the last actions and the messages in the Message Log that ended. A message that still shows stays.
 
 ## Install token
 

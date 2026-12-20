@@ -354,7 +354,7 @@ async def ws_stats_clear(
     if manager.hub is None:
         connection.send_error(msg["id"], "hub_off", "The hub is switched off")
         return
-    await manager.hub.stats.async_clear()
+    await manager.hub.async_clear_history()
     connection.send_result(msg["id"], manager.hub.stats.info())
 
 

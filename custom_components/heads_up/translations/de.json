@@ -101,11 +101,13 @@
             "name": "Verlauf",
             "data": {
               "trace_entries": "Gespeicherte Protokolleinträge",
-              "recent_messages": "Gespeicherte letzte Meldungen"
+              "recent_messages": "Gespeicherte letzte Meldungen",
+              "history_days": "Verlauf behalten (Tage)"
             },
             "data_description": {
-              "trace_entries": "50–5000. Die Zustellspur: warum jede Meldung ankam oder nicht. Bleibt über Neustarts erhalten. Auch die Länge der letzten Aktionen in der Übersicht, die nach einem Neustart leer beginnen.",
-              "recent_messages": "10–1000. Die Meldungen im Meldungsprotokoll. Nach einem Neustart enthält die Liste nur Meldungen, die noch nicht beendet sind."
+              "trace_entries": "50–5000. Die Zustellspur: warum jede Meldung ankam oder nicht. Auch die Länge der letzten Aktionen in der Übersicht. Beides bleibt über Neustarts erhalten.",
+              "recent_messages": "10–1000. Die Meldungen im Meldungsprotokoll. Die Liste bleibt über Neustarts erhalten.",
+              "history_days": "1–365. Beendete Meldungen und Einträge der letzten Aktionen werden nach dieser Zeit gelöscht. Eine Meldung, die noch angezeigt wird, bleibt in der Liste. Der Text jeder Meldung liegt im Speicher von Home Assistant und in dessen Sicherungen."
             }
           }
         }

@@ -20,6 +20,7 @@ from ..const import (
     OPT_DEFAULT_TIMEOUT,
     OPT_DISABLE_ENDED_BUTTONS,
     OPT_EVICT,
+    OPT_HISTORY_DAYS,
     OPT_INSTALL_TOKEN,
     OPT_MAX_BANNERS,
     OPT_PRESENCE_DEBOUNCE,
@@ -59,7 +60,10 @@ SECTIONS: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
             (OPT_DEDUPE_SECONDS, "int"),
         ),
     ),
-    ("history", ((OPT_TRACE_ENTRIES, "int"), (OPT_RECENT_MESSAGES, "int"))),
+    (
+        "history",
+        ((OPT_TRACE_ENTRIES, "int"), (OPT_RECENT_MESSAGES, "int"), (OPT_HISTORY_DAYS, "int")),
+    ),
 )
 
 # option -> (minimum, maximum) for numbers
@@ -70,6 +74,7 @@ RANGES: dict[str, tuple[int, int]] = {
     OPT_DEDUPE_SECONDS: (0, 3600),
     OPT_TRACE_ENTRIES: (50, 5000),
     OPT_RECENT_MESSAGES: (10, 1000),
+    OPT_HISTORY_DAYS: (1, 365),
 }
 CHOICES: dict[str, tuple[str, ...]] = {
     OPT_DEFAULT_DISMISS_SCOPE: DISMISS_SCOPES,

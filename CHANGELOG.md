@@ -6,6 +6,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
+- The Message Log and the last actions on the Overview are kept across a restart. Ended messages and old entries are deleted after 30 days; change it under Settings > History. The log has filters for text, severity, source, state, channel and dates. The text of each message is now stored in `.storage/heads_up.history`, so it is also in your backups. Restart Home Assistant after the update.
+
 - Watch rules have the field "When the entity is unavailable". Set it to "Condition is met" to show a banner for a device that dropped off. Restart Home Assistant after the update.
 
 ### Changed

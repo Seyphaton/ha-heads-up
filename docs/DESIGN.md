@@ -1201,3 +1201,26 @@ Restart needed. Notification path touched. Changes who gets a message only for r
 ### 31.7 Tests
 `tests/hub/test_shared_screen.py`, `tests/card/shared-screen.test.js`.
 
+
+## 32. Message history store (Phase 13, D-324)
+
+### 32.1 Model and storage
+- The recent messages (`RecentMessages`) and the activity log (`ActivityLog`) are saved in `.storage/heads_up.history`, version 1: `{"messages": [...], "log": [...]}`, both oldest first. The messages keep the fields of `HubEngine._info` plus `id`, `ended`, `reason` and `audiences`; a message between people has no title or text (D-279).
+- Saving is delayed by 30 seconds (`HISTORY_SAVE_DELAY`) after each change and done at unload. An unreadable store, or a part of the wrong type, is ignored and logged once; unreadable entries are skipped. Loading reports no change.
+- Option `history_days` (default 30, 1 to 365, Settings > History): `prune` drops ended messages and log entries older than that at load, at each save, and when the option changes. A message that has not ended is never dropped by age. The size options `recent_messages` and `trace_entries` still apply.
+
+### 32.2 Start
+- A stored message that still shows (`lookup` gives an active message) is refreshed in place (`seen(..., restored=True)` keeps its position and creation time). Every other message that is not ended is ended with the reason `ended_while_stopped`.
+- The hourly count of the Overview's Activity card is rebuilt from the `created` entries of the loaded log.
+
+### 32.3 Clear and diagnostics
+- `heads_up/stats_clear` calls `HubEngine.async_clear_history`: the counts, the log and the ended messages go; messages that still show stay. Diagnostics list `message_history` with the number of messages and log entries, the days and the stored size, never a title or text.
+
+### 32.4 Panel
+- The Message Log filters in the browser (`filterMessages`): text over title, message and ID; severity; source (watch rule or not); state (showing, ended, acknowledged); channel (the channels that delivered); first and last day. The bar is built once so the 10-second refresh does not take the focus from a field.
+
+### 32.5 Parity and blast radius
+- No new banner feature: parity (rule 9) is not touched. Restart needed; the notification path is not changed; the Message Log and the Overview show older entries after a restart; message text is in `.storage` and in backups (SECURITY.md).
+
+### 32.6 Tests
+`tests/hub/test_history_store.py`, `tests/card/messages-filter.test.js`.

@@ -16,6 +16,8 @@ from .const import (
     DELIVERIES_KEY,
     DELIVERIES_MINOR_VERSION,
     DELIVERIES_VERSION,
+    HISTORY_KEY,
+    HISTORY_VERSION,
     INBOX_KEY,
     INBOX_VERSION,
     STATS_KEY,
@@ -53,6 +55,10 @@ def ledger_store(hass: HomeAssistant) -> KeyedStore:
 
 def stats_store(hass: HomeAssistant) -> KeyedStore:
     return KeyedStore(hass, STATS_VERSION, STATS_KEY)
+
+
+def history_store(hass: HomeAssistant) -> KeyedStore:
+    return KeyedStore(hass, HISTORY_VERSION, HISTORY_KEY)
 
 
 def inbox_store(hass: HomeAssistant) -> KeyedStore:

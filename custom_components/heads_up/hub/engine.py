@@ -7,6 +7,7 @@ that the action response and the panel's Test send both use, so what is reported
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
 import secrets
@@ -27,12 +28,15 @@ from ..const import (
     CHANNEL_BANNER,
     CHANNEL_INBOX,
     CHANNEL_PERSISTENT,
+    DEFAULT_HISTORY_DAYS,
     DEFAULT_INBOX_RETENTION_MONTHS,
     DEFAULT_OPTIONS,
     EVENT_DELIVERY_FAILED,
     GLOBAL_SNOOZE_KEY,
+    HISTORY_SAVE_DELAY,
     HOLD_AWAY,
     HOLD_QUIET,
+    OPT_HISTORY_DAYS,
     OPT_INBOX_ALL,
     OPT_INBOX_RETENTION_MONTHS,
     OPT_PRESENCE_DEBOUNCE,
@@ -49,7 +53,7 @@ from ..const import (
     TIMER_CHANNEL,
 )
 from ..models import Banner
-from ..storage import trace_store
+from ..storage import history_store, trace_store
 from .activity import Activity, ActivityLog, RecentMessages
 from .channels import ChannelRegistry, CustomNotifyChannel, Outcome, Result, Target
 from .channels.inbox import item_fields
@@ -215,6 +219,10 @@ class HubEngine:
         self.recent = RecentMessages(
             options.get(OPT_RECENT_MESSAGES, DEFAULT_OPTIONS[OPT_RECENT_MESSAGES])
         )
+        # The log and the recent messages are saved in their own store (D-324).
+        self._history_store = history_store(hass)
+        self.history_days = int(options.get(OPT_HISTORY_DAYS, DEFAULT_HISTORY_DAYS))
+        self.log.changed = self.recent.changed = self._history_changed
         # When each shown message appeared, for the Activity timing; empty after a restart.
         self._shown_since: dict[str, datetime] = {}
         # The names a call may use come from the resolver (H2) and the policy book (H4a).
@@ -259,6 +267,7 @@ class HubEngine:
         self.ledger.identity = self.identity
         await self.ledger.async_load()
         await self.stats.async_load()
+        await self._load_history()
         await self.inbox.async_load()
         if self.ledger.migrated:
             _LOGGER.info("Stored deliveries: %d names became keys", self.ledger.migrated)
@@ -284,7 +293,8 @@ class HubEngine:
             # A rule or conditional banner whose condition is false at the start is not showing:
             # listing it would mark it Active, as nothing will ever end it (silent startup).
             if (loaded := self.lookup(message_id)) is not None and loaded.active:
-                self.recent.seen(message_id, self._info(loaded))
+                self.recent.seen(message_id, self._info(loaded), restored=True)
+        self._end_vanished_messages()
         self._resolve_gone_inbox_items()
         await self._restore_bell()
         self._restore_timers()
@@ -352,6 +362,7 @@ class HubEngine:
         await self._trace_store.async_save(self._trace_data())
         await self.usage.async_save()
         await self.stats.async_save()
+        await self._history_store.async_save(self._history_data())
         await self.inbox.async_stop()
 
     async def async_wait_idle(self) -> None:
@@ -653,7 +664,68 @@ class HubEngine:
                 self._try_hold(banner)
         self._enqueue(banner.id, lambda: self._handle(transition), f"heads_up hub {banner.id}")
 
-    # The panel's log and recent messages (D-118) -----------------------------------------
+    # The panel's log and recent messages (D-118, D-324) -----------------------------------
+
+    async def _load_history(self) -> None:
+        stored = await self._history_store.async_load()
+        if not isinstance(stored, dict):
+            if stored:
+                _LOGGER.error("Ignoring the stored message history: unexpected layout")
+            return
+        for name, record in (("messages", self.recent), ("log", self.log)):
+            items = stored.get(name)
+            if items is not None and not isinstance(items, list):
+                _LOGGER.error("Ignoring the stored message history (%s): unexpected layout", name)
+                continue
+            record.load(items)
+        self._prune_history()
+
+    def _end_vanished_messages(self) -> None:
+        """A listed message that does not show any more ended while Home Assistant was stopped."""
+        now = dt_util.utcnow().isoformat()
+        for item in self.recent.listed():
+            if item.get("ended"):
+                continue
+            live = self.lookup(item["id"])
+            if live is None or not live.active:
+                self.recent.ended(item["id"], now, "ended_while_stopped")
+
+    def _prune_history(self) -> None:
+        cutoff = (dt_util.utcnow() - timedelta(days=self.history_days)).timestamp()
+        self.recent.prune(cutoff)
+        self.log.prune(cutoff)
+
+    def _history_data(self) -> dict[str, Any]:
+        self._prune_history()
+        return {"messages": self.recent.dump(), "log": self.log.dump()}
+
+    @callback
+    def _history_changed(self) -> None:
+        self._history_store.async_delay_save(self._history_data, HISTORY_SAVE_DELAY)
+
+    def set_history_days(self, days: int) -> None:
+        """The age limit changed: apply it now."""
+        if days != self.history_days:
+            self.history_days = days
+            self._prune_history()
+            self._history_changed()
+
+    async def async_clear_history(self) -> None:
+        """Delete the history: the counts, the log and the messages that ended. A message that
+        still shows stays listed."""
+        await self.stats.async_clear()
+        self.recent.clear_ended()
+        self.log.clear()
+        await self._history_store.async_save(self._history_data())
+
+    def history_info(self) -> dict[str, Any]:
+        """Sizes for diagnostics; never a title or a text."""
+        return {
+            "messages": len(self.recent),
+            "log": len(self.log),
+            "days": self.history_days,
+            "bytes": len(json.dumps(self._history_data(), separators=(",", ":"))),
+        }
 
     def _user_name(self, user_id: str | None) -> str | None:
         """First name of the person behind a user, for "acknowledged by"."""

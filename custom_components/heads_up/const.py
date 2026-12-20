@@ -147,6 +147,11 @@ STATS_KEY: Final = "heads_up.stats"  # the daily history of the Overview (D-244)
 STATS_VERSION: Final = 1
 STATS_MONTHS: Final = 24  # the store always covers the last 24 months
 STATS_SAVE_DELAY: Final = 60  # seconds; the file is large, so writes are batched longer
+HISTORY_KEY: Final = "heads_up.history"  # recent messages and the activity log (D-324)
+HISTORY_VERSION: Final = 1
+HISTORY_SAVE_DELAY: Final = 30  # seconds
+DEFAULT_HISTORY_DAYS: Final = 30
+OPT_HISTORY_DAYS: Final = "history_days"  # 1 to 365; ended messages and log entries older go
 OPT_INBOX_REMINDER_UNREAD: Final = (
     "inbox_reminder_unread"  # D-268; default on, set on the Settings page
 )
@@ -333,6 +338,7 @@ DEFAULT_OPTIONS: Final = {
     OPT_MAIL_BODY: "{message}",
     OPT_TRACE_ENTRIES: 500,
     OPT_RECENT_MESSAGES: 100,
+    OPT_HISTORY_DAYS: DEFAULT_HISTORY_DAYS,
     OPT_INBOX_RETENTION_MONTHS: DEFAULT_INBOX_RETENTION_MONTHS,
     OPT_INBOX_REMINDER_UNREAD: True,
     OPT_INBOX_ALL: False,

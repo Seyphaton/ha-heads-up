@@ -42,6 +42,8 @@ async def async_get_config_entry_diagnostics(
         data["policies"] = [p.name for p in hub.policies.ordered()]
         # The size and the date range of the activity history; the counts themselves stay out.
         data["history"] = hub.stats.info()
+        # Sizes of the saved messages and log; the titles and texts stay out.
+        data["message_history"] = hub.history_info()
         # How much the inboxes hold, per person and in all; never a title or a text.
         data["inbox"] = {
             **hub.inbox.info(),
