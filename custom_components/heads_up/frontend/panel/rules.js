@@ -45,6 +45,7 @@ export const STRINGS = {
     unavailable_hide: "Hide the banner",
     unavailable_met: "Condition is met",
     sentence_unavailable: " It also counts when the entity is unavailable.",
+    unavailable_short: "or unavailable",
     f_for: "Must hold for, in minutes (optional)",
     f_template: "Template",
     f_message: "Message",
@@ -133,6 +134,7 @@ export const STRINGS = {
     unavailable_hide: "Banner ausblenden",
     unavailable_met: "Bedingung ist erfüllt",
     sentence_unavailable: " Es zählt auch, wenn die Entität nicht verfügbar ist.",
+    unavailable_short: "oder nicht verfügbar",
     f_for: "Muss gelten für, in Minuten (optional)",
     f_template: "Vorlage",
     f_message: "Meldung",
@@ -221,6 +223,7 @@ export const STRINGS = {
     unavailable_hide: "Masquer la bannière",
     unavailable_met: "La condition est remplie",
     sentence_unavailable: " Une entité indisponible compte aussi.",
+    unavailable_short: "ou indisponible",
     f_for: "Doit durer, en minutes (facultatif)",
     f_template: "Modèle",
     f_message: "Message",
@@ -309,6 +312,7 @@ export const STRINGS = {
     unavailable_hide: "Ocultar el aviso",
     unavailable_met: "La condición se cumple",
     sentence_unavailable: " También cuenta si la entidad no está disponible.",
+    unavailable_short: "o no disponible",
     f_for: "Debe cumplirse durante, en minutos (opcional)",
     f_template: "Plantilla",
     f_message: "Mensaje",
@@ -505,6 +509,11 @@ export function watchesText(data, t) {
 }
 
 // "light.x equals on" for the Watches column, whose title already says "watches".
+// "(or unavailable)" for a rule that also counts an unavailable entity.
+export function unavailableNote(data, t) {
+  return data.treat_unavailable_as === "met" && !data.template ? ` (${t.unavailable_short})` : "";
+}
+
 export function conditionText(data, t) {
   if (data.template) return t.template_cell;
   return `${data.entity_id || ""} ${t.operators[data.operator || "equals"]} ${valueText(data, t)}`.trim();
@@ -592,12 +601,12 @@ export function mount(container, ctx) {
       id,
       lead,
       cells: [
-        { label: t.col_watches, node: el("span", { textContent: conditionText(d, t) }) },
+        { label: t.col_watches, node: el("span", { textContent: conditionText(d, t) + unavailableNote(d, t) }) },
         { label: t.col_shows, node: el("span", {}, [el("span", { className: `badge${enabled && rule.showing ? " on" : ""}`, textContent: state }), document.createTextNode(` ${shows}`)]) },
       ],
       open: isOpen,
       dim: !enabled,
-      label: `${rule.name}, ${state}: ${watchesText(d, t)}. ${shows}`,
+      label: `${rule.name}, ${state}: ${watchesText(d, t)}${unavailableNote(d, t)}. ${shows}`,
       onToggle: () => {
         openKey = isOpen ? null : rule.subentry_id;
         render();
