@@ -7,6 +7,7 @@ import {
   storedShape,
   STRINGS,
   toFlowData,
+  unavailableNote,
   validate,
   watchesText,
 } from "../../custom_components/heads_up/frontend/panel/rules.js";
@@ -86,6 +87,13 @@ describe("watch rule form", () => {
     expect(fromRule({ name: "A", data: toFlowData(values) }).unavailable).toBe("met");
     expect(toFlowData({ ...values, kind: "template", template: "{{ true }}" }).treat_unavailable_as).toBeUndefined();
     expect(toFlowData({ ...values, unavailable: "" }).treat_unavailable_as).toBeUndefined();
+  });
+
+  it("notes in the list when an unavailable entity counts", () => {
+    const t = { unavailable_short: "or unavailable" };
+    expect(unavailableNote({ entity_id: "light.a", treat_unavailable_as: "met" }, t)).toBe(" (or unavailable)");
+    expect(unavailableNote({ entity_id: "light.a" }, t)).toBe("");
+    expect(unavailableNote({ template: "{{ true }}", treat_unavailable_as: "met" }, t)).toBe("");
   });
 
   it("leaves unset optional fields out", () => {
