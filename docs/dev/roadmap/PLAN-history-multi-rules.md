@@ -40,7 +40,7 @@ Reopens D-057. D-100 froze watch rules to avoid copying automations, so record w
 
 ### A missing operator
 `*_last_seen` sensors hold a timestamp. No operator can say "older than 24 hours", so a pattern alone does not solve the community case.
-`for` does not help: it times how long a condition has been true, stops at 24 hours and starts again after a restart.
+`for` does not help: it times how long a condition has been true from when Heads Up first sees it, not the age of the timestamp.
 Proposal: operator `older_than` with a duration in minutes, hours or days. It reads the timestamp, so it survives a restart. Parity (rule 9): `heads_up.notify` conditions get it too. To confirm: the maintainer asked for "some kind of for xx minutes".
 
 ### Banners: one per entity
