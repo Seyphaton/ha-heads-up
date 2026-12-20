@@ -63,7 +63,7 @@
 - Not built: a trigger for the moment a value changes (conditions describe a state, not a change).
 
 ## Roadmap candidates (maintainer-chosen order, none approved yet)
-- Phase 13 candidate: bounded, restart-safe history of created, cleared, dismissed, expired and snoozed banners, readable over WebSocket and optionally shown in the card.
+- Phase 13 built on `feature/message-history` (D-324).
 - Phase 14 candidate: watch rules by entity pattern, label, area or device class (reopens D-057); one banner per match or a summary, chosen per rule (D-322). Plan for this and Phase 13: `docs/dev/roadmap/PLAN-history-multi-rules.md`.
 - Phase 15 (design only, branch `design/notification-hub`, not merged): notification hub. Decisions D-075 to D-082, full record in `docs/dev/HUB_DESIGN.md`. Open items are listed under "Phase 15: notification hub" below.
 - Adoption candidates: translations, HACS default review feedback, repository settings and topics (`docs/dev/RELEASE.md` steps 3 to 5), the unchecked items listed above.
@@ -107,7 +107,6 @@
 ## Hub: checks that need real devices (H10, 2026-11-02)
 - Every hub check ran against stub devices (rule 2). Not verified on real hardware: Companion app pushes with buttons, tag replacement and `clear_notification`; the iOS critical alert and the Android alarm channel (silent mode, Do Not Disturb, `priority` and `ttl` on an idle phone), the clipped buttons on Android; a press on Acknowledge, Snooze or Dismiss coming back as an event; speech through `assist_satellite.announce`, `tts.speak` and `media_player.play_media` on real speakers; popups on a wall tablet; the panel on a touch screen.
 - Not verified: a screen reader on the panel and the popup, and the German, French and Spanish text of the panel on screen.
-- Idea: the delivery trace and the recent messages list are kept in memory only; whether they survive a restart is open (D-118).
 
 ## Capabilities for fanning one message out (D-124, 2026-11-03)
 - Mail channel: how a recipient maps to a mail target (profile field or the call), which notify service it calls, and how a failure shows in the ledger.
@@ -145,7 +144,7 @@
 - Custom severities (more than the four) are not built (D-222).
 - Snooze and unsnooze as actions for automations: not in 1.1.0 (maintainer, 2026-11-18).
 - Push snooze uses only the first snooze option (D-142); more snooze buttons on a push are not planned.
-- Audience usage (D-227) is stored while the Message Log is memory only; when the log is stored, the usage should be derived from it or kept consistent with it.
+- Audience usage (D-227) is counted apart from the stored Message Log (D-324); a rename or clear of one does not change the other. Whether to derive the usage from the log is open.
 - Before the 1.1.0 release: the release steps in `docs/dev/RELEASE.md`, the version in the manifest and the CHANGELOG date.
 
 ## Overview redesign (plan of 2026-11-21, D-244)

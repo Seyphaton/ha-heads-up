@@ -335,7 +335,7 @@ async def test_messages_count_their_delivery_results(
     assert item["results"]["sent"] >= 1 and item["channels"] == ["banner", "push"]
 
 
-async def test_after_a_restart_the_list_is_empty_but_active_messages_come_back(
+async def test_after_a_restart_the_list_and_the_log_come_back_with_the_active_messages(
     hass: HomeAssistant, entry: MockConfigEntry, hass_ws_client: WebSocketGenerator
 ) -> None:
     await send(hass, entry, id="old", channels=["banner"], to={}, timeout=0)
@@ -345,8 +345,10 @@ async def test_after_a_restart_the_list_is_empty_but_active_messages_come_back(
     await settle(hass, entry)
     client = await hass_ws_client(hass)
     listed = (await ask(client, "panel_messages"))["result"]["messages"]
-    assert [m["id"] for m in listed] == ["old"] and listed[0]["active"] is True
-    assert (await overview(hass, client))["log"] == []
+    assert [m["id"] for m in listed] == ["gone", "old"]
+    assert [m["active"] for m in listed] == [False, True]
+    assert listed[0]["ended"] and listed[1]["ended"] is None
+    assert (await overview(hass, client))["log"]
 
 
 async def test_the_trace_shows_entries_deliveries_timers_and_acknowledgements(
@@ -949,7 +951,7 @@ async def test_two_people_with_the_same_first_name_are_told_apart_in_the_reach(
     assert row["reach"]["reached"] == ["Anna Berg", "Anna Stein"]
 
 
-async def test_a_rule_that_stopped_showing_while_stopped_is_not_listed_as_active(
+async def test_a_rule_that_stopped_showing_while_stopped_is_listed_as_ended(
     hass: HomeAssistant, entry: MockConfigEntry
 ) -> None:
     hass.states.async_set(WINDOW, "on")
@@ -964,7 +966,8 @@ async def test_a_rule_that_stopped_showing_while_stopped_is_not_listed_as_active
     await hass.async_block_till_done()
 
     assert not entry.runtime_data.rules[rule].active
-    assert [m["id"] for m in entry.runtime_data.hub.recent.listed()] == []
+    (found,) = entry.runtime_data.hub.recent.listed()
+    assert found["id"] == rule and found["ended"] and found["reason"] == "ended_while_stopped"
 
 
 async def counted(hass: HomeAssistant, entry: MockConfigEntry) -> list[str]:

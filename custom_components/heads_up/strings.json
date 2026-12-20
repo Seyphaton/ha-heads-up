@@ -101,11 +101,13 @@
             "name": "History",
             "data": {
               "trace_entries": "Trace entries kept",
-              "recent_messages": "Recent messages kept"
+              "recent_messages": "Recent messages kept",
+              "history_days": "Keep history for (days)"
             },
             "data_description": {
-              "trace_entries": "50–5000. The delivery trace: why each message did or did not arrive. Kept across restarts. Also the length of the last actions on the Overview, which start empty after a restart.",
-              "recent_messages": "10–1000. The messages listed in the Message Log. After a restart the list holds only the messages that have not ended."
+              "trace_entries": "50–5000. The delivery trace: why each message did or did not arrive. Also the length of the last actions on the Overview. Both are kept across restarts.",
+              "recent_messages": "10–1000. The messages listed in the Message Log. The list is kept across restarts.",
+              "history_days": "1–365. Messages that ended and entries of the last actions are deleted after this time. A message that still shows stays listed. The text of each message is stored in Home Assistant's storage and in its backups."
             }
           }
         }

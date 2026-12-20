@@ -64,6 +64,7 @@ async def test_options_flow_sets_defaults_for_new_banners(
         "dedupe_seconds": 30,
         "trace_entries": 500,
         "recent_messages": 100,
+        "history_days": 30,
         # The test entry is an old version: the upgrade kept the 1.0 push levels (D-230).
         "push_levels": {
             "passive": "passive",

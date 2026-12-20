@@ -101,11 +101,13 @@
             "name": "Historique",
             "data": {
               "trace_entries": "Entrées de trace conservées",
-              "recent_messages": "Messages récents conservés"
+              "recent_messages": "Messages récents conservés",
+              "history_days": "Conserver l'historique (jours)"
             },
             "data_description": {
-              "trace_entries": "50–5000. La trace de distribution : pourquoi chaque message est arrivé ou non. Conservée après un redémarrage. Aussi la longueur des dernières actions de la vue d'ensemble, vides après un redémarrage.",
-              "recent_messages": "10–1000. Les messages listés dans le journal des messages. Après un redémarrage, la liste ne contient que les messages qui ne sont pas terminés."
+              "trace_entries": "50–5000. La trace de distribution : pourquoi chaque message est arrivé ou non. Aussi la longueur des dernières actions de la vue d'ensemble. Les deux sont conservés après un redémarrage.",
+              "recent_messages": "10–1000. Les messages listés dans le journal des messages. La liste est conservée après un redémarrage.",
+              "history_days": "1–365. Les messages terminés et les entrées des dernières actions sont supprimés après ce délai. Un message encore affiché reste dans la liste. Le texte de chaque message est stocké dans le stockage de Home Assistant et dans ses sauvegardes."
             }
           }
         }
