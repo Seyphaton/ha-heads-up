@@ -48,6 +48,30 @@ export const STRINGS = {
     unavailable_short: "or unavailable",
     f_for: "Must hold for, in minutes (optional)",
     f_template: "Template",
+    kind_several: "Several entities are in a state",
+    f_pattern: "Entity ID pattern",
+    pattern_hint: "* stands for any text, like sensor.*_battery. One banner for each match.",
+    f_more: "More filters: label, area, device class, exclude",
+    f_labels: "Labels",
+    f_areas: "Areas",
+    f_classes: "Device classes",
+    f_exclude: "Exclude entities (separate with commas)",
+    f_age: "Age",
+    f_age_unit: "Unit",
+    unit_minutes: "minutes",
+    unit_hours: "hours",
+    unit_days: "days",
+    placeholders_hint: "You can use {name}, {state} and {area}.",
+    preview_counting: "Counting…",
+    preview: "Matches {matched} entities, {meeting} meet the condition now.",
+    preview_none: "No entity matches.",
+    preview_more: "and {n} more",
+    preview_all: "Show all",
+    warn_push: "Saving sends at most {n} pushes per device in a minute. The others are not sent.",
+    warn_limit: "Only {n} banners are shown.",
+    several_of: "{shown} of {matched} shown",
+    filters: "filtered entities",
+    sentence_several: "Shows “{message}” ({severity}), one banner for each of {entity}. Condition: {operator} {value}.",
     f_message: "Message",
     f_title: "Title (optional)",
     f_severity: "Severity",
@@ -86,11 +110,11 @@ export const STRINGS = {
     watches: "watches {entity} {operator} {value}",
     watches_template: "watches a template",
     template_cell: "A template",
-    operators: {"equals": "equals", "not_equals": "does not equal", "above": "above", "below": "below", "between": "between", "contains": "contains", "not_contains": "does not contain", "empty": "is empty", "not_empty": "is not empty"},
+    operators: {"equals": "equals", "not_equals": "does not equal", "above": "above", "below": "below", "between": "between", "contains": "contains", "not_contains": "does not contain", "empty": "is empty", "not_empty": "is not empty", "older_than": "is older than"},
     severities: {"passive": "Passive", "info": "Info", "warning": "Warning", "critical": "Critical"},
     saved: "Saved.",
     failed: "Could not save. Try again.",
-    errors: {"entity_not_found": "This entity does not exist.", "message_required": "Enter a message.", "message_too_long": "The message can have up to 1000 characters.", "message_template_invalid": "The message contains an invalid template.", "title_too_long": "The title can have up to 100 characters.", "state_count": "Above and below need one number, between needs two.", "state_not_numeric": "Enter numbers only for this condition.", "state_required": "Enter at least one value.", "for_too_long": "Use 24 hours or less.", "snoozable_needs_dismissible": "Snoozable needs Dismissible to be on.", "entity_and_template": "Use an entity or a template, not both.", "entity_or_template_required": "Choose an entity or enter a template.", "template_invalid": "The template is not valid.", "actions_invalid": "The buttons are not valid. Each needs a key and a label, up to 3.", "tap_action_invalid": "The tap action needs an action key.", "image_invalid": "The image must be an http(s) URL or a path starting with /.", "color_invalid": "The color must look like #03a9f4.", "progress_invalid": "Progress needs an entity, and max must be greater than min.", "icon_url_invalid": "The sender icon must be an http(s) URL or a path starting with /.", "actions_dismiss_needs_dismissible": "A button with dismiss needs Dismissible to be on.", "policy_unknown": "This policy does not exist. Use the name of a policy, or none.", "name_required": "Enter a name.", "name_exists": "This name is already used."},
+    errors: {"entity_not_found": "This entity does not exist.", "message_required": "Enter a message.", "message_too_long": "The message can have up to 1000 characters.", "message_template_invalid": "The message contains an invalid template.", "title_too_long": "The title can have up to 100 characters.", "state_count": "Above and below need one number, between needs two.", "state_not_numeric": "Enter numbers only for this condition.", "state_required": "Enter at least one value.", "for_too_long": "Use 7 days or less.", "age_invalid": "Enter an age between 1 minute and 365 days.", "entity_and_filters": "Use one entity or the filters for several, not both.", "filter_required": "Fill at least one filter.", "snoozable_needs_dismissible": "Snoozable needs Dismissible to be on.", "entity_and_template": "Use an entity or a template, not both.", "entity_or_template_required": "Choose an entity or enter a template.", "template_invalid": "The template is not valid.", "actions_invalid": "The buttons are not valid. Each needs a key and a label, up to 3.", "tap_action_invalid": "The tap action needs an action key.", "image_invalid": "The image must be an http(s) URL or a path starting with /.", "color_invalid": "The color must look like #03a9f4.", "progress_invalid": "Progress needs an entity, and max must be greater than min.", "icon_url_invalid": "The sender icon must be an http(s) URL or a path starting with /.", "actions_dismiss_needs_dismissible": "A button with dismiss needs Dismissible to be on.", "policy_unknown": "This policy does not exist. Use the name of a policy, or none.", "name_required": "Enter a name.", "name_exists": "This name is already used."},
   },
   de: {
     title: "Überwachungsregeln",
@@ -137,6 +161,30 @@ export const STRINGS = {
     unavailable_short: "oder nicht verfügbar",
     f_for: "Muss gelten für, in Minuten (optional)",
     f_template: "Vorlage",
+    kind_several: "Mehrere Entitäten sind in einem Zustand",
+    f_pattern: "Muster der Entitäts-ID",
+    pattern_hint: "* steht für beliebigen Text, z. B. sensor.*_battery. Je Treffer ein Banner.",
+    f_more: "Weitere Filter: Label, Bereich, Geräteklasse, Ausschluss",
+    f_labels: "Labels",
+    f_areas: "Bereiche",
+    f_classes: "Geräteklassen",
+    f_exclude: "Entitäten ausschließen (mit Kommas trennen)",
+    f_age: "Alter",
+    f_age_unit: "Einheit",
+    unit_minutes: "Minuten",
+    unit_hours: "Stunden",
+    unit_days: "Tage",
+    placeholders_hint: "Du kannst {name}, {state} und {area} verwenden.",
+    preview_counting: "Zähle…",
+    preview: "Trifft {matched} Entitäten, {meeting} erfüllen die Bedingung jetzt.",
+    preview_none: "Keine Entität passt.",
+    preview_more: "und {n} weitere",
+    preview_all: "Alle zeigen",
+    warn_push: "Beim Speichern gehen höchstens {n} Push-Nachrichten pro Gerät und Minute raus. Die übrigen werden nicht gesendet.",
+    warn_limit: "Nur {n} Banner werden gezeigt.",
+    several_of: "{shown} von {matched} gezeigt",
+    filters: "gefilterte Entitäten",
+    sentence_several: "Zeigt „{message}“ ({severity}), je ein Banner für {entity}. Bedingung: {operator} {value}.",
     f_message: "Meldung",
     f_title: "Titel (optional)",
     f_severity: "Schweregrad",
@@ -175,11 +223,11 @@ export const STRINGS = {
     watches: "überwacht {entity} {operator} {value}",
     watches_template: "überwacht eine Vorlage",
     template_cell: "Eine Vorlage",
-    operators: {"equals": "ist gleich", "not_equals": "ist ungleich", "above": "über", "below": "unter", "between": "zwischen", "contains": "enthält", "not_contains": "enthält nicht", "empty": "ist leer", "not_empty": "ist nicht leer"},
+    operators: {"equals": "ist gleich", "not_equals": "ist ungleich", "above": "über", "below": "unter", "between": "zwischen", "contains": "enthält", "not_contains": "enthält nicht", "empty": "ist leer", "not_empty": "ist nicht leer", "older_than": "ist älter als"},
     severities: {"passive": "Passiv", "info": "Info", "warning": "Warnung", "critical": "Kritisch"},
     saved: "Gespeichert.",
     failed: "Speichern fehlgeschlagen. Versuche es erneut.",
-    errors: {"entity_not_found": "Diese Entität existiert nicht.", "message_required": "Gib eine Nachricht ein.", "message_too_long": "Die Nachricht darf bis zu 1000 Zeichen haben.", "message_template_invalid": "Die Nachricht enthält eine ungültige Vorlage.", "title_too_long": "Der Titel darf bis zu 100 Zeichen haben.", "state_count": "„Über“ und „Unter“ brauchen eine Zahl, „Zwischen“ braucht zwei.", "state_not_numeric": "Gib für diese Bedingung nur Zahlen ein.", "state_required": "Gib mindestens einen Wert ein.", "for_too_long": "Verwende 24 Stunden oder weniger.", "snoozable_needs_dismissible": "„Zurückstellbar“ benötigt, dass „Schließbar“ an ist.", "entity_and_template": "Verwende eine Entität oder eine Vorlage, nicht beides.", "entity_or_template_required": "Wähle eine Entität oder gib eine Vorlage ein.", "template_invalid": "Die Vorlage ist ungültig.", "actions_invalid": "Die Schaltflächen sind ungültig. Jede braucht key und label, höchstens 3.", "tap_action_invalid": "Die Tipp-Aktion braucht einen action-Schlüssel.", "image_invalid": "Das Bild muss eine http(s)-URL oder ein Pfad sein, der mit / beginnt.", "color_invalid": "Die Farbe muss so aussehen: #03a9f4.", "progress_invalid": "Der Fortschritt braucht eine Entität, und max muss größer als min sein.", "icon_url_invalid": "Das Absender-Symbol muss eine http(s)-URL oder ein Pfad sein, der mit / beginnt.", "actions_dismiss_needs_dismissible": "Eine Schaltfläche mit dismiss braucht „Schließbar“ an.", "policy_unknown": "Diese Richtlinie gibt es nicht. Nimm den Namen einer Richtlinie oder none.", "name_required": "Gib einen Namen ein.", "name_exists": "Dieser Name wird schon verwendet."},
+    errors: {"entity_not_found": "Diese Entität existiert nicht.", "message_required": "Gib eine Nachricht ein.", "message_too_long": "Die Nachricht darf bis zu 1000 Zeichen haben.", "message_template_invalid": "Die Nachricht enthält eine ungültige Vorlage.", "title_too_long": "Der Titel darf bis zu 100 Zeichen haben.", "state_count": "„Über“ und „Unter“ brauchen eine Zahl, „Zwischen“ braucht zwei.", "state_not_numeric": "Gib für diese Bedingung nur Zahlen ein.", "state_required": "Gib mindestens einen Wert ein.", "for_too_long": "Verwende 7 Tage oder weniger.", "age_invalid": "Gib ein Alter zwischen 1 Minute und 365 Tagen an.", "entity_and_filters": "Nutze entweder eine Entität oder die Filter für mehrere, nicht beides.", "filter_required": "Fülle mindestens einen Filter aus.", "snoozable_needs_dismissible": "„Zurückstellbar“ benötigt, dass „Schließbar“ an ist.", "entity_and_template": "Verwende eine Entität oder eine Vorlage, nicht beides.", "entity_or_template_required": "Wähle eine Entität oder gib eine Vorlage ein.", "template_invalid": "Die Vorlage ist ungültig.", "actions_invalid": "Die Schaltflächen sind ungültig. Jede braucht key und label, höchstens 3.", "tap_action_invalid": "Die Tipp-Aktion braucht einen action-Schlüssel.", "image_invalid": "Das Bild muss eine http(s)-URL oder ein Pfad sein, der mit / beginnt.", "color_invalid": "Die Farbe muss so aussehen: #03a9f4.", "progress_invalid": "Der Fortschritt braucht eine Entität, und max muss größer als min sein.", "icon_url_invalid": "Das Absender-Symbol muss eine http(s)-URL oder ein Pfad sein, der mit / beginnt.", "actions_dismiss_needs_dismissible": "Eine Schaltfläche mit dismiss braucht „Schließbar“ an.", "policy_unknown": "Diese Richtlinie gibt es nicht. Nimm den Namen einer Richtlinie oder none.", "name_required": "Gib einen Namen ein.", "name_exists": "Dieser Name wird schon verwendet."},
   },
   fr: {
     title: "Règles de surveillance",
@@ -226,6 +274,30 @@ export const STRINGS = {
     unavailable_short: "ou indisponible",
     f_for: "Doit durer, en minutes (facultatif)",
     f_template: "Modèle",
+    kind_several: "Plusieurs entités sont dans un état",
+    f_pattern: "Motif d'ID d'entité",
+    pattern_hint: "* remplace n'importe quel texte, comme sensor.*_battery. Une bannière par résultat.",
+    f_more: "Autres filtres : étiquette, zone, classe, exclusion",
+    f_labels: "Étiquettes",
+    f_areas: "Zones de la maison",
+    f_classes: "Classes d'appareil",
+    f_exclude: "Entités à exclure (séparées par des virgules)",
+    f_age: "Âge",
+    f_age_unit: "Unité",
+    unit_minutes: "minutes",
+    unit_hours: "heures",
+    unit_days: "jours",
+    placeholders_hint: "Vous pouvez utiliser {name}, {state} et {area}.",
+    preview_counting: "Comptage…",
+    preview: "{matched} entités correspondent, {meeting} remplissent la condition maintenant.",
+    preview_none: "Aucune entité ne correspond.",
+    preview_more: "et {n} autres",
+    preview_all: "Tout afficher",
+    warn_push: "À l'enregistrement, au plus {n} notifications push par appareil et par minute sont envoyées. Les autres ne le sont pas.",
+    warn_limit: "Seules {n} bannières sont affichées.",
+    several_of: "{shown} sur {matched} affichées",
+    filters: "entités filtrées",
+    sentence_several: "Affiche « {message} » ({severity}), une bannière pour chacune de {entity}. Condition : {operator} {value}.",
     f_message: "Message",
     f_title: "Titre (facultatif)",
     f_severity: "Gravité",
@@ -264,11 +336,11 @@ export const STRINGS = {
     watches: "surveille {entity} {operator} {value}",
     watches_template: "surveille un modèle",
     template_cell: "Un modèle",
-    operators: {"equals": "est égal à", "not_equals": "est différent de", "above": "au-dessus de", "below": "en dessous de", "between": "entre", "contains": "contient", "not_contains": "ne contient pas", "empty": "est vide", "not_empty": "n'est pas vide"},
+    operators: {"equals": "est égal à", "not_equals": "est différent de", "above": "au-dessus de", "below": "en dessous de", "between": "entre", "contains": "contient", "not_contains": "ne contient pas", "empty": "est vide", "not_empty": "n'est pas vide", "older_than": "est plus ancien que"},
     severities: {"passive": "Passif", "info": "Info", "warning": "Avertissement", "critical": "Critique"},
     saved: "Enregistré.",
     failed: "Échec de l'enregistrement. Réessayez.",
-    errors: {"entity_not_found": "Cette entité n'existe pas.", "message_required": "Saisissez un message.", "message_too_long": "Le message peut contenir jusqu'à 1000 caractères.", "message_template_invalid": "Le message contient un modèle non valide.", "title_too_long": "Le titre peut contenir jusqu'à 100 caractères.", "state_count": "« Supérieur » et « Inférieur » demandent un nombre, « Entre » en demande deux.", "state_not_numeric": "Saisissez uniquement des nombres pour cette condition.", "state_required": "Saisissez au moins une valeur.", "for_too_long": "Utilisez 24 heures ou moins.", "snoozable_needs_dismissible": "« Reportable » nécessite que « Fermable » soit activé.", "entity_and_template": "Utilisez une entité ou un modèle, pas les deux.", "entity_or_template_required": "Choisissez une entité ou saisissez un modèle.", "template_invalid": "Le modèle n'est pas valide.", "actions_invalid": "Les boutons ne sont pas valides. Chacun a besoin d'une key et d'un label, 3 au maximum.", "tap_action_invalid": "L'action au toucher a besoin d'une clé action.", "image_invalid": "L'image doit être une URL http(s) ou un chemin commençant par /.", "color_invalid": "La couleur doit ressembler à #03a9f4.", "progress_invalid": "La progression demande une entité, et max doit être supérieur à min.", "icon_url_invalid": "L'icône de l'expéditeur doit être une URL http(s) ou un chemin commençant par /.", "actions_dismiss_needs_dismissible": "Un bouton avec dismiss nécessite que « Fermable » soit activé.", "policy_unknown": "Cette politique n'existe pas. Utilisez le nom d'une politique, ou none.", "name_required": "Saisissez un nom.", "name_exists": "Ce nom est déjà utilisé."},
+    errors: {"entity_not_found": "Cette entité n'existe pas.", "message_required": "Saisissez un message.", "message_too_long": "Le message peut contenir jusqu'à 1000 caractères.", "message_template_invalid": "Le message contient un modèle non valide.", "title_too_long": "Le titre peut contenir jusqu'à 100 caractères.", "state_count": "« Supérieur » et « Inférieur » demandent un nombre, « Entre » en demande deux.", "state_not_numeric": "Saisissez uniquement des nombres pour cette condition.", "state_required": "Saisissez au moins une valeur.", "for_too_long": "Utilisez 7 jours ou moins.", "age_invalid": "Saisissez un âge entre 1 minute et 365 jours.", "entity_and_filters": "Utilisez une entité ou les filtres pour plusieurs, pas les deux.", "filter_required": "Remplissez au moins un filtre.", "snoozable_needs_dismissible": "« Reportable » nécessite que « Fermable » soit activé.", "entity_and_template": "Utilisez une entité ou un modèle, pas les deux.", "entity_or_template_required": "Choisissez une entité ou saisissez un modèle.", "template_invalid": "Le modèle n'est pas valide.", "actions_invalid": "Les boutons ne sont pas valides. Chacun a besoin d'une key et d'un label, 3 au maximum.", "tap_action_invalid": "L'action au toucher a besoin d'une clé action.", "image_invalid": "L'image doit être une URL http(s) ou un chemin commençant par /.", "color_invalid": "La couleur doit ressembler à #03a9f4.", "progress_invalid": "La progression demande une entité, et max doit être supérieur à min.", "icon_url_invalid": "L'icône de l'expéditeur doit être une URL http(s) ou un chemin commençant par /.", "actions_dismiss_needs_dismissible": "Un bouton avec dismiss nécessite que « Fermable » soit activé.", "policy_unknown": "Cette politique n'existe pas. Utilisez le nom d'une politique, ou none.", "name_required": "Saisissez un nom.", "name_exists": "Ce nom est déjà utilisé."},
   },
   es: {
     title: "Reglas de vigilancia",
@@ -315,6 +387,30 @@ export const STRINGS = {
     unavailable_short: "o no disponible",
     f_for: "Debe cumplirse durante, en minutos (opcional)",
     f_template: "Plantilla",
+    kind_several: "Varias entidades están en un estado",
+    f_pattern: "Patrón de ID de entidad",
+    pattern_hint: "* representa cualquier texto, como sensor.*_battery. Un banner por cada coincidencia.",
+    f_more: "Más filtros: etiqueta, área, clase, exclusión",
+    f_labels: "Etiquetas",
+    f_areas: "Áreas",
+    f_classes: "Clases de dispositivo",
+    f_exclude: "Entidades excluidas (separadas por comas)",
+    f_age: "Antigüedad",
+    f_age_unit: "Unidad",
+    unit_minutes: "minutos",
+    unit_hours: "horas",
+    unit_days: "días",
+    placeholders_hint: "Puedes usar {name}, {state} y {area}.",
+    preview_counting: "Contando…",
+    preview: "Coinciden {matched} entidades; {meeting} cumplen ahora la condición.",
+    preview_none: "Ninguna entidad coincide.",
+    preview_more: "y {n} más",
+    preview_all: "Mostrar todas",
+    warn_push: "Al guardar se envían como máximo {n} notificaciones push por dispositivo y minuto. Las demás no se envían.",
+    warn_limit: "Solo se muestran {n} banners.",
+    several_of: "{shown} de {matched} mostrados",
+    filters: "entidades filtradas",
+    sentence_several: "Muestra «{message}» ({severity}), un banner para cada una de {entity}. Condición: {operator} {value}.",
     f_message: "Mensaje",
     f_title: "Título (opcional)",
     f_severity: "Gravedad",
@@ -353,18 +449,33 @@ export const STRINGS = {
     watches: "vigila {entity} {operator} {value}",
     watches_template: "vigila una plantilla",
     template_cell: "Una plantilla",
-    operators: {"equals": "es igual a", "not_equals": "es distinto de", "above": "por encima de", "below": "por debajo de", "between": "entre", "contains": "contiene", "not_contains": "no contiene", "empty": "está vacío", "not_empty": "no está vacío"},
+    operators: {"equals": "es igual a", "not_equals": "es distinto de", "above": "por encima de", "below": "por debajo de", "between": "entre", "contains": "contiene", "not_contains": "no contiene", "empty": "está vacío", "not_empty": "no está vacío", "older_than": "es más antiguo que"},
     severities: {"passive": "Pasivo", "info": "Info", "warning": "Aviso", "critical": "Crítico"},
     saved: "Guardado.",
     failed: "No se pudo guardar. Inténtalo de nuevo.",
-    errors: {"entity_not_found": "Esta entidad no existe.", "message_required": "Introduce un mensaje.", "message_too_long": "El mensaje puede tener hasta 1000 caracteres.", "message_template_invalid": "El mensaje contiene una plantilla no válida.", "title_too_long": "El título puede tener hasta 100 caracteres.", "state_count": "«Por encima» y «Por debajo» necesitan un número, «Entre» necesita dos.", "state_not_numeric": "Introduce solo números para esta condición.", "state_required": "Introduce al menos un valor.", "for_too_long": "Usa 24 horas o menos.", "snoozable_needs_dismissible": "«Se puede posponer» requiere que «Se puede cerrar» esté activado.", "entity_and_template": "Usa una entidad o una plantilla, no ambas.", "entity_or_template_required": "Elige una entidad o introduce una plantilla.", "template_invalid": "La plantilla no es válida.", "actions_invalid": "Los botones no son válidos. Cada uno necesita key y label, como máximo 3.", "tap_action_invalid": "La acción al tocar necesita una clave action.", "image_invalid": "La imagen debe ser una URL http(s) o una ruta que empieza por /.", "color_invalid": "El color debe tener este aspecto: #03a9f4.", "progress_invalid": "El progreso necesita una entidad, y max debe ser mayor que min.", "icon_url_invalid": "El icono del remitente debe ser una URL http(s) o una ruta que empieza por /.", "actions_dismiss_needs_dismissible": "Un botón con dismiss requiere que «Se puede cerrar» esté activado.", "policy_unknown": "Esta política no existe. Usa el nombre de una política, o none.", "name_required": "Introduce un nombre.", "name_exists": "Este nombre ya se usa."},
+    errors: {"entity_not_found": "Esta entidad no existe.", "message_required": "Introduce un mensaje.", "message_too_long": "El mensaje puede tener hasta 1000 caracteres.", "message_template_invalid": "El mensaje contiene una plantilla no válida.", "title_too_long": "El título puede tener hasta 100 caracteres.", "state_count": "«Por encima» y «Por debajo» necesitan un número, «Entre» necesita dos.", "state_not_numeric": "Introduce solo números para esta condición.", "state_required": "Introduce al menos un valor.", "for_too_long": "Usa 7 días o menos.", "age_invalid": "Introduce una antigüedad entre 1 minuto y 365 días.", "entity_and_filters": "Usa una entidad o los filtros para varias, no ambos.", "filter_required": "Rellena al menos un filtro.", "snoozable_needs_dismissible": "«Se puede posponer» requiere que «Se puede cerrar» esté activado.", "entity_and_template": "Usa una entidad o una plantilla, no ambas.", "entity_or_template_required": "Elige una entidad o introduce una plantilla.", "template_invalid": "La plantilla no es válida.", "actions_invalid": "Los botones no son válidos. Cada uno necesita key y label, como máximo 3.", "tap_action_invalid": "La acción al tocar necesita una clave action.", "image_invalid": "La imagen debe ser una URL http(s) o una ruta que empieza por /.", "color_invalid": "El color debe tener este aspecto: #03a9f4.", "progress_invalid": "El progreso necesita una entidad, y max debe ser mayor que min.", "icon_url_invalid": "El icono del remitente debe ser una URL http(s) o una ruta que empieza por /.", "actions_dismiss_needs_dismissible": "Un botón con dismiss requiere que «Se puede cerrar» esté activado.", "policy_unknown": "Esta política no existe. Usa el nombre de una política, o none.", "name_required": "Introduce un nombre.", "name_exists": "Este nombre ya se usa."},
   },
 };
 
-export const OPERATORS = ["equals", "not_equals", "above", "below", "between", "contains", "not_contains", "empty", "not_empty"];
+export const OPERATORS = ["equals", "not_equals", "above", "below", "between", "contains", "not_contains", "empty", "not_empty", "older_than"];
 const SEVERITIES = ["passive", "info", "warning", "critical"];
 const SNOOZE_MINUTES = [5, 15, 30, 60, 120, 240, 480, 1440];
 const NO_VALUE = ["empty", "not_empty"];
+// The filters that make a rule watch several entities, and the units of an age.
+const FILTERS = ["entity_pattern", "labels", "areas", "device_classes"];
+const UNITS = { days: 86400, hours: 3600, minutes: 60 };
+
+export function isSeveral(data) {
+  return FILTERS.some((key) => (Array.isArray(data[key]) ? data[key].length : data[key]));
+}
+
+// Seconds as a number and the largest unit that holds it exactly.
+export function ageParts(seconds) {
+  const unit = Object.keys(UNITS).find((u) => seconds % UNITS[u] === 0 && (u !== "days" || seconds >= 2 * UNITS.days)) || "minutes";
+  return { age: String(Math.round((seconds / UNITS[unit]) * 100) / 100), age_unit: unit };
+}
+
+const ageSeconds = (values) => Math.round(Number(values.age || 0) * UNITS[values.age_unit || "hours"]);
 
 export function fill(template, params) {
   return Object.entries(params).reduce((text, [key, value]) => text.replace(`{${key}}`, value ?? ""), template);
@@ -372,7 +483,7 @@ export function fill(template, params) {
 
 export function blankValues() {
   return {
-    name: "", kind: "entity", entity_id: "", operator: "equals", state: "", attribute: "", unavailable: "", for_minutes: "", template: "",
+    name: "", kind: "entity", entity_id: "", operator: "equals", state: "", attribute: "", age: "", age_unit: "hours", entity_pattern: "", labels: [], areas: [], device_classes: [], exclude: "", unavailable: "", for_minutes: "", template: "",
     message: "", title: "", severity: "warning", icon: "", image: "", color: "", icon_url: "", subtitle: "", progress_entity: "", progress_min: "", progress_max: "", progress_interval: "", actions: [], tap_action: null, tap_problem: "", who: "everyone", audience: "", people: [],
     dismissible: false, dismiss_scope: "", snoozable: "", snooze_scope: "", snooze_minutes: [], snooze_custom: false, policy: "", enabled: true,
   };
@@ -386,10 +497,16 @@ export function fromRule(rule) {
   return {
     ...blankValues(),
     name: rule.name,
-    kind: d.template ? "template" : "entity",
+    kind: d.template ? "template" : isSeveral(d) ? "several" : "entity",
     entity_id: text(d.entity_id),
     operator: d.operator || "equals",
-    state: (d.state || []).join(", "),
+    state: d.operator === "older_than" ? "" : (d.state || []).join(", "),
+    ...(d.operator === "older_than" && d.state?.length ? ageParts(Number(d.state[0])) : {}),
+    entity_pattern: text(d.entity_pattern),
+    labels: [...(d.labels || [])],
+    areas: [...(d.areas || [])],
+    device_classes: [...(d.device_classes || [])],
+    exclude: (d.exclude_entities || []).join(", "),
     attribute: text(d.attribute),
     unavailable: text(d.treat_unavailable_as),
     for_minutes: d.for ? String(Math.round(d.for / 60)) : "",
@@ -426,6 +543,16 @@ export function splitValues(value) {
   return String(value || "").split(",").map((v) => v.trim()).filter(Boolean);
 }
 
+// The filters of a rule for several entities; empty ones are left out.
+export function filterData(values) {
+  const out = {};
+  if (values.entity_pattern.trim()) out.entity_pattern = values.entity_pattern.trim();
+  for (const key of ["labels", "areas", "device_classes"]) if (values[key].length) out[key] = [...values[key]];
+  const excluded = splitValues(values.exclude);
+  if (excluded.length) out.exclude_entities = excluded;
+  return out;
+}
+
 // The input of the rule flow: only what is set. `own` is the stored rule being edited, whose
 // buttons and tap action are passed through unchanged.
 export function toFlowData(values, own) {
@@ -440,9 +567,12 @@ export function toFlowData(values, own) {
   if (values.kind === "template") {
     data.template = values.template.trim();
   } else {
-    data.entity_id = values.entity_id.trim();
+    if (values.kind === "several") Object.assign(data, filterData(values));
+    else data.entity_id = values.entity_id.trim();
     data.operator = values.operator;
-    if (!NO_VALUE.includes(values.operator)) data.state = splitValues(values.state);
+    if (values.operator === "older_than") {
+      if (ageSeconds(values) > 0) data.age = { seconds: ageSeconds(values) };
+    } else if (!NO_VALUE.includes(values.operator)) data.state = splitValues(values.state);
     if (values.attribute.trim()) data.attribute = values.attribute.trim();
     if (values.unavailable) data.treat_unavailable_as = values.unavailable;
   }
@@ -477,6 +607,10 @@ export function toFlowData(values, own) {
 // choices in seconds (the flow takes a duration and minutes). fromRule reads it back.
 export function storedShape(values) {
   const data = toFlowData(values);
+  if (data.age) {
+    data.state = [String(data.age.seconds)];
+    delete data.age;
+  }
   if (data.for) data.for = data.for.hours * 3600 + data.for.minutes * 60 + data.for.seconds;
   if (data.snooze_options) data.snooze_options = data.snooze_options.map((m) => Math.round(Number(m) * 60));
   return data;
@@ -491,21 +625,35 @@ export function validate(values, existingNames, ownName) {
   if (!values.message.trim()) problems.message = "message_required";
   if (values.kind === "template") {
     if (!values.template.trim()) problems.template = "entity_or_template_required";
+  } else if (values.kind === "several") {
+    if (!isSeveral(filterData(values))) problems.entity_pattern = "filter_required";
   } else if (!values.entity_id.trim()) {
     problems.entity_id = "entity_or_template_required";
   }
+  if (values.kind !== "template" && values.operator === "older_than" && (ageSeconds(values) < 60 || ageSeconds(values) > 365 * 86400)) problems.age = "age_invalid";
   return problems;
 }
 
 export function valueText(data, t) {
+  if (data.operator === "older_than") {
+    const seconds = Number(data.state?.[0] ?? data.age?.seconds ?? 0);
+    const { age, age_unit: unit } = ageParts(seconds);
+    return seconds ? `${age} ${t[`unit_${unit}`]}` : "…";
+  }
   const states = (data.state || []).join(", ");
   return NO_VALUE.includes(data.operator || "equals") ? "" : states || "on";
+}
+
+// What a rule watches: the entity, or the pattern of several.
+export function subjectText(data, t) {
+  if (!isSeveral(data)) return data.entity_id || "";
+  return data.entity_pattern || t.filters;
 }
 
 // "watches light.x equals on" for the list.
 export function watchesText(data, t) {
   if (data.template) return t.watches_template;
-  return fill(t.watches, { entity: data.entity_id || "", operator: t.operators[data.operator || "equals"], value: valueText(data, t) }).replace(/\s+$/, "");
+  return fill(t.watches, { entity: subjectText(data, t), operator: t.operators[data.operator || "equals"], value: valueText(data, t) }).replace(/\s+$/, "");
 }
 
 // "light.x equals on" for the Watches column, whose title already says "watches".
@@ -516,15 +664,18 @@ export function unavailableNote(data, t) {
 
 export function conditionText(data, t) {
   if (data.template) return t.template_cell;
-  return `${data.entity_id || ""} ${t.operators[data.operator || "equals"]} ${valueText(data, t)}`.trim();
+  return `${subjectText(data, t)} ${t.operators[data.operator || "equals"]} ${valueText(data, t)}`.trim();
 }
 
 export function sentence(values, t) {
   const severity = t.severities[values.severity] || values.severity;
   const forText = Number(values.for_minutes) > 0 ? fill(t.sentence_for, { n: values.for_minutes }) : "";
   if (values.kind === "template") return fill(t.sentence_template, { message: values.message, severity }) + forText;
-  const value = NO_VALUE.includes(values.operator) ? "" : splitValues(values.state).join(", ") || "on";
-  return fill(t.sentence_entity, { message: values.message, severity, entity: values.entity_id || "…", operator: t.operators[values.operator], value }).replace(" .", ".") + (values.unavailable === "met" ? t.sentence_unavailable : "") + forText;
+  const shape = storedShape(values);
+  const value = values.operator === "older_than" ? valueText(shape, t) : NO_VALUE.includes(values.operator) ? "" : splitValues(values.state).join(", ") || "on";
+  const several = values.kind === "several";
+  const subject = several ? subjectText(filterData(values), t) : values.entity_id;
+  return fill(several ? t.sentence_several : t.sentence_entity, { message: values.message, severity, entity: subject || "…", operator: t.operators[values.operator], value }).replace(" .", ".") + (values.unavailable === "met" ? t.sentence_unavailable : "") + forText;
 }
 
 const CSS = `
@@ -568,6 +719,8 @@ export function mount(container, ctx) {
   let editorDialog = null;
   let openKey = null;
   let message = "";
+  let labels = [];
+  let preview = { key: "", result: null, all: false, moreOpen: false };
   const root = el("div", { className: "hu-page" });
   container.append(root);
 
@@ -591,7 +744,7 @@ export function mount(container, ctx) {
     const enabled = d.enabled !== false;
     const id = `hu-rule-${rule.subentry_id}`;
     const isOpen = openKey === rule.subentry_id;
-    const state = !enabled ? t.off : rule.showing ? t.showing : t.not_showing;
+    const state = !enabled ? t.off : isSeveral(d) ? fill(fill(t.several_of, { shown: String(rule.shown) }), { matched: String(rule.matched) }) : rule.showing ? t.showing : t.not_showing;
     const lead = [
       el("ha-icon", { icon: RULE_ICON }),
       el("span", { className: "tl-name", textContent: rule.name }),
@@ -648,6 +801,7 @@ export function mount(container, ctx) {
   // A dialog over the page; X, Cancel, Escape and a click beside it ask first when something changed.
   function openEditor(own, values) {
     message = "";
+    preview = { key: "", result: null, all: false, moreOpen: false };
     editing = { own, values, start: JSON.stringify(toFlowData(values, own)), mode: "visual", yaml: "", yamlStart: "" };
     const dialog = el("dialog", { className: "hu-modal" });
     const close = el("button", { type: "button", className: "hu-close" }, [el("ha-icon", { icon: "mdi:close" })]);
@@ -757,6 +911,73 @@ export function mount(container, ctx) {
     await saveIt();
   }
 
+  // The filters of a rule for several entities, and the box that counts what they pick.
+  function filterFields(values, changed) {
+    const pattern = ui.textInput(values.entity_pattern, (v) => { values.entity_pattern = v; changed(); }, { style: "max-width:100%", placeholder: "sensor.*_battery", spellcheck: false });
+    const more = el("details", {}, [el("summary", { textContent: t.f_more })]);
+    more.open = preview.moreOpen || Boolean(values.labels.length || values.areas.length || values.device_classes.length || values.exclude);
+    more.addEventListener("toggle", () => { preview.moreOpen = more.open; });
+    const pick = (key, label, options) => {
+      // A value that no longer exists stays listed, so it can be unticked.
+      const known = new Set(options.map((o) => o.value));
+      const all = [...options, ...values[key].filter((v) => !known.has(v)).map((v) => ({ value: v, label: v }))];
+      if (all.length) more.append(ui.chips(label, all, values[key], (list) => { values[key] = list; changed(); }, true));
+    };
+    pick("labels", t.f_labels, labels.map((l) => ({ value: l.label_id, label: l.name })));
+    pick("areas", t.f_areas, Object.values(hass.areas || {}).map((a) => ({ value: a.area_id, label: a.name })).sort((a, b) => a.label.localeCompare(b.label)));
+    const classes = [...new Set(Object.values(hass.states || {}).map((st) => st.attributes?.device_class).filter(Boolean))].sort();
+    pick("device_classes", t.f_classes, classes.map((c) => ({ value: c, label: c })));
+    more.append(ui.field(t.f_exclude, ui.textInput(values.exclude, (v) => { values.exclude = v; changed(); }, { style: "max-width:100%" })));
+    const count = el("div", { className: "summary hu-count" });
+    count.setAttribute("role", "status");
+    count.setAttribute("aria-live", "polite");
+    preview.node = count;
+    preview.key = "";
+    return [ui.field(t.f_pattern, pattern, t.pattern_hint), more, count];
+  }
+
+  // Asks the integration what the filters pick, after typing stops.
+  function countMatches(values) {
+    const request = { type: "heads_up/rule_preview", ...filterData(values), operator: values.operator };
+    const shape = storedShape(values);
+    for (const key of ["state", "attribute", "treat_unavailable_as"]) if (shape[key]) request[key] = shape[key];
+    const key = JSON.stringify(request);
+    if (key === preview.key) return;
+    preview.key = key;
+    clearTimeout(preview.timer);
+    if (!isSeveral(request)) {
+      preview.node.replaceChildren();
+      return;
+    }
+    preview.node.textContent = t.preview_counting;
+    preview.timer = setTimeout(async () => {
+      try {
+        const result = await hass.callWS(request);
+        if (key === preview.key) showMatches(result);
+      } catch (err) {
+        if (key === preview.key) preview.node.textContent = err?.message || "";
+      }
+    }, 300);
+  }
+
+  function showMatches(result) {
+    const node = preview.node;
+    if (!result.matched) {
+      node.textContent = t.preview_none;
+      return;
+    }
+    const names = preview.all ? result.names : result.names.slice(0, 3);
+    const rest = result.names.length - names.length;
+    node.replaceChildren(el("div", { textContent: fill(t.preview, result) }), el("div", { className: "hint", textContent: names.join(", ") + (rest ? ` ${fill(t.preview_more, { n: rest })}` : "") }));
+    if (rest) {
+      const all = el("button", { type: "button", textContent: t.preview_all });
+      all.addEventListener("click", () => { preview.all = true; showMatches(result); });
+      node.append(all);
+    }
+    if (result.meeting > result.push_limit) node.append(el("div", { className: "hint problems", textContent: fill(t.warn_push, { n: result.push_limit }) }));
+    if (result.meeting > result.limit) node.append(el("div", { className: "hint problems", textContent: fill(t.warn_limit, { n: result.limit }) }));
+  }
+
   function editor() {
     const { own, values } = editing;
     const existing = data.rules.map((r) => r.name);
@@ -769,18 +990,25 @@ export function mount(container, ctx) {
     box.append(ui.field(s.common.name, ui.textInput(values.name, (v) => { values.name = v; paint(); })));
 
     box.append(el("h3", { className: "sec", textContent: t.sec_when }));
-    box.append(ui.field(t.f_kind, ui.selectInput([{ value: "entity", label: t.kind_entity }, { value: "template", label: t.kind_template }], values.kind, (v) => { values.kind = v; again(); })));
+    box.append(ui.field(t.f_kind, ui.selectInput([{ value: "entity", label: t.kind_entity }, { value: "several", label: t.kind_several }, { value: "template", label: t.kind_template }], values.kind, (v) => { values.kind = v; again(); })));
     if (values.kind === "template") {
       const area = el("textarea", { value: values.template, rows: 3 });
       area.addEventListener("input", () => { values.template = area.value; paint(); });
       box.append(ui.field(t.f_template, area));
     } else {
-      const input = ui.textInput(values.entity_id, (v) => { values.entity_id = v; paint(); }, { style: "max-width:100%" });
-      input.setAttribute("list", "hu-entities");
-      const list = el("datalist", { id: "hu-entities" }, Object.keys(hass.states || {}).sort().map((id) => el("option", { value: id })));
-      box.append(ui.field(t.f_entity, input), list);
+      if (values.kind === "several") {
+        box.append(...filterFields(values, () => paint()));
+      } else {
+        const input = ui.textInput(values.entity_id, (v) => { values.entity_id = v; paint(); }, { style: "max-width:100%" });
+        input.setAttribute("list", "hu-entities");
+        const list = el("datalist", { id: "hu-entities" }, Object.keys(hass.states || {}).sort().map((id) => el("option", { value: id })));
+        box.append(ui.field(t.f_entity, input), list);
+      }
       box.append(ui.field(t.f_operator, ui.selectInput(OPERATORS.map((o) => ({ value: o, label: t.operators[o] })), values.operator, (v) => { values.operator = v; again(); })));
-      if (!NO_VALUE.includes(values.operator)) box.append(text("state", t.f_state));
+      if (values.operator === "older_than") {
+        box.append(ui.field(t.f_age, ui.numberInput(values.age, (v) => { values.age = Number.isNaN(v) ? "" : String(v); paint(); }, { min: 1, step: "any" })));
+        box.append(ui.field(t.f_age_unit, ui.selectInput(Object.keys(UNITS).reverse().map((u) => ({ value: u, label: t[`unit_${u}`] })), values.age_unit, (v) => { values.age_unit = v; paint(); })));
+      } else if (!NO_VALUE.includes(values.operator)) box.append(text("state", t.f_state));
       box.append(text("attribute", t.f_attribute));
       // "not_met" is what a rule does anyway; it stays selectable only when the stored rule has it.
       const unavailable = [{ value: "", label: t.unavailable_hide }, { value: "met", label: t.unavailable_met }];
@@ -792,7 +1020,7 @@ export function mount(container, ctx) {
     box.append(el("h3", { className: "sec", textContent: t.sec_what }));
     const msg = el("textarea", { value: values.message, rows: 3 });
     msg.addEventListener("input", () => { values.message = msg.value; paint(); });
-    box.append(ui.field(t.f_message, msg), text("title", t.f_title));
+    box.append(ui.field(t.f_message, msg, values.kind === "several" ? t.placeholders_hint : undefined), text("title", t.f_title));
     box.append(ui.field(t.f_severity, ui.selectInput(SEVERITIES.map((k) => ({ value: k, label: t.severities[k] })), values.severity, (v) => { values.severity = v; paint(); })));
     box.append(text("icon", t.f_icon), text("image", t.f_image, { style: "max-width:100%" }));
     box.append(text("subtitle", t.f_subtitle), ui.field(t.f_color, ui.colorInput(values.color, (v) => { values.color = v; paint(); }, { placeholder: "#03a9f4", "aria-label": t.f_color })), text("icon_url", t.f_icon_url, { style: "max-width:100%" }));
@@ -855,6 +1083,7 @@ export function mount(container, ctx) {
       const buttonCodes = ui.buttonProblems(values.actions, values.dismissible).map((p) => p.code);
       const codes = [...new Set([...Object.values(validate(values, existing, own?.name)), ...buttonCodes, ...(values.tap_problem ? [values.tap_problem] : [])])];
       words.textContent = sentence(values, t);
+      if (values.kind === "several") countMatches(values);
       save.disabled = codes.length > 0;
       status.className = codes.length || message ? "hint problems" : "hint ok";
       status.textContent = codes.length ? errorTexts(codes) : message || s.common.valid;
@@ -898,6 +1127,11 @@ export function mount(container, ctx) {
 
   async function load() {
     data = await hass.callWS({ type: "heads_up/panel_config" });
+    try {
+      labels = await hass.callWS({ type: "config/label_registry/list" });
+    } catch (err) {
+      labels = []; // the label filter is then left out
+    }
     render();
   }
 

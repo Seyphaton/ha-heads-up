@@ -32,6 +32,9 @@
 | `tests/test_for_template.py` | condition `for` (schema, wait, reset, reload, replace, clear, operators) and template conditions (show/hide, recurring, errors, `now()`, reload, tracking), rules with `for`, rule flow `for` |
 | `tests/hub/test_history_store.py` | message history store: recent messages and log across a restart, ended while stopped, age limit, clear, damaged store, diagnostics (D-324) |
 | `tests/card/messages-filter.test.js` | Message Log filters |
+| `tests/test_older_than.py` | the `older_than` operator: schema, timer, restart, watch rule (D-326) |
+| `tests/test_multi_rules.py` | one rule for several entities: filters, banners, dismissals, the limit of 50 (D-326) |
+| `tests/test_multi_rules_ui.py` | the rule flow, history key, live count and Needs attention for such rules (D-326) |
 | `tests/test_for_restart.py` | `for` waits over a restart, the 7 day limit, watch rules on unavailable entities (D-323) |
 | `tests/test_operators.py` | condition operators: matcher per operator and boundary, `check_state` codes, action schema (defaults, rejections), stored banners and rules with `not_equals`, numeric on attribute, unavailable, old rule without `operator`, rule flow with operator and error codes |
 | `tests/test_rules_flow.py` | rule subentry flow: defaults, all fields, `entity_not_found`, blank message, empty state list, same entity twice, reconfigure |

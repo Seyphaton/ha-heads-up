@@ -52,6 +52,7 @@ from ..const import (
     TEST_ID_PREFIX,
     TIMER_CHANNEL,
 )
+from ..matching import rule_key
 from ..models import Banner
 from ..storage import history_store, trace_store
 from .activity import Activity, ActivityLog, RecentMessages
@@ -147,7 +148,7 @@ def source_key(banner: Banner) -> str:
     """What made a message, as a stable key for the history: a watch rule by its rule ID; a call
     by the ID its author chose, else by its tag, else just `action`; Test send is `test`."""
     if banner.source == SOURCE_RULE:
-        return banner.id
+        return rule_key(banner.id)  # a multi-entity rule counts as one source
     if banner.source == SOURCE_PERSON:
         return "person"
     if banner.id.startswith(TEST_ID_PREFIX):

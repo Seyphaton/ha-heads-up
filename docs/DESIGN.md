@@ -464,6 +464,8 @@ Restart: a code update needs the usual restart. Notification path: not touched. 
 
 ## 20. `empty` and `not_empty` operators (Phase 11)
 
+The later operator `older_than` is in §33.3.
+
 Status: implemented 2026-10-27 (`tests/test_empty_operators.py`). Decision D-068.
 
 ### 20.1 Problem
@@ -545,14 +547,16 @@ How both sources stay equal:
 | template condition | yes | yes (Template field; replaces the entity) |
 | `id`, `tag`, `timeout`, `mode` | yes | exception: a rule's lifetime is its condition; its tag is `rule`; its mode is recurring (D-052, D-056) |
 | clear by action or by an admin | yes | exception: the rule is disabled or deleted instead (D-056) |
-| stored over a restart (banner, dismissals, snoozes) | yes | exception: a rule is rebuilt from its subentry; dismissals and snoozes are not kept (D-056, D-069) |
+| stored over a restart (banner, dismissals, snoozes) | yes | exception: a rule is rebuilt from its subentry; dismissals and snoozes are not kept (D-056, D-069), except the dismissals of a multi-entity rule (D-326) |
 | hub delivery (channels, a target per channel, a named policy) | yes (`notify`) | exception: a rule is a banner-channel message; other channels come from policies, by severity and tag `rule` or by the rule's Policy field (D-100, D-146) |
 | acknowledgement (card button, push button, `heads_up/acknowledge`), escalation and reminder by policy | yes | yes: the policies of the tag `rule` apply, and the acknowledgement starts again each time the condition turns false and true |
 | rate limits and ignored identical updates (D-123) | yes, on every delivery | yes, on every delivery that a policy makes for a rule message |
 | Deliver, Quiet hours, Away, Fallback and Summarize policies (D-121) | yes | yes, by severity and tag `rule` (D-100); a Summarize policy holds a rule message on every channel |
 | button fields `destructive`, `require_auth` (D-195) | yes | yes (one `ACTIONS_SCHEMA` for the action and the rule form); the red text is in the card and the popup, the push flags are the Companion keys of the action |
 | event `heads_up_banner_action` carries `person` and `channel` (D-195) | yes | yes (one `BannerManager.press`) |
-| `treat_unavailable_as` in a condition (D-195) | yes | exception: a rule treats an unavailable or removed entity as not true (D-053); a template rule can show a banner for an unavailable entity (`{{ states('x') in ['unavailable', 'unknown'] }}`) |
+| `treat_unavailable_as` in a condition (D-195) | yes | yes (rule form field, D-323) |
+| `older_than` operator (D-326) | yes | yes (`tests/test_older_than.py`) |
+| several entities by pattern or filters (D-326) | exception: an automation loops instead | yes, one banner per match (§33) |
 | `audience` and `recipients` of the banner (D-195) | yes (`create_banner`, `notify`) | `audience` yes: resolved each time the rule banner becomes visible (and when the rule is saved), like a call; nobody sees it until then; `audience` and `people` exclude each other (D-242, `tests/hub/test_rule_audience.py`). `recipients` stays `people` |
 | panel Test send and trace | yes (message id) | trace yes (`rule_<id>`); Test send previews a call, not a stored rule |
 | buttons stop acting once the message has ended (D-125) | yes | yes (one check in `BannerManager.press`; `tests/test_ended_buttons.py`) |
@@ -1227,7 +1231,7 @@ Restart needed. Notification path touched. Changes who gets a message only for r
 
 ## 33. One watch rule, many entities (Phase 14, D-325)
 
-Design only. Not approved for building. Reopens D-057; narrows D-100 for watch rules.
+Step 14a is built (D-326); step 14b (summary banner) is designed and not approved for building. Reopens D-057; narrows D-100 for watch rules.
 
 ### 33.1 Problem
 A user with dozens of devices wants one rule for "any of these is offline or low", not one rule per entity. Two things are missing: picking several entities, and a condition on the age of a timestamp.
@@ -1249,13 +1253,16 @@ Each step needs its own approval.
 ### 33.4 Picking entities (watch rules only)
 - The rule form offers one entity (as today), a template (as today) or several entities. Template rules cannot be multi-entity.
 - Several: entity ID pattern (`sensor.*_last_seen`), label, area, device class, and an exclude list. At least one of the first four is required; all filled ones must match.
-- Label and area also match through the entity's device. Disabled entities and the entities of Heads Up itself never match; hidden entities do.
+- Stored keys: `entity_pattern`, `labels`, `areas`, `device_classes`, `exclude_entities`; no `entity_id`. Label and area also match through the entity's device. Disabled entities and the entities of Heads Up itself never match; hidden entities do.
 - The set follows changes of entities, labels, areas and devices. The form shows how many entities match now.
 - `heads_up.notify` gets no multi-entity option: automations can loop. This is a listed exception to the parity rule (§22 when built).
 
 ### 33.5 One banner per entity (14a)
 - Operator, `attribute`, `for`, `treat_unavailable_as`, severity, people, policy, buttons, dismiss and snooze settings apply to each match on its own.
-- ID: rule ID plus the entity registry ID (the entity ID when there is none), so a rename keeps the banner. Events also carry `entity_id`.
+- ID: `rule_<subentry>_<12 hex of SHA-1 of the registry ID>` (of the entity ID when there is none), so a rename keeps the banner and the push tag stays within 64 bytes (`matching.instance_id`). Events also carry `entity_id`. History counts them under `rule_<subentry>`.
+- Each match is a virtual rule banner built from the rule's data plus its `entity_id` (`BannerManager._wanted_rules`); the set is rebuilt 1 second after an entity is added or removed or a registry entry changes, silently until Home Assistant has started.
+- Dismissals are kept in the banner store under `dismissed` (ID to user IDs); they are dropped when the condition is false, the entity no longer matches, or the rule is off or gone.
+- WebSocket `heads_up/rule_preview` (admin): the filters, `operator`, `state`, `attribute`, `treat_unavailable_as` in; `matched`, `meeting`, `names`, `limit`, `push_limit` out.
 - Message placeholders: `{name}`, `{state}`, `{area}`; templates in the message get `entity_id`.
 - Dismissals are stored until the entity stops matching, so a restart does not bring banners back. An unavailable or not yet loaded entity keeps its dismissal at start. One-entity rules keep the old behaviour (D-056).
 - Limit: 50 banners per rule. Banners already shown stay; free places go by name. Needs attention says how many are left out.

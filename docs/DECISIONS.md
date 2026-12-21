@@ -2136,3 +2136,10 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Decisions: (1) built in two steps: 14a `older_than` and one banner per entity, 14b the summary banner. (2) `older_than` reads the state or a named attribute. (3) Saving a rule notifies existing matches as usual; the push limits stay as they are, skipped pushes are not sent later. (4) At most 50 banners per rule, with a Needs attention entry. (5) Dismissals of per-entity banners are stored until the entity stops matching. (6) Summary: a new entity brings a dismissed banner back with all matches, ends a snooze at once, and pushes again while shown. (7) One setting, Show, for banners and pushes together. (8) Several entities for watch rules only, a listed exception to parity (rule 9).
 - Not asked, proposed in DESIGN §33: ISO 8601 only; disabled and own entities never match, hidden ones do; placeholders; names list of 10; one-entity rules keep in-memory dismissals.
 - Not decided: approval to build 14a or 14b.
+
+## D-326 Phase 14a approved and built: several entities per rule, `older_than` (2026-12-21, maintainer)
+- Context: DESIGN §33, shown to the maintainer with a picture of the form, banners and rule list ("Build it"), with two warnings in the live count: more than 5 pushes at once, more than 50 banners.
+- Decisions: step 14a is built as designed; 14b is not approved.
+- Build details decided without a question: banner IDs carry a 12 character hash, not the registry ID itself (push tags hold 64 bytes); `state` of `older_than` is stored as whole seconds in a one-item list; an age shows in days from 2 days on; a dismissal of one of several survives an unavailable entity and ends only on a false condition or when the entity no longer matches; the registry and state listeners run only while a multi-entity rule is on, with a 1 second delay; the panel's error for a too long `for` now says 7 days.
+- Parity (rule 9): `older_than` works in actions and watch rules. Several entities is a watch rule feature; exception in DESIGN §22.
+- Gate log: 2026-12-21 Phase 14a approved.

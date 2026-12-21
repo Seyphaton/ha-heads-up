@@ -38,6 +38,8 @@ SNOOZE_PRESET_MINUTES: Final = (5, 15, 30, 60, 120, 240, 480, 1440)
 RULE_SUBENTRY: Final = "rule"  # subentry type of a watch rule (DESIGN §17)
 RULE_TAG: Final = "rule"
 RULE_ID_PREFIX: Final = "rule_"
+# A rule that watches several entities shows at most this many banners (D-326).
+MAX_RULE_BANNERS: Final = 50
 
 ID_PATTERN: Final = re.compile(r"^[a-z0-9_-]{1,64}$")
 MAX_TITLE: Final = 100

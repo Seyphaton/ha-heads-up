@@ -25,7 +25,13 @@ from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import load_yaml_dict
 from jinja2 import Environment, TemplateSyntaxError
 
-from .conditions import DEFAULT_OPERATOR, NO_STATE_OPERATORS, OPERATORS, check_state
+from .conditions import (
+    DEFAULT_OPERATOR,
+    NO_STATE_OPERATORS,
+    OLDER_THAN,
+    OPERATORS,
+    check_state,
+)
 from .const import (
     CHANNEL_BANNER,
     CHANNELS,
@@ -141,6 +147,7 @@ _STATE_ERRORS = {
     "state_count": "state needs one number for above and below, two for between",
     "state_not_numeric": "state must be a number for above, below and between",
     "state_required": "state is required for contains and not_contains",
+    "age_invalid": "older_than needs one age between 1 minute and 365 days",
 }
 
 
@@ -149,6 +156,19 @@ def _for_seconds(value: timedelta) -> int:
     if seconds < 0 or seconds > MAX_FOR_SECONDS:
         raise vol.Invalid("for must be between 1 second and 7 days")
     return seconds
+
+
+def _age(value: Any) -> list[str]:
+    """The age of `older_than` as it is stored: whole seconds, as text."""
+    if isinstance(value, list) and len(value) == 1:
+        value = value[0]
+    try:
+        seconds = str(round(cv.time_period(value).total_seconds()))
+    except (vol.Invalid, ValueError, TypeError) as err:
+        raise vol.Invalid(_STATE_ERRORS["age_invalid"], path=["state"]) from err
+    if check_state(OLDER_THAN, [seconds]):
+        raise vol.Invalid(_STATE_ERRORS["age_invalid"], path=["state"])
+    return [seconds]
 
 
 def _check_condition(condition: dict[str, Any]) -> dict[str, Any]:
@@ -164,6 +184,10 @@ def _check_condition(condition: dict[str, Any]) -> dict[str, Any]:
     operator = condition.get("operator", DEFAULT_OPERATOR)
     if operator in NO_STATE_OPERATORS:
         return {k: v for k, v in condition.items() if k != "state"}
+    if operator == OLDER_THAN:
+        return {**condition, "state": _age(condition.get("state"))}
+    if isinstance(condition.get("state"), dict):
+        raise vol.Invalid("state is a mapping only for older_than", path=["state"])
     if "state" not in condition:
         if operator not in ("equals", "not_equals"):
             raise vol.Invalid("state is required for this operator", path=["state"])
@@ -191,7 +215,7 @@ CONDITION_SCHEMA = vol.All(
             vol.Optional("template"): vol.All(cv.string, vol.Length(min=1), _template_text),
             vol.Optional("operator"): vol.In(OPERATORS),
             # List first: cv.string would turn a list into its repr.
-            vol.Optional("state"): vol.Any(vol.All(list, [cv.string]), cv.string),
+            vol.Optional("state"): vol.Any(dict, vol.All(list, [cv.string]), cv.string),
             vol.Optional("attribute"): cv.string,
             # What an unavailable or unknown entity counts as; left out, it changes nothing (D-195).
             vol.Optional("treat_unavailable_as"): vol.In(UNAVAILABLE_AS),

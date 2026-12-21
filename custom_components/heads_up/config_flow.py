@@ -22,12 +22,16 @@ from homeassistant.data_entry_flow import section
 from homeassistant.exceptions import TemplateError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.selector import (
+    AreaSelector,
+    AreaSelectorConfig,
     BooleanSelector,
     DurationSelector,
     DurationSelectorConfig,
     EntitySelector,
     EntitySelectorConfig,
     IconSelector,
+    LabelSelector,
+    LabelSelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -41,7 +45,13 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.helpers.template import Template
 
-from .conditions import DEFAULT_OPERATOR, NO_STATE_OPERATORS, OPERATORS, check_state
+from .conditions import (
+    DEFAULT_OPERATOR,
+    NO_STATE_OPERATORS,
+    OLDER_THAN,
+    OPERATORS,
+    check_state,
+)
 from .const import (
     AUDIENCE_SUBENTRY,
     CHANNEL_SUBENTRY,
@@ -77,6 +87,7 @@ from .hub.flows import (
     RecipientProfileSubentryFlow,
 )
 from .hub.identity import NAME_PREFIX
+from .matching import MATCH_KEYS, is_multi
 from .services import (
     ACTIONS_SCHEMA,
     COLOR,
@@ -259,11 +270,21 @@ _RULE_SCHEMA = vol.Schema(
         vol.Required("name"): TextSelector(),
         # Exactly one of entity_id and template (DESIGN §22).
         vol.Optional("entity_id"): EntitySelector(),
+        # Instead of one entity: filters that pick several, one banner each (DESIGN §33).
+        vol.Optional("entity_pattern"): TextSelector(),
+        vol.Optional("labels"): LabelSelector(LabelSelectorConfig(multiple=True)),
+        vol.Optional("areas"): AreaSelector(AreaSelectorConfig(multiple=True)),
+        vol.Optional("device_classes"): SelectSelector(
+            SelectSelectorConfig(options=[], multiple=True, custom_value=True)
+        ),
+        vol.Optional("exclude_entities"): EntitySelector(EntitySelectorConfig(multiple=True)),
         vol.Required("operator", default=DEFAULT_OPERATOR): SelectSelector(
             SelectSelectorConfig(options=list(OPERATORS), translation_key="operator")
         ),
         # No prefilled value: an empty field means "on" for equals and not_equals (D-068).
         vol.Optional("state"): TextSelector(TextSelectorConfig(multiple=True)),
+        # The age of `older_than`; stored as its state (D-326).
+        vol.Optional("age"): DurationSelector(DurationSelectorConfig(enable_day=True)),
         vol.Optional("attribute"): TextSelector(),
         # Left out, an unavailable entity hides the banner (D-053, D-323).
         vol.Optional("treat_unavailable_as"): SelectSelector(
@@ -317,19 +338,41 @@ def _states(user_input: dict[str, Any]) -> list[str]:
     operator = user_input.get("operator", DEFAULT_OPERATOR)
     if operator in NO_STATE_OPERATORS:
         return []
+    if operator == OLDER_THAN and (seconds := _for_seconds(user_input.get("age"))):
+        return [str(seconds)]
     states = [s.strip() for s in user_input.get("state") or [] if s.strip()]
     if not states and operator in ("equals", "not_equals"):
         return ["on"]
     return states
 
 
+def _pattern(user_input: dict[str, Any]) -> str:
+    return str(user_input.get("entity_pattern") or "").strip()
+
+
 def _rule_data(user_input: dict[str, Any]) -> dict[str, Any]:
     """Subentry data: everything but the name; empty optional fields are left out."""
     data = {key: value for key, value in user_input.items() if key != "name"}
     template = (data.pop("template", None) or "").strip()
+    data.pop("age", None)
+    data["entity_pattern"] = (data.get("entity_pattern") or "").strip()
+    for key in MATCH_KEYS:
+        if not data.get(key):
+            data.pop(key, None)
+    if is_multi(data):
+        data.pop("entity_id", None)
+    else:
+        data.pop("exclude_entities", None)
     if template:
         # A template replaces the entity and everything compared on it.
-        for key in ("entity_id", "operator", "state", "attribute", "treat_unavailable_as"):
+        for key in (
+            "entity_id",
+            "operator",
+            "state",
+            "attribute",
+            "treat_unavailable_as",
+            *MATCH_KEYS,
+        ):
             data.pop(key, None)
         data["template"] = template
     elif states := _states(user_input):
@@ -416,6 +459,10 @@ class RuleSubentryFlow(ConfigSubentryFlow):
                 **suggested,
                 "snooze_options": [str(s // 60) for s in suggested["snooze_options"]],
             }
+        if suggested and suggested.get("operator") == OLDER_THAN and suggested.get("state"):
+            age = suggested["state"][0]
+            suggested = {**suggested, "age": _seconds_to_duration(int(float(age)))}
+            del suggested["state"]
         if suggested and isinstance(suggested.get("for"), int):
             suggested = {**suggested, "for": _seconds_to_duration(suggested["for"])}
         return self.async_show_form(
@@ -485,21 +532,24 @@ class RuleSubentryFlow(ConfigSubentryFlow):
         errors: dict[str, str] = {}
         template = (user_input.get("template") or "").strip()
         entity_id = user_input.get("entity_id")
-        if entity_id and template:
+        multi = is_multi({**user_input, "entity_pattern": _pattern(user_input)})
+        if (entity_id or multi) and template:
             errors["template"] = "entity_and_template"
         elif template:
             try:
                 Template(template, self.hass).ensure_valid()
             except TemplateError:
                 errors["template"] = "template_invalid"
-        elif not entity_id:
+        elif entity_id and multi:
+            errors["entity_id"] = "entity_and_filters"
+        elif not entity_id and not multi:
             errors["entity_id"] = "entity_or_template_required"
         else:
-            if self.hass.states.get(entity_id) is None:
+            if entity_id and self.hass.states.get(entity_id) is None:
                 errors["entity_id"] = "entity_not_found"
             operator = user_input.get("operator", DEFAULT_OPERATOR)
             if error := check_state(operator, _states(user_input)):
-                errors["state"] = error
+                errors["age" if operator == OLDER_THAN else "state"] = error
         message = user_input["message"].strip()
         if not message:
             errors["message"] = "message_required"
