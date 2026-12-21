@@ -4,6 +4,10 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Before you upgrade
+
+- Make a backup. To go back to 3.1.0, first delete the watch rules that watch several entities or use "is older than": 3.1.0 cannot read them.
+
 ### Added
 
 - One watch rule can watch several entities, picked by an entity ID pattern, labels, areas or device classes. Each match gets its own banner, at most 50 per rule. Restart Home Assistant after the update.
