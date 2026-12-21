@@ -75,6 +75,12 @@ State: `feature/custom-channels` was cut from `main` at `a5cbcce` (D-301), holds
 5. For 3.1.0 (D-321): rename `[Unreleased]` to `[3.1.0]` with the date and set `version` to `3.1.0` (done 2026-12-13); `make test`, `make lint`, `make typecheck`, `make docs-check` and `make hassfest` green (`make test-card` runs in CI); push, pull request, read CI (green on `7b9e9b0`).
 6. Merge into `main` (done), tag `v3.1.0` on the merge commit and push the tag (done 2026-12-13). Open: the GitHub release (not a pre-release, `[3.1.0]` as notes, maintainer's step) and the check of `heads_up.zip`.
 
+## Releasing 3.2.0
+State: `feature/multi-entity-rules` holds Phase 26 (D-323), Phase 13 (D-324) and step 14a (D-326) on top of `main` at 3.1.0. Manifest `3.2.0-beta.1` (D-327), CHANGELOG `[Unreleased]`. The branch is pushed; no pull request, no tag, `main` unchanged.
+1. Open real checks (`docs/OPEN_QUESTIONS.md`): many pushes from one rule on a real phone, the label and area pickers, the new texts in German, French and Spanish.
+2. `v3.2.0-beta.1`, each step only on the maintainer's order: open a pull request into `main`, read CI (`python`, `python-ha-2026-9`, `card`, `Validate`), merge, tag the merge commit (`git tag -a v3.2.0-beta.1 -m "3.2.0-beta.1"`), push the tag, create the GitHub pre-release (marked as pre-release) with the `[Unreleased]` section as notes, "Before you upgrade" first. Check the asset `heads_up.zip`.
+3. For 3.2.0: rename `[Unreleased]` to `[3.2.0]` with the date, set the manifest to `3.2.0`, run all checks, read CI, then merge, tag and release on the maintainer's order.
+
 ## Release asset (from 3.0.1, D-291)
 `hacs.json` sets `zip_release` with `filename` `heads_up.zip`, so every release needs that asset; without it an install of that version fails. The workflow `.github/workflows/release.yml` builds it with `scripts/build_release_zip.sh` (also `make release-zip`, output `dist/heads_up.zip`) and uploads it when a release is published; it fails if `manifest.json` does not match the tag.
 - After publishing a release: open its Actions run `Release asset` and check that `heads_up.zip` is listed among the release assets.

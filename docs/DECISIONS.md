@@ -2143,3 +2143,6 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Build details decided without a question: banner IDs carry a 12 character hash, not the registry ID itself (push tags hold 64 bytes); `state` of `older_than` is stored as whole seconds in a one-item list; an age shows in days from 2 days on; a dismissal of one of several survives an unavailable entity and ends only on a false condition or when the entity no longer matches; the registry and state listeners run only while a multi-entity rule is on, with a 1 second delay; the panel's error for a too long `for` now says 7 days.
 - Parity (rule 9): `older_than` works in actions and watch rules. Several entities is a watch rule feature; exception in DESIGN §22.
 - Gate log: 2026-12-21 Phase 14a approved.
+
+## D-327 Push the branch and prepare 3.2.0-beta.1 (2026-12-21, maintainer)
+- Decision: push `feature/multi-entity-rules` and prepare the pre-release `3.2.0-beta.1` (manifest, CHANGELOG `[Unreleased]` with "Before you upgrade", steps in `docs/dev/RELEASE.md`). The pull request, the merge, the tag and the GitHub pre-release wait for the maintainer's order (D-020).
