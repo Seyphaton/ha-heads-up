@@ -1224,3 +1224,61 @@ Restart needed. Notification path touched. Changes who gets a message only for r
 
 ### 32.6 Tests
 `tests/hub/test_history_store.py`, `tests/card/messages-filter.test.js`.
+
+## 33. One watch rule, many entities (Phase 14, D-325)
+
+Design only. Not approved for building. Reopens D-057; narrows D-100 for watch rules.
+
+### 33.1 Problem
+A user with dozens of devices wants one rule for "any of these is offline or low", not one rule per entity. Two things are missing: picking several entities, and a condition on the age of a timestamp.
+
+### 33.2 Steps
+| Step | Content |
+|---|---|
+| 14a | `older_than` (actions and watch rules), several entities per rule, one banner per entity |
+| 14b | Summary banner, and the rule setting Show (per entity or summary) |
+
+Each step needs its own approval.
+
+### 33.3 Operator `older_than`
+- True when the timestamp in the state, or in the named `attribute`, is at least the given duration in the past. Duration: 1 minute to 365 days.
+- ISO 8601 text only. A value that is not a timestamp is false. A timestamp without an offset is read in the Home Assistant time zone.
+- A timer is set for the moment the value becomes old enough, because nothing changes in Home Assistant then. It is rebuilt at start and survives a restart, as the age comes from the value itself.
+- `for` and `treat_unavailable_as` combine as with other operators. A device whose sensor turns `unavailable` when it goes offline needs `treat_unavailable_as: met`, not `older_than`.
+
+### 33.4 Picking entities (watch rules only)
+- The rule form offers one entity (as today), a template (as today) or several entities. Template rules cannot be multi-entity.
+- Several: entity ID pattern (`sensor.*_last_seen`), label, area, device class, and an exclude list. At least one of the first four is required; all filled ones must match.
+- Label and area also match through the entity's device. Disabled entities and the entities of Heads Up itself never match; hidden entities do.
+- The set follows changes of entities, labels, areas and devices. The form shows how many entities match now.
+- `heads_up.notify` gets no multi-entity option: automations can loop. This is a listed exception to the parity rule (§22 when built).
+
+### 33.5 One banner per entity (14a)
+- Operator, `attribute`, `for`, `treat_unavailable_as`, severity, people, policy, buttons, dismiss and snooze settings apply to each match on its own.
+- ID: rule ID plus the entity registry ID (the entity ID when there is none), so a rename keeps the banner. Events also carry `entity_id`.
+- Message placeholders: `{name}`, `{state}`, `{area}`; templates in the message get `entity_id`.
+- Dismissals are stored until the entity stops matching, so a restart does not bring banners back. An unavailable or not yet loaded entity keeps its dismissal at start. One-entity rules keep the old behaviour (D-056).
+- Limit: 50 banners per rule. Banners already shown stay; free places go by name. Needs attention says how many are left out.
+- Rule banners do not count against the stored-message limit.
+
+### 33.6 Summary banner (14b)
+- One banner per rule, ID as today, shown while at least one entity matches. Placeholders `{count}`, `{names}` (first 10, then "and N more").
+- The matched set is stored. An entity counts as new when it is not in that set, also when it left and came back.
+- A new entity: a dismissed summary returns as a new banner; a snooze ends at once; acknowledgements are cleared; the banner lists all matches.
+- While shown, a new entity sends the push again and restarts the policies of that banner. The 30-second repeat filter and the per-device limit apply. A message without `{count}` or `{names}` looks unchanged to the repeat filter, which 14b must handle.
+- An entity that leaves changes the text only.
+- One setting, Show, decides both banners and pushes: per entity gives a banner and a push each, summary gives one of each.
+
+### 33.7 Notifications
+- Saving a rule notifies its current matches as usual, as one-entity rules do today. At start nothing notifies (D-058).
+- No new limit. At most 5 pushes per device per minute and 60 in total go out; the rest are skipped as `rate_limited` and are not sent later. Critical messages pass. The user docs must say this and recommend the summary for large sets.
+
+### 33.8 Places that assume one banner per rule
+`manager.sync_rules`, `_apply_rule`, `_build_rule`, the stored `for` waits, rule names and "shown now" in `hub/panel_data.py` and `hub/panel_config.py`, the history source key (count by rule), the policy checker, the rules page.
+
+### 33.9 Blast radius
+Restart needed. Notification path touched (bursts, repeated pushes of a summary). Dashboards can show many banners from one rule. New stored data: dismissals and matched sets. Existing rules are unchanged.
+
+### 33.10 Test plan
+- 14a: each operand of `older_than` (state, attribute, invalid, restart, timer); filter combinations and registry changes; add, leave, rename; dismissals over a restart; limit of 50; notify on save and silence at start; rate limit with 30 matches.
+- 14b: join, leave and rejoin with dismissed, snoozed, acknowledged and shown banners; matched set over a restart; push and policy restart; switching Show.
