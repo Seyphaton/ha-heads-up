@@ -1,6 +1,6 @@
 # Plan: Phase 13 (history) and Phase 14 (one rule, many entities)
 
-Planning only (D-322). Neither phase is approved for building.
+Planning (D-322). Phase 13 is built (D-324, DESIGN §32). Phase 14 is designed (D-325, DESIGN §33) and not approved for building; where this file and DESIGN §33 differ, DESIGN §33 applies.
 
 ## Phase 13: history that survives a restart
 

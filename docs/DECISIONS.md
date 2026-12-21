@@ -2130,3 +2130,9 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Build details decided without a question: a stored message that no longer shows ends with the reason `ended_while_stopped`; a restored message keeps its position; the age limit never removes a message that still shows; the hourly Activity count is rebuilt from the loaded log; the store version stays 1. `heads_up.stats_clear` is reused for the clear.
 - Privacy: message text is now stored in `.storage` and in backups; SECURITY.md says so. A message between people stays without text.
 - Gate log: 2026-12-21 Phase 13 approved (order and defaults).
+
+## D-325 Design of Phase 14: one watch rule, many entities (2026-12-21, maintainer)
+- Context: the maintainer asked for a design phase with the open questions before any build. Design: DESIGN §33. Reopens D-057.
+- Decisions: (1) built in two steps: 14a `older_than` and one banner per entity, 14b the summary banner. (2) `older_than` reads the state or a named attribute. (3) Saving a rule notifies existing matches as usual; the push limits stay as they are, skipped pushes are not sent later. (4) At most 50 banners per rule, with a Needs attention entry. (5) Dismissals of per-entity banners are stored until the entity stops matching. (6) Summary: a new entity brings a dismissed banner back with all matches, ends a snooze at once, and pushes again while shown. (7) One setting, Show, for banners and pushes together. (8) Several entities for watch rules only, a listed exception to parity (rule 9).
+- Not asked, proposed in DESIGN §33: ISO 8601 only; disabled and own entities never match, hidden ones do; placeholders; names list of 10; one-entity rules keep in-memory dismissals.
+- Not decided: approval to build 14a or 14b.
