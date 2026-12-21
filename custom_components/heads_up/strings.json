@@ -153,7 +153,8 @@
         "contains": "Contains text",
         "not_contains": "Does not contain text",
         "empty": "Is empty",
-        "not_empty": "Is not empty"
+        "not_empty": "Is not empty",
+        "older_than": "Is older than"
       }
     },
     "snooze_scope": {
@@ -988,8 +989,14 @@
           "data": {
             "name": "Rule name",
             "entity_id": "Entity",
+            "entity_pattern": "Entity ID pattern",
+            "labels": "Labels",
+            "areas": "Areas",
+            "device_classes": "Device classes",
+            "exclude_entities": "Exclude entities",
             "operator": "Condition",
             "state": "State",
+            "age": "Age",
             "attribute": "Attribute",
             "treat_unavailable_as": "When the entity is unavailable",
             "template": "Template",
@@ -1019,8 +1026,14 @@
           "data_description": {
             "name": "Shown in the list of rules only.",
             "entity_id": "Entity to watch. Use this or a template, not both.",
+            "entity_pattern": "Instead of one entity: every entity whose ID fits, one banner each. * stands for any text, like sensor.*_battery.",
+            "labels": "Only entities with one of these labels, on the entity or its device.",
+            "areas": "Only entities in one of these areas, their own or their device's.",
+            "device_classes": "Only entities of one of these device classes, like battery.",
+            "exclude_entities": "Entities the filters must not pick.",
             "operator": "How the entity (or its attribute) is compared with the values below.",
             "state": "Equals, does not equal, contains and does not contain take one or more values (default: on for equals and does not equal). Above and below take one number; between takes two, low then high, both included. Is empty and is not empty need no value.",
+            "age": "For Is older than: how old the timestamp must be, from 1 minute to 365 days.",
             "attribute": "Compare this attribute instead of the state.",
             "treat_unavailable_as": "Optional. Empty: the banner is hidden while the entity is unavailable or unknown. Condition is met: that counts as a match, next to the normal comparison. Not used with a template.",
             "template": "Instead of an entity: a Home Assistant template that is true while the banner should show. Leave Condition, State and Attribute empty.",
@@ -1051,8 +1064,14 @@
           "data": {
             "name": "Rule name",
             "entity_id": "Entity",
+            "entity_pattern": "Entity ID pattern",
+            "labels": "Labels",
+            "areas": "Areas",
+            "device_classes": "Device classes",
+            "exclude_entities": "Exclude entities",
             "operator": "Condition",
             "state": "State",
+            "age": "Age",
             "attribute": "Attribute",
             "treat_unavailable_as": "When the entity is unavailable",
             "template": "Template",
@@ -1081,8 +1100,14 @@
           "data_description": {
             "name": "Shown in the list of rules only.",
             "entity_id": "Entity to watch. Use this or a template, not both.",
+            "entity_pattern": "Instead of one entity: every entity whose ID fits, one banner each. * stands for any text, like sensor.*_battery.",
+            "labels": "Only entities with one of these labels, on the entity or its device.",
+            "areas": "Only entities in one of these areas, their own or their device's.",
+            "device_classes": "Only entities of one of these device classes, like battery.",
+            "exclude_entities": "Entities the filters must not pick.",
             "operator": "How the entity (or its attribute) is compared with the values below.",
             "state": "Equals, does not equal, contains and does not contain take one or more values (default: on for equals and does not equal). Above and below take one number; between takes two, low then high, both included. Is empty and is not empty need no value.",
+            "age": "For Is older than: how old the timestamp must be, from 1 minute to 365 days.",
             "attribute": "Compare this attribute instead of the state.",
             "treat_unavailable_as": "Optional. Empty: the banner is hidden while the entity is unavailable or unknown. Condition is met: that counts as a match, next to the normal comparison. Not used with a template.",
             "template": "Instead of an entity: a Home Assistant template that is true while the banner should show. Leave Condition, State and Attribute empty.",
@@ -1119,7 +1144,7 @@
         "for_too_long": "Use 7 days or less.",
         "snoozable_needs_dismissible": "Snoozable needs Dismissible to be on.",
         "entity_and_template": "Use an entity or a template, not both.",
-        "entity_or_template_required": "Choose an entity or enter a template.",
+        "entity_or_template_required": "Choose an entity, fill a filter, or enter a template.",
         "template_invalid": "The template is not valid.",
         "actions_invalid": "The buttons are not valid. Each needs a key and a label, up to 3.",
         "tap_action_invalid": "The tap action needs an action key.",
@@ -1130,7 +1155,9 @@
         "audience_unknown": "This audience does not exist.",
         "color_invalid": "The color must look like #03a9f4.",
         "icon_url_invalid": "The sender icon must be an http(s) URL or a path starting with /.",
-        "progress_invalid": "Progress needs an entity_id, and max must be greater than min."
+        "progress_invalid": "Progress needs an entity_id, and max must be greater than min.",
+        "age_invalid": "Enter an age between 1 minute and 365 days.",
+        "entity_and_filters": "Use one entity or the filters for several, not both."
       },
       "abort": {
         "reconfigure_successful": "Re-configuration was successful."

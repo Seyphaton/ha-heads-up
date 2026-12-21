@@ -17,22 +17,34 @@ from itertools import chain
 from typing import Any
 
 from homeassistant.config_entries import ConfigSubentry
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.const import MATCH_ALL, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import (
+    CALLBACK_TYPE,
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    State,
+    callback,
+)
 from homeassistant.exceptions import ServiceValidationError, TemplateError
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import (
     TrackTemplate,
     TrackTemplateResult,
     TrackTemplateResultInfo,
     async_call_later,
     async_track_point_in_utc_time,
+    async_track_state_added_domain,
     async_track_state_change_event,
+    async_track_state_removed_domain,
     async_track_template_result,
 )
 from homeassistant.helpers.template import Template, result_as_boolean
 from homeassistant.util import dt as dt_util
 
-from .conditions import DEFAULT_OPERATOR, NO_STATE_OPERATORS, matches
+from .conditions import DEFAULT_OPERATOR, NO_STATE_OPERATORS, check_state, due_at, matches
 from .const import (
     BANNER_NOBODY,
     CHANNEL_BANNER,
@@ -49,6 +61,7 @@ from .const import (
     EVENT_UPDATED,
     GLOBAL_SNOOZE_KEY,
     MAX_CUSTOM_SNOOZE_SECONDS,
+    MAX_RULE_BANNERS,
     MIN_SNOOZE_SECONDS,
     OPT_DEFAULT_DISMISS_SCOPE,
     OPT_DEFAULT_SNOOZABLE,
@@ -60,6 +73,7 @@ from .const import (
     OPT_MAX_BANNERS,
     OPT_PUSH_PROGRESS_INTERVAL,
     OPT_QUICK_SNOOZE,
+    OPT_RATE_PER_DEVICE,
     OPT_SEVERITY_DISPLAY,
     RULE_ID_PREFIX,
     RULE_SUBENTRY,
@@ -74,6 +88,15 @@ from .const import (
 from .hub.engine import HubEngine
 from .hub.rename import rewrite
 from .hub.transitions import BannerTransition, Kind, Reason, TransitionListener
+from .matching import (
+    MATCH_KEYS,
+    area_id_of,
+    entity_name,
+    instance_id,
+    is_multi,
+    match_entities,
+    rule_key,
+)
 from .models import Banner
 from .progress import percent
 from .storage import banner_store
@@ -135,6 +158,14 @@ class BannerManager:
         # The hub engine while the hub is on (set by setup); None when it is switched off.
         self.hub: HubEngine | None = None
         self._rule_sources: dict[str, dict[str, Any]] = {}
+        # Multi-entity rules (DESIGN §33): the banners that are one of several (ID to entity),
+        # those the limit holds back, the stored dismissals, and the registry listeners.
+        self._multi: dict[str, str] = {}
+        self._capped: set[str] = set()
+        self._dismissed: dict[str, list[str]] = {}
+        self._subentries: Mapping[str, ConfigSubentry] = {}
+        self._member_unsubs: list[CALLBACK_TYPE] = []
+        self._member_timer: CALLBACK_TYPE | None = None
         # Entities a rule's message template reads, so state changes re-render it (D-063).
         self._rule_template_entities: dict[str, set[str]] = {}
         self._store = banner_store(hass)
@@ -156,6 +187,8 @@ class BannerManager:
         self._due: set[str] = set()
         self._ready = False
         self._template_trackers: dict[str, TrackTemplateResultInfo] = {}
+        # `older_than` turns true with no state change: one timer per banner (D-326).
+        self._age_timers: dict[str, CALLBACK_TYPE] = {}
         # One timer per snooze, by (banner ID, user ID or GLOBAL_SNOOZE_KEY) (DESIGN §21).
         self._snooze_timers: dict[tuple[str, str], CALLBACK_TYPE] = {}
         # Progress pushes go out at most every PROGRESS_INTERVAL seconds per message (D-256).
@@ -174,6 +207,12 @@ class BannerManager:
         now = dt_util.utcnow()
         dropped = False
         self._restored = _stored_waits(data.get("waits"))
+        stored = data.get("dismissed")
+        self._dismissed = {
+            key: [str(user) for user in users]
+            for key, users in (stored.items() if isinstance(stored, dict) else [])
+            if isinstance(users, list)
+        }
         maps = self.hub.identity if self.hub is not None else None
         for raw in data.get("banners", []):
             try:
@@ -242,6 +281,12 @@ class BannerManager:
             cancel()
         self._for_timers.clear()
         self._due.clear()
+        for cancel in self._age_timers.values():
+            cancel()
+        self._age_timers.clear()
+        self._watch_members(False)
+        self._multi.clear()
+        self._capped.clear()
         for banner_id in list(self._template_trackers):
             self._untrack_template(banner_id)
         self._listeners.clear()
@@ -343,6 +388,7 @@ class BannerManager:
         self._schedule(banner)
         if waits:
             self._start_wait(banner)
+        self._arm_age(banner)
         self._track_template(banner)
         self._fire(EVENT_UPDATED if existing else EVENT_CREATED, banner, severity=banner.severity)
         if existing is None:
@@ -426,6 +472,12 @@ class BannerManager:
         self._require_target(banner, user_id)
         if not banner.dismissible:
             raise HeadsUpError("not_dismissible", f"Banner {banner_id} is not dismissible")
+        self._dismiss(banner, user_id)
+        if banner_id in self._multi and banner.dismissed_by:
+            self._dismissed[banner_id] = list(banner.dismissed_by)
+
+    def _dismiss(self, banner: Banner, user_id: str) -> None:
+        banner_id = banner.id
         if banner.dismiss_scope == "global" and banner_id in self.rules:
             # A rule banner cannot be removed: it stays hidden for everyone until its condition
             # turns false, like a per-user dismissal (D-056, D-073).
@@ -650,11 +702,12 @@ class BannerManager:
 
         `silent` is used at setup: the state found then fires no events (D-058).
         """
-        wanted = {
-            f"{RULE_ID_PREFIX}{sub.subentry_id}": sub
-            for sub in subentries.values()
-            if sub.subentry_type == RULE_SUBENTRY and sub.data.get("enabled", True)
-        }
+        self._subentries = subentries
+        wanted, multi = self._wanted_rules(subentries)
+        self._watch_members(any(is_multi(sub.data) for sub in self._enabled_rules(subentries)))
+        rules = {f"{RULE_ID_PREFIX}{sub.subentry_id}" for sub in self._enabled_rules(subentries)}
+        for banner_id in [k for k in self._dismissed if rule_key(k) not in rules]:
+            del self._dismissed[banner_id]  # the rule is gone or off
         changed = False
         for banner_id in list(self.rules):
             if banner_id not in wanted:
@@ -662,7 +715,11 @@ class BannerManager:
                 self._forget_wait(banner_id)
                 self._cancel_snoozes(banner_id)
                 self._cancel_progress(banner_id)
+                self._cancel_age(banner_id)
                 self._untrack_template(banner_id)
+                self._capped.discard(banner_id)
+                if self._ready and self._dismissed.pop(banner_id, None) is not None:
+                    self._save()  # it no longer matches
                 self._rule_sources.pop(banner_id, None)
                 self._rule_template_entities.pop(banner_id, None)
                 if gone.condition_met:
@@ -670,9 +727,9 @@ class BannerManager:
                         self._fire(EVENT_CLEARED, gone, reason="rule")
                     self._emit(Kind.HIDDEN, gone, Reason.RULE, silent=silent)
                 changed = True
-        for banner_id, sub in wanted.items():
-            # The rule name stands in for {name} when there is no entity (template rules).
-            source = {**sub.data, "rule_name": sub.title}
+                self._multi.pop(banner_id, None)
+        self._multi = multi
+        for banner_id, source in wanted.items():
             if self.hub is not None and source.get("people"):
                 # A switched-off recipient is not shown the banner; all of them off means nobody
                 # (D-147, D-161). Part of the source, so a changed profile rebuilds the rule.
@@ -702,9 +759,137 @@ class BannerManager:
                 # kept showing after the rule was set to "none").
                 self._emit(Kind.UPDATED, banner, silent=silent)
             changed = True
+        for key in {rule_key(k) for k in self._capped}:
+            changed |= self._promote(key)
         self._refresh_tracking()
         if changed and not silent:
             self._notify()
+
+    @staticmethod
+    def _enabled_rules(subentries: Mapping[str, ConfigSubentry]) -> list[ConfigSubentry]:
+        return [
+            sub
+            for sub in subentries.values()
+            if sub.subentry_type == RULE_SUBENTRY and sub.data.get("enabled", True)
+        ]
+
+    def _wanted_rules(
+        self, subentries: Mapping[str, ConfigSubentry]
+    ) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
+        """What each rule banner is built from, by banner ID, and which are one of several.
+        A multi-entity rule gives one per matching entity; those already shown come first, so
+        the limit does not take a banner away."""
+        wanted: dict[str, dict[str, Any]] = {}
+        multi: dict[str, str] = {}
+        for sub in self._enabled_rules(subentries):
+            rule_id = f"{RULE_ID_PREFIX}{sub.subentry_id}"
+            # The rule name stands in for {name} when there is no entity (template rules).
+            source = {**sub.data, "rule_name": sub.title}
+            if not is_multi(sub.data):
+                wanted[rule_id] = source
+                continue
+            matches_ = {
+                instance_id(self.hass, rule_id, entity_id): entity_id
+                for entity_id in match_entities(self.hass, sub.data)
+            }
+            for key in MATCH_KEYS:
+                source.pop(key, None)
+            shown = lambda k: not (k in self.rules and self.rules[k].condition_met)  # noqa: E731
+            for banner_id in sorted(matches_, key=shown):
+                wanted[banner_id] = {**source, "entity_id": matches_[banner_id]}
+                multi[banner_id] = matches_[banner_id]
+        return wanted, multi
+
+    def _full(self, banner_id: str) -> bool:
+        """The rule of this match already shows as many banners as it may."""
+        key = rule_key(banner_id)
+        return (
+            sum(
+                banner.condition_met is True
+                for other, banner in self.rules.items()
+                if other != banner_id and other in self._multi and rule_key(other) == key
+            )
+            >= MAX_RULE_BANNERS
+        )
+
+    def _promote(self, key: str) -> bool:
+        """Fill free places of a rule with the matches the limit held back, by name."""
+        held = sorted(
+            (k for k in self._capped if rule_key(k) == key and k in self.rules),
+            key=lambda k: entity_name(self.hass, self._multi[k]).casefold(),
+        )
+        changed = False
+        for banner_id in held:
+            if self._full(banner_id):
+                break
+            self._capped.discard(banner_id)
+            changed |= self._apply_rule(self.rules[banner_id])
+        return changed
+
+    @callback
+    def rule_preview(self, spec: Mapping[str, Any]) -> dict[str, Any]:
+        """What a multi-entity rule would pick now, for the form. `for` is not waited for."""
+        entity_ids = match_entities(self.hass, spec)
+        operator = spec.get("operator", DEFAULT_OPERATOR)
+        meeting = 0
+        for entity_id in entity_ids:
+            condition = {
+                key: spec[key]
+                for key in ("state", "attribute", "treat_unavailable_as")
+                if spec.get(key)
+            }
+            condition |= {"entity_id": entity_id, "operator": operator}
+            if operator not in NO_STATE_OPERATORS:
+                condition.setdefault("state", ["on"])
+                if check_state(operator, condition["state"]):
+                    continue
+            meeting += self._evaluate(condition) is True
+        return {
+            "matched": len(entity_ids),
+            "meeting": meeting,
+            "names": [entity_name(self.hass, e) for e in entity_ids],
+            "limit": MAX_RULE_BANNERS,
+            "push_limit": int(self.options[OPT_RATE_PER_DEVICE]),
+        }
+
+    def rule_counts(self, rule_id: str) -> tuple[int, int, int]:
+        """Banners shown, entities matched and banners held back by the limit, for one rule."""
+        ids = [k for k in self.rules if rule_key(k) == rule_id]
+        shown = sum(self.rules[k].active for k in ids)
+        return shown, len(ids), sum(k in self._capped for k in ids)
+
+    def _watch_members(self, wanted: bool) -> None:
+        """Follow entities that appear, go or change their labels, area or device."""
+        if not wanted:
+            for unsub in self._member_unsubs:
+                unsub()
+            self._member_unsubs.clear()
+            if self._member_timer:
+                self._member_timer()
+                self._member_timer = None
+            return
+        if self._member_unsubs:
+            return
+        self._member_unsubs = [
+            self.hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, self._members_changed),
+            self.hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, self._members_changed),
+            async_track_state_added_domain(self.hass, MATCH_ALL, self._members_changed),
+            async_track_state_removed_domain(self.hass, MATCH_ALL, self._members_changed),
+        ]
+
+    @callback
+    def _members_changed(self, _event: Any) -> None:
+        if self._member_timer is None:
+            self._member_timer = async_call_later(self.hass, 1, self._resync_members)
+
+    @callback
+    def _resync_members(self, _now: datetime) -> None:
+        self._member_timer = None
+        # While Home Assistant starts, entities only appear: nothing is announced (D-058).
+        self.sync_rules(self._subentries, silent=not self._ready)
+        if not self._ready:
+            self._notify()
+        self._save()
 
     def _rule_audience(self, banner: Banner) -> None:
         """A rule that names an audience shows its banner to the people of the audience as of the
@@ -758,8 +943,16 @@ class BannerManager:
                 # True now, but it counts only after `for` seconds (D-066).
                 met = False
                 self._start_wait_for(banner_id, condition)
+        if banner_id in self._multi:
+            if met and not (old and old.condition_met) and self._full(banner_id):
+                met = False
+                self._capped.add(banner_id)
+            else:
+                self._capped.discard(banner_id)
+            if self._evaluate(condition) is False:
+                self._dismissed.pop(banner_id, None)
         dismissible = source.get("dismissible", False)
-        return Banner(
+        built = Banner(
             id=banner_id,
             message=self._rule_message(banner_id, source),
             title=source.get("title") or None,
@@ -798,35 +991,65 @@ class BannerManager:
             ever_met=met,
             created_at=old.created_at if old else now,
             updated_at=now,
+            dismissed_by=list(self._dismissed.get(banner_id, [])),
         )
+        self._arm_age(built)
+        return built
 
     def _rule_message(self, banner_id: str, source: Mapping[str, Any]) -> str:
         # `{name}` first, then the template (D-055, D-063).
         entity_id = source.get("entity_id")
         state = self.hass.states.get(entity_id) if entity_id else None
+        multi = banner_id in self._multi
         name = (state.attributes.get("friendly_name") if state else None) or (
             entity_id or source.get("rule_name", "")
         )
+        if multi:
+            assert entity_id is not None
+            name = entity_name(self.hass, entity_id)
         message = str(source["message"]).replace("{name}", str(name))
         self._rule_template_entities.pop(banner_id, None)
-        if not any(token in message for token in ("{{", "{%", "{#")):
+        if any(token in message for token in ("{{", "{%", "{#")):
+            info = Template(message, self.hass).async_render_to_info(
+                {"entity_id": entity_id} if multi else None, parse_result=False
+            )
+            if info.exception:
+                _LOGGER.warning(
+                    "Rule message of %s failed to render: %s", banner_id, info.exception
+                )
+            else:
+                self._rule_template_entities[banner_id] = set(info.entities)
+                message = str(info.result())
+        if not multi:
             return message
-        info = Template(message, self.hass).async_render_to_info(parse_result=False)
-        if info.exception:
-            _LOGGER.warning("Rule message of %s failed to render: %s", banner_id, info.exception)
-            return message
-        self._rule_template_entities[banner_id] = set(info.entities)
-        return str(info.result())
+        # Filled in after the template: a value from a device is text, never a template.
+        assert entity_id is not None
+        area_id = area_id_of(self.hass, entity_id)
+        area = ar.async_get(self.hass).async_get_area(area_id) if area_id else None
+        return message.replace("{area}", area.name if area else "").replace(
+            "{state}", state.state if state else ""
+        )
 
     def _apply_rule(self, banner: Banner, elapsed: bool = False) -> bool:
         # Unavailable, unknown and removed entities hide the banner (D-053).
         assert banner.condition is not None
+        self._arm_age(banner)
         value = self._evaluate(banner.condition)
         if value is False:
             self._drop_restored(banner.id)
         met = self._effective(banner, value is True, elapsed)
         if met is None:
             met = banner.condition_met is True
+        multi = banner.id in self._multi
+        if multi:
+            if value is not True:
+                self._capped.discard(banner.id)
+            elif met and not banner.condition_met and self._full(banner.id):
+                met = False
+                self._capped.add(banner.id)
+            if value is False and self._dismissed.pop(banner.id, None) is not None:
+                banner.dismissed_by.clear()
+                self._save()
         message = self._rule_message(banner.id, self._rule_sources[banner.id])
         changed = message != banner.message
         banner.message = message
@@ -839,11 +1062,17 @@ class BannerManager:
                 self._fire(EVENT_CREATED, banner, severity=banner.severity)
                 self._emit(Kind.BECAME_VISIBLE, banner)
             else:
-                banner.dismissed_by.clear()  # a dismissal lasts until the condition flips (D-056)
+                # A dismissal lasts until the condition flips (D-056). One of several keeps it
+                # while the entity has no value: that does not say it stopped matching.
+                if not multi or value is False:
+                    banner.dismissed_by.clear()
+                    self._dismissed.pop(banner.id, None)
                 banner.acknowledged_by.clear()  # a new occurrence needs a new acknowledgement
                 self._cancel_snoozes(banner.id)
                 self._fire(EVENT_CLEARED, banner, reason="rule")
                 self._emit(Kind.HIDDEN, banner, Reason.CONDITION)
+                if multi:
+                    self._promote(rule_key(banner.id))
         elif changed and banner.condition_met:
             self._emit(Kind.UPDATED, banner)  # same rule, new message text
         return changed
@@ -905,13 +1134,48 @@ class BannerManager:
         if state.state in _NO_STATE:
             # No value to judge, unless the call says what an unavailable entity counts as (D-195).
             return {"met": True, "not_met": False}.get(str(condition.get("treat_unavailable_as")))
+        return matches(condition, self._compared(condition, state))
+
+    def _compared(self, condition: Mapping[str, Any], state: State) -> str | None:
+        """The text a condition is compared with: the state, or the named attribute."""
         if (attribute := condition.get("attribute")) is not None:
             raw = state.attributes.get(attribute)
             # None and empty containers have no value; everything else is compared as text.
             value = None if raw is None else "" if raw in ([], {}, ()) else str(raw)
         else:
             value = state.state
-        return matches(condition, value)
+        return value
+
+    def _arm_age(self, banner: Banner) -> None:
+        """Re-evaluate when a timestamp gets old enough for `older_than`."""
+        self._cancel_age(banner.id)
+        condition = banner.condition
+        if condition is None or "entity_id" not in condition:
+            return
+        state = self.hass.states.get(condition["entity_id"])
+        if state is None or state.state in _NO_STATE:
+            return
+        due = due_at(condition, self._compared(condition, state))
+        if due is not None and due > dt_util.utcnow():
+            self._age_timers[banner.id] = async_track_point_in_utc_time(
+                self.hass, partial(self._age_due, banner.id), due
+            )
+
+    def _cancel_age(self, banner_id: str) -> None:
+        if cancel := self._age_timers.pop(banner_id, None):
+            cancel()
+
+    @callback
+    def _age_due(self, banner_id: str, _now: datetime) -> None:
+        self._age_timers.pop(banner_id, None)
+        if (banner := self.banners.get(banner_id)) is not None:
+            changed = self._apply_condition(banner)
+        elif (banner := self.rules.get(banner_id)) is not None:
+            changed = self._apply_rule(banner)
+        else:
+            return
+        if changed:
+            self._changed()
 
     def _render_condition(self, source: str) -> bool | None:
         """Truth of a template condition; None if it cannot be rendered (D-067)."""
@@ -945,6 +1209,7 @@ class BannerManager:
     def _apply_condition(self, banner: Banner, elapsed: bool = False) -> bool:
         """Re-evaluate one banner's condition. Returns True if anything changed."""
         assert banner.condition is not None
+        self._arm_age(banner)
         value = self._evaluate(banner.condition)
         if value is False:
             self._drop_restored(banner.id)
@@ -1104,6 +1369,7 @@ class BannerManager:
         self._forget_wait(banner_id)
         self._cancel_snoozes(banner_id)
         self._cancel_progress(banner_id)
+        self._cancel_age(banner_id)
         self._untrack_template(banner_id)
         self._fire(event, banner, **extra)
         reason = extra.get("reason")
@@ -1312,10 +1578,15 @@ class BannerManager:
         self._fire(EVENT_UNSNOOZED, banner, user_id=user_id, reason=UNSNOOZE_ENDED)
 
     def _fire(self, event: str, banner: Banner, **extra: Any) -> None:
-        self.hass.bus.async_fire(event, {"id": banner.id, "tag": banner.tag, **extra})
+        data = {"id": banner.id, "tag": banner.tag, **extra}
+        if entity_id := self._multi.get(banner.id):
+            data["entity_id"] = entity_id
+        self.hass.bus.async_fire(event, data)
 
     def _data(self) -> dict[str, Any]:
         data: dict[str, Any] = {"banners": [b.to_dict() for b in self.banners.values()]}
+        if self._dismissed:
+            data["dismissed"] = self._dismissed
         if waits := {**self._restored, **self._waits}:
             data["waits"] = {
                 key: {**wait, "since": wait["since"].isoformat()} for key, wait in waits.items()

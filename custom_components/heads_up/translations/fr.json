@@ -153,7 +153,8 @@
         "contains": "Contient le texte",
         "not_contains": "Ne contient pas le texte",
         "empty": "Est vide",
-        "not_empty": "N'est pas vide"
+        "not_empty": "N'est pas vide",
+        "older_than": "Est plus ancien que"
       }
     },
     "snooze_scope": {
@@ -988,8 +989,14 @@
           "data": {
             "name": "Nom de la règle",
             "entity_id": "Entité",
+            "entity_pattern": "Motif d'ID d'entité",
+            "labels": "Étiquettes",
+            "areas": "Zones de la maison",
+            "device_classes": "Classes d'appareil",
+            "exclude_entities": "Entités à exclure",
             "operator": "Condition",
             "state": "État",
+            "age": "Âge",
             "attribute": "Attribut",
             "treat_unavailable_as": "Quand l'entité est indisponible",
             "template": "Modèle",
@@ -1019,8 +1026,14 @@
           "data_description": {
             "name": "Affiché uniquement dans la liste des règles.",
             "entity_id": "Entité à surveiller. Utilisez-la ou un modèle, pas les deux.",
+            "entity_pattern": "Au lieu d'une entité : toutes les entités dont l'ID correspond, une bannière chacune. * remplace n'importe quel texte, comme sensor.*_battery.",
+            "labels": "Seulement les entités avec l'une de ces étiquettes, sur l'entité ou son appareil.",
+            "areas": "Seulement les entités de l'une de ces zones, la leur ou celle de leur appareil.",
+            "device_classes": "Seulement les entités de l'une de ces classes, comme battery.",
+            "exclude_entities": "Entités que les filtres ne doivent pas choisir.",
             "operator": "Comment l'entité (ou son attribut) est comparée aux valeurs ci-dessous.",
             "state": "« Est égal à », « N'est pas égal à », « Contient » et « Ne contient pas » acceptent une ou plusieurs valeurs (par défaut : on pour égal et différent). « Supérieur » et « Inférieur » acceptent un nombre ; « Entre » en accepte deux, le plus bas puis le plus haut, tous deux inclus. « Est vide » et « N'est pas vide » n'ont pas besoin de valeur.",
+            "age": "Pour Est plus ancien que : l'âge que l'horodatage doit avoir, de 1 minute à 365 jours.",
             "attribute": "Comparer cet attribut au lieu de l'état.",
             "treat_unavailable_as": "Facultatif. Vide : la bannière est masquée tant que l'entité est indisponible ou inconnue. La condition est remplie : cela compte comme une correspondance, en plus de la comparaison normale. Pas avec un modèle.",
             "template": "À la place d'une entité : un modèle Home Assistant vrai tant que la bannière doit s'afficher. Laissez Condition, État et Attribut vides.",
@@ -1051,8 +1064,14 @@
           "data": {
             "name": "Nom de la règle",
             "entity_id": "Entité",
+            "entity_pattern": "Motif d'ID d'entité",
+            "labels": "Étiquettes",
+            "areas": "Zones de la maison",
+            "device_classes": "Classes d'appareil",
+            "exclude_entities": "Entités à exclure",
             "operator": "Condition",
             "state": "État",
+            "age": "Âge",
             "attribute": "Attribut",
             "treat_unavailable_as": "Quand l'entité est indisponible",
             "template": "Modèle",
@@ -1081,8 +1100,14 @@
           "data_description": {
             "name": "Affiché uniquement dans la liste des règles.",
             "entity_id": "Entité à surveiller. Utilisez-la ou un modèle, pas les deux.",
+            "entity_pattern": "Au lieu d'une entité : toutes les entités dont l'ID correspond, une bannière chacune. * remplace n'importe quel texte, comme sensor.*_battery.",
+            "labels": "Seulement les entités avec l'une de ces étiquettes, sur l'entité ou son appareil.",
+            "areas": "Seulement les entités de l'une de ces zones, la leur ou celle de leur appareil.",
+            "device_classes": "Seulement les entités de l'une de ces classes, comme battery.",
+            "exclude_entities": "Entités que les filtres ne doivent pas choisir.",
             "operator": "Comment l'entité (ou son attribut) est comparée aux valeurs ci-dessous.",
             "state": "« Est égal à », « N'est pas égal à », « Contient » et « Ne contient pas » acceptent une ou plusieurs valeurs (par défaut : on pour égal et différent). « Supérieur » et « Inférieur » acceptent un nombre ; « Entre » en accepte deux, le plus bas puis le plus haut, tous deux inclus. « Est vide » et « N'est pas vide » n'ont pas besoin de valeur.",
+            "age": "Pour Est plus ancien que : l'âge que l'horodatage doit avoir, de 1 minute à 365 jours.",
             "attribute": "Comparer cet attribut au lieu de l'état.",
             "treat_unavailable_as": "Facultatif. Vide : la bannière est masquée tant que l'entité est indisponible ou inconnue. La condition est remplie : cela compte comme une correspondance, en plus de la comparaison normale. Pas avec un modèle.",
             "template": "À la place d'une entité : un modèle Home Assistant vrai tant que la bannière doit s'afficher. Laissez Condition, État et Attribut vides.",
@@ -1119,7 +1144,7 @@
         "for_too_long": "Utilisez 7 jours ou moins.",
         "snoozable_needs_dismissible": "« Reportable » nécessite que « Fermable » soit activé.",
         "entity_and_template": "Utilisez une entité ou un modèle, pas les deux.",
-        "entity_or_template_required": "Choisissez une entité ou saisissez un modèle.",
+        "entity_or_template_required": "Choisissez une entité, remplissez un filtre ou saisissez un modèle.",
         "template_invalid": "Le modèle n'est pas valide.",
         "actions_invalid": "Les boutons ne sont pas valides. Chacun a besoin d'une key et d'un label, 3 au maximum.",
         "tap_action_invalid": "L'action au toucher a besoin d'une clé action.",
@@ -1130,7 +1155,9 @@
         "audience_unknown": "Cette audience n'existe pas.",
         "color_invalid": "La couleur doit ressembler à #03a9f4.",
         "icon_url_invalid": "L'icône de l'expéditeur doit être une URL http(s) ou un chemin commençant par /.",
-        "progress_invalid": "La progression demande un entity_id, et max doit être supérieur à min."
+        "progress_invalid": "La progression demande un entity_id, et max doit être supérieur à min.",
+        "age_invalid": "Saisissez un âge entre 1 minute et 365 jours.",
+        "entity_and_filters": "Utilisez une entité ou les filtres pour plusieurs, pas les deux."
       },
       "abort": {
         "reconfigure_successful": "La reconfiguration a réussi."

@@ -6,6 +6,10 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
+- One watch rule can watch several entities, picked by an entity ID pattern, labels, areas or device classes. Each match gets its own banner, at most 50 per rule. Restart Home Assistant after the update.
+
+- A new condition, `older_than` ("is older than"), in actions and watch rules. It matches a timestamp that is at least an age in the past, such as a `last_seen` sensor silent for 24 hours.
+
 - The Message Log and the last actions on the Overview are kept across a restart. Ended messages and old entries are deleted after 30 days; change it under Settings > History. The log has filters for text, severity, source, state, channel and dates. The text of each message is now stored in `.storage/heads_up.history`, so it is also in your backups. Restart Home Assistant after the update.
 
 - Watch rules have the field "When the entity is unavailable". Set it to "Condition is met" to show a banner for a device that dropped off. Restart Home Assistant after the update.

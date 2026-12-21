@@ -153,7 +153,8 @@
         "contains": "Contiene el texto",
         "not_contains": "No contiene el texto",
         "empty": "Está vacío",
-        "not_empty": "No está vacío"
+        "not_empty": "No está vacío",
+        "older_than": "Es más antiguo que"
       }
     },
     "snooze_scope": {
@@ -988,8 +989,14 @@
           "data": {
             "name": "Nombre de la regla",
             "entity_id": "Entidad",
+            "entity_pattern": "Patrón de ID de entidad",
+            "labels": "Etiquetas",
+            "areas": "Áreas",
+            "device_classes": "Clases de dispositivo",
+            "exclude_entities": "Entidades excluidas",
             "operator": "Condición",
             "state": "Estado",
+            "age": "Antigüedad",
             "attribute": "Atributo",
             "treat_unavailable_as": "Cuando la entidad no está disponible",
             "template": "Plantilla",
@@ -1019,8 +1026,14 @@
           "data_description": {
             "name": "Solo se muestra en la lista de reglas.",
             "entity_id": "Entidad que se vigila. Usa esta o una plantilla, no ambas.",
+            "entity_pattern": "En lugar de una entidad: todas las entidades cuyo ID coincida, un banner por cada una. * representa cualquier texto, como sensor.*_battery.",
+            "labels": "Solo entidades con una de estas etiquetas, en la entidad o en su dispositivo.",
+            "areas": "Solo entidades de una de estas áreas, la suya o la de su dispositivo.",
+            "device_classes": "Solo entidades de una de estas clases, como battery.",
+            "exclude_entities": "Entidades que los filtros no deben elegir.",
             "operator": "Cómo se compara la entidad (o su atributo) con los valores de abajo.",
             "state": "«Es igual a», «No es igual a», «Contiene» y «No contiene» aceptan uno o más valores (predeterminado: on para igual y distinto). «Por encima» y «Por debajo» aceptan un número; «Entre» acepta dos, primero el menor y luego el mayor, ambos incluidos. «Está vacío» y «No está vacío» no necesitan valor.",
+            "age": "Para Es más antiguo que: la antigüedad que debe tener la marca de tiempo, de 1 minuto a 365 días.",
             "attribute": "Comparar este atributo en lugar del estado.",
             "treat_unavailable_as": "Opcional. Vacío: el aviso está oculto mientras la entidad no está disponible o es desconocida. La condición se cumple: eso cuenta como coincidencia, además de la comparación normal. No se usa con una plantilla.",
             "template": "En lugar de una entidad: una plantilla de Home Assistant que es verdadera mientras el aviso deba mostrarse. Deja Condición, Estado y Atributo vacíos.",
@@ -1051,8 +1064,14 @@
           "data": {
             "name": "Nombre de la regla",
             "entity_id": "Entidad",
+            "entity_pattern": "Patrón de ID de entidad",
+            "labels": "Etiquetas",
+            "areas": "Áreas",
+            "device_classes": "Clases de dispositivo",
+            "exclude_entities": "Entidades excluidas",
             "operator": "Condición",
             "state": "Estado",
+            "age": "Antigüedad",
             "attribute": "Atributo",
             "treat_unavailable_as": "Cuando la entidad no está disponible",
             "template": "Plantilla",
@@ -1081,8 +1100,14 @@
           "data_description": {
             "name": "Solo se muestra en la lista de reglas.",
             "entity_id": "Entidad que se vigila. Usa esta o una plantilla, no ambas.",
+            "entity_pattern": "En lugar de una entidad: todas las entidades cuyo ID coincida, un banner por cada una. * representa cualquier texto, como sensor.*_battery.",
+            "labels": "Solo entidades con una de estas etiquetas, en la entidad o en su dispositivo.",
+            "areas": "Solo entidades de una de estas áreas, la suya o la de su dispositivo.",
+            "device_classes": "Solo entidades de una de estas clases, como battery.",
+            "exclude_entities": "Entidades que los filtros no deben elegir.",
             "operator": "Cómo se compara la entidad (o su atributo) con los valores de abajo.",
             "state": "«Es igual a», «No es igual a», «Contiene» y «No contiene» aceptan uno o más valores (predeterminado: on para igual y distinto). «Por encima» y «Por debajo» aceptan un número; «Entre» acepta dos, primero el menor y luego el mayor, ambos incluidos. «Está vacío» y «No está vacío» no necesitan valor.",
+            "age": "Para Es más antiguo que: la antigüedad que debe tener la marca de tiempo, de 1 minuto a 365 días.",
             "attribute": "Comparar este atributo en lugar del estado.",
             "treat_unavailable_as": "Opcional. Vacío: el aviso está oculto mientras la entidad no está disponible o es desconocida. La condición se cumple: eso cuenta como coincidencia, además de la comparación normal. No se usa con una plantilla.",
             "template": "En lugar de una entidad: una plantilla de Home Assistant que es verdadera mientras el aviso deba mostrarse. Deja Condición, Estado y Atributo vacíos.",
@@ -1119,7 +1144,7 @@
         "for_too_long": "Usa 7 días o menos.",
         "snoozable_needs_dismissible": "«Se puede posponer» requiere que «Se puede cerrar» esté activado.",
         "entity_and_template": "Usa una entidad o una plantilla, no ambas.",
-        "entity_or_template_required": "Elige una entidad o introduce una plantilla.",
+        "entity_or_template_required": "Elige una entidad, rellena un filtro o escribe una plantilla.",
         "template_invalid": "La plantilla no es válida.",
         "actions_invalid": "Los botones no son válidos. Cada uno necesita key y label, como máximo 3.",
         "tap_action_invalid": "La acción al tocar necesita una clave action.",
@@ -1130,7 +1155,9 @@
         "audience_unknown": "Esta audiencia no existe.",
         "color_invalid": "El color debe tener este aspecto: #03a9f4.",
         "icon_url_invalid": "El icono del remitente debe ser una URL http(s) o una ruta que empieza por /.",
-        "progress_invalid": "El progreso necesita un entity_id, y max debe ser mayor que min."
+        "progress_invalid": "El progreso necesita un entity_id, y max debe ser mayor que min.",
+        "age_invalid": "Introduce una antigüedad entre 1 minuto y 365 días.",
+        "entity_and_filters": "Usa una entidad o los filtros para varias, no ambos."
       },
       "abort": {
         "reconfigure_successful": "La reconfiguración se realizó correctamente."

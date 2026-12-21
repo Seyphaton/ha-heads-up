@@ -153,7 +153,8 @@
         "contains": "Enthält Text",
         "not_contains": "Enthält Text nicht",
         "empty": "Ist leer",
-        "not_empty": "Ist nicht leer"
+        "not_empty": "Ist nicht leer",
+        "older_than": "Ist älter als"
       }
     },
     "snooze_scope": {
@@ -988,8 +989,14 @@
           "data": {
             "name": "Name der Regel",
             "entity_id": "Entität",
+            "entity_pattern": "Muster der Entitäts-ID",
+            "labels": "Labels",
+            "areas": "Bereiche",
+            "device_classes": "Geräteklassen",
+            "exclude_entities": "Entitäten ausschließen",
             "operator": "Bedingung",
             "state": "Zustand",
+            "age": "Alter",
             "attribute": "Attribut",
             "treat_unavailable_as": "Wenn die Entität nicht verfügbar ist",
             "template": "Vorlage",
@@ -1019,8 +1026,14 @@
           "data_description": {
             "name": "Wird nur in der Liste der Regeln angezeigt.",
             "entity_id": "Zu überwachende Entität. Verwende sie oder eine Vorlage, nicht beides.",
+            "entity_pattern": "Statt einer Entität: alle Entitäten, deren ID passt, je ein Banner. * steht für beliebigen Text, z. B. sensor.*_battery.",
+            "labels": "Nur Entitäten mit einem dieser Labels, an der Entität oder ihrem Gerät.",
+            "areas": "Nur Entitäten in einem dieser Bereiche, eigener oder der des Geräts.",
+            "device_classes": "Nur Entitäten mit einer dieser Geräteklassen, z. B. battery.",
+            "exclude_entities": "Entitäten, die die Filter nicht auswählen dürfen.",
             "operator": "Wie die Entität (oder ihr Attribut) mit den Werten unten verglichen wird.",
             "state": "„Ist gleich“, „Ist ungleich“, „Enthält“ und „Enthält nicht“ nehmen einen oder mehrere Werte (Standard: on für „Ist gleich“ und „Ist ungleich“). „Über“ und „Unter“ nehmen eine Zahl; „Zwischen“ nimmt zwei, erst niedrig, dann hoch, beide eingeschlossen. „Ist leer“ und „Ist nicht leer“ brauchen keinen Wert.",
+            "age": "Für Ist älter als: wie alt der Zeitstempel sein muss, von 1 Minute bis 365 Tage.",
             "attribute": "Dieses Attribut statt des Zustands vergleichen.",
             "treat_unavailable_as": "Optional. Leer: Das Banner ist ausgeblendet, solange die Entität nicht verfügbar oder unbekannt ist. Bedingung ist erfüllt: Das zählt als Treffer, zusätzlich zum normalen Vergleich. Nicht mit einer Vorlage.",
             "template": "Statt einer Entität: eine Home-Assistant-Vorlage, die wahr ist, solange das Banner erscheinen soll. Lass Bedingung, Zustand und Attribut leer.",
@@ -1051,8 +1064,14 @@
           "data": {
             "name": "Name der Regel",
             "entity_id": "Entität",
+            "entity_pattern": "Muster der Entitäts-ID",
+            "labels": "Labels",
+            "areas": "Bereiche",
+            "device_classes": "Geräteklassen",
+            "exclude_entities": "Entitäten ausschließen",
             "operator": "Bedingung",
             "state": "Zustand",
+            "age": "Alter",
             "attribute": "Attribut",
             "treat_unavailable_as": "Wenn die Entität nicht verfügbar ist",
             "template": "Vorlage",
@@ -1081,8 +1100,14 @@
           "data_description": {
             "name": "Wird nur in der Liste der Regeln angezeigt.",
             "entity_id": "Zu überwachende Entität. Verwende sie oder eine Vorlage, nicht beides.",
+            "entity_pattern": "Statt einer Entität: alle Entitäten, deren ID passt, je ein Banner. * steht für beliebigen Text, z. B. sensor.*_battery.",
+            "labels": "Nur Entitäten mit einem dieser Labels, an der Entität oder ihrem Gerät.",
+            "areas": "Nur Entitäten in einem dieser Bereiche, eigener oder der des Geräts.",
+            "device_classes": "Nur Entitäten mit einer dieser Geräteklassen, z. B. battery.",
+            "exclude_entities": "Entitäten, die die Filter nicht auswählen dürfen.",
             "operator": "Wie die Entität (oder ihr Attribut) mit den Werten unten verglichen wird.",
             "state": "„Ist gleich“, „Ist ungleich“, „Enthält“ und „Enthält nicht“ nehmen einen oder mehrere Werte (Standard: on für „Ist gleich“ und „Ist ungleich“). „Über“ und „Unter“ nehmen eine Zahl; „Zwischen“ nimmt zwei, erst niedrig, dann hoch, beide eingeschlossen. „Ist leer“ und „Ist nicht leer“ brauchen keinen Wert.",
+            "age": "Für Ist älter als: wie alt der Zeitstempel sein muss, von 1 Minute bis 365 Tage.",
             "attribute": "Dieses Attribut statt des Zustands vergleichen.",
             "treat_unavailable_as": "Optional. Leer: Das Banner ist ausgeblendet, solange die Entität nicht verfügbar oder unbekannt ist. Bedingung ist erfüllt: Das zählt als Treffer, zusätzlich zum normalen Vergleich. Nicht mit einer Vorlage.",
             "template": "Statt einer Entität: eine Home-Assistant-Vorlage, die wahr ist, solange das Banner erscheinen soll. Lass Bedingung, Zustand und Attribut leer.",
@@ -1119,7 +1144,7 @@
         "for_too_long": "Verwende 7 Tage oder weniger.",
         "snoozable_needs_dismissible": "„Zurückstellbar“ benötigt, dass „Schließbar“ an ist.",
         "entity_and_template": "Verwende eine Entität oder eine Vorlage, nicht beides.",
-        "entity_or_template_required": "Wähle eine Entität oder gib eine Vorlage ein.",
+        "entity_or_template_required": "Wähle eine Entität, fülle einen Filter aus oder gib ein Template ein.",
         "template_invalid": "Die Vorlage ist ungültig.",
         "actions_invalid": "Die Schaltflächen sind ungültig. Jede braucht key und label, höchstens 3.",
         "tap_action_invalid": "Die Tipp-Aktion braucht einen action-Schlüssel.",
@@ -1130,7 +1155,9 @@
         "audience_unknown": "Diese Zielgruppe gibt es nicht.",
         "color_invalid": "Die Farbe muss so aussehen: #03a9f4.",
         "icon_url_invalid": "Das Absender-Symbol muss eine http(s)-URL oder ein Pfad sein, der mit / beginnt.",
-        "progress_invalid": "Der Fortschritt braucht eine entity_id, und max muss größer als min sein."
+        "progress_invalid": "Der Fortschritt braucht eine entity_id, und max muss größer als min sein.",
+        "age_invalid": "Gib ein Alter zwischen 1 Minute und 365 Tagen an.",
+        "entity_and_filters": "Nutze entweder eine Entität oder die Filter für mehrere, nicht beides."
       },
       "abort": {
         "reconfigure_successful": "Die Neukonfiguration war erfolgreich."

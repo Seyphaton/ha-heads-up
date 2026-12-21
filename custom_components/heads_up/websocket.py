@@ -21,6 +21,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
 from .binary_sensor import audience_entity_id, audience_entity_ids
+from .conditions import OPERATORS
 from .const import (
     BUILTIN_AUDIENCES,
     DOMAIN,
@@ -52,6 +53,7 @@ from .hub.migration import fold_back
 from .hub.policies.convert import OPT_CONVERSION_ITEMS
 from .hub.recipients import speaker_entities
 from .manager import BannerManager, HeadsUpError
+from .services import UNAVAILABLE_AS
 from .switch import policy_entity_id
 
 
@@ -910,6 +912,29 @@ def ws_hub_parse_yaml(
     connection.send_result(msg["id"], {"call": call})
 
 
+@websocket_command(
+    {
+        vol.Required("type"): "heads_up/rule_preview",
+        vol.Optional("entity_pattern"): str,
+        vol.Optional("labels"): [str],
+        vol.Optional("areas"): [str],
+        vol.Optional("device_classes"): [str],
+        vol.Optional("exclude_entities"): [str],
+        vol.Optional("operator"): vol.In(OPERATORS),
+        vol.Optional("state"): [str],
+        vol.Optional("attribute"): str,
+        vol.Optional("treat_unavailable_as"): vol.In(UNAVAILABLE_AS),
+    }
+)
+@require_admin
+@callback
+def ws_rule_preview(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """How many entities the filters of a rule pick, and how many meet its condition (§33)."""
+    if (manager := _manager(hass, connection, msg["id"])) is None:
+        return
+    connection.send_result(msg["id"], manager.rule_preview(msg))
+
+
 @websocket_command({vol.Required("type"): "heads_up/rule_parse_yaml", vol.Required("yaml"): str})
 @require_admin
 @callback
@@ -1495,6 +1520,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
         ws_hub_plan_yaml,
         ws_hub_parse_yaml,
         ws_rule_parse_yaml,
+        ws_rule_preview,
         ws_hub_test_send_yaml,
         ws_panel_config,
         ws_channels_set,

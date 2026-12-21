@@ -636,7 +636,7 @@ Check, in this order:
 2. The entity state or attribute equals one of the rule's states. The comparison is text, so `on` and `On` differ.
 3. The entity is not `unavailable` or `unknown`, and it exists. Rule banners are hidden in those cases.
 4. People. With `people` set, only users linked to those person entities see it.
-5. Dismissal. A dismissible rule hides the banner for the user who closed it until the entity leaves the state and enters it again. A restart also brings it back.
+5. Dismissal. A dismissible rule hides the banner for the user who closed it until the entity leaves the state and enters it again. A restart also brings it back, except for a rule that watches several entities.
 6. The card filters `severity`, `tag` and `max_items`. Rule banners have the tag `rule`.
 
 ### The log says "Skipping unreadable banner"

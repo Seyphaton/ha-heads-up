@@ -181,3 +181,49 @@ describe("watch rule form", () => {
     for (const [code, language] of Object.entries(STRINGS)) for (const key of keys) expect(language[key], `${code} ${key}`).toBeTruthy();
   });
 });
+
+describe("a rule for several entities", () => {
+  const several = {
+    name: "Low",
+    data: { entity_pattern: "sensor.*_battery", areas: ["hall"], operator: "below", state: ["15"], message: "{name} low", severity: "warning" },
+  };
+
+  it("reads and writes its filters without an entity", () => {
+    const values = fromRule(several);
+    expect(values.kind).toBe("several");
+    const data = toFlowData(values, several);
+    expect(data).toMatchObject({ entity_pattern: "sensor.*_battery", areas: ["hall"], state: ["15"] });
+    expect(data).not.toHaveProperty("entity_id");
+    expect(data).not.toHaveProperty("labels");
+  });
+
+  it("needs at least one filter", () => {
+    const values = { ...blankValues(), name: "n", message: "m", kind: "several", exclude: "sensor.a" };
+    expect(validate(values, [], undefined)).toEqual({ entity_pattern: "filter_required" });
+  });
+
+  it("is listed by its pattern", () => {
+    expect(watchesText(several.data, T)).toBe("watches sensor.*_battery below 15");
+  });
+});
+
+describe("is older than", () => {
+  const old = { name: "Silent", data: { entity_id: "sensor.seen", operator: "older_than", state: ["86400"], message: "m" } };
+
+  it("shows the age with its unit", () => {
+    const values = fromRule(old);
+    expect([values.age, values.age_unit, values.state]).toEqual(["24", "hours", ""]);
+    expect(watchesText(old.data, T)).toBe("watches sensor.seen is older than 24 hours");
+  });
+
+  it("gives the flow a duration and the YAML editor seconds", () => {
+    expect(toFlowData(fromRule(old), old).age).toEqual({ seconds: 86400 });
+    expect(storedShape(fromRule(old)).state).toEqual(["86400"]);
+    expect(storedShape(fromRule(old))).not.toHaveProperty("age");
+  });
+
+  it("rejects an age under one minute", () => {
+    const values = { ...fromRule(old), age: "0.5", age_unit: "minutes" };
+    expect(validate(values, [], "Silent")).toEqual({ age: "age_invalid" });
+  });
+});

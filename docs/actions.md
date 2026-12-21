@@ -187,7 +187,7 @@ Snooze needs `dismissible: true`. The card runs a button's `action` itself, so a
 | `template` | none | A Home Assistant template. The condition holds while it renders true (`true`, `on`, `yes`, `1`). It cannot be combined with `entity_id`, `operator`, `state` or `attribute`. |
 | `for` | none | How long the condition must hold without a break before the message shows, for example `{minutes: 5}` or `"00:05:00"`. From 1 second to 7 days. See below. |
 | `operator` | `equals` | How to compare. See the table below. |
-| `state` | `"on"` for `equals` and `not_equals`; required for the others except `empty` and `not_empty`, which ignore it | The value or values to compare with. |
+| `state` | `"on"` for `equals` and `not_equals`; required for the others except `empty` and `not_empty`, which ignore it | The value or values to compare with. For `older_than`, the age. |
 | `treat_unavailable_as` | none | `met` or `not_met`: what an `unavailable` or `unknown` entity counts as. Left out, it changes nothing. Not with `template`. |
 | `attribute` | none | Compare this attribute instead of the state. The attribute value is compared as text. |
 
@@ -202,6 +202,24 @@ Snooze needs `dismissible: true`. The card runs a button's `action` itself, so a
 | `not_contains` | text or list | The value contains none of the texts. |
 | `empty` | not used | The value is empty or only spaces. A missing attribute counts as empty. |
 | `not_empty` | not used | The value has text other than spaces. A missing attribute does not match. |
+| `older_than` | an age, such as `{hours: 24}` or `"24:00:00"`, from 1 minute to 365 days | The value is a timestamp at least that far in the past. |
+
+`older_than` reads an ISO 8601 timestamp, such as `2026-03-05T08:00:00+00:00`. A value that is not one does not match, including a number of seconds. A timestamp without an offset is read in the Home Assistant time zone. The message shows when the timestamp gets old enough, also after a restart.
+
+This reminds you of a sensor that has not reported for a day:
+
+```yaml
+action: heads_up.create_banner
+data:
+  id: door_silent
+  message: The door sensor has not reported for a day.
+  timeout: 0
+  condition:
+    entity_id: sensor.door_last_seen
+    operator: older_than
+    state:
+      hours: 24
+```
 
 What happens:
 
@@ -639,8 +657,9 @@ The panel's Banner watch rules page has the same form with a switch at the top r
 |---|---|---|
 | Rule name | – | Shown in the list of rules only. |
 | Entity | – | The entity to watch. It must exist when you save. Use this or Template. |
-| Condition | Equals | How to compare: equals, does not equal, above, below, between, contains text, does not contain text, is empty, is not empty. |
+| Condition | Equals | How to compare: equals, does not equal, above, below, between, contains text, does not contain text, is empty, is not empty, is older than. |
 | State | empty; `on` is used for equals and does not equal | The values to compare with. Above and below take one number, between takes two (low, high). Is empty and is not empty need no value; one you enter is not saved. |
+| Age | – | For is older than, instead of State: how old the timestamp must be, from 1 minute to 365 days. |
 | Attribute | none | Compare this attribute instead of the state. The value is compared as text; numeric conditions need a number. |
 | Template | none | Use instead of Entity: a Home Assistant template that is true while the banner should show. Leave Condition, State and Attribute empty. `{name}` in the message is then the rule name. |
 | When the entity is unavailable | hide the banner | Condition is met: `unavailable` or `unknown` counts as a match, next to the normal comparison. Not used with a template. |
@@ -663,6 +682,30 @@ The panel's Banner watch rules page has the same form with a switch at the top r
 | Enabled | on | Off hides the banner without deleting the rule. |
 
 To change or delete a rule, open it from the same page. Changes apply at once; no restart is needed.
+
+### Watch several entities
+
+One rule can watch many entities, such as all your battery sensors. Each entity that matches the condition gets its own banner.
+
+In the Watch rules page, choose "Several entities are in a state". In the integration's form, leave Entity empty and fill at least one filter.
+
+| Filter | Picks |
+|---|---|
+| Entity ID pattern | Entity IDs that fit. `*` stands for any text, as in `sensor.*_battery`. |
+| Labels | Entities with one of these labels, on the entity or its device. |
+| Areas | Entities in one of these areas, their own or their device's. |
+| Device classes | Entities of one of these device classes, such as `battery`. |
+| Exclude entities | Entities the filters must not pick. |
+
+An entity must pass every filter you fill. Disabled entities and the entities of Heads Up are never picked. Entities that appear later or get a label are picked up without saving the rule again.
+
+The page counts what the filters pick before you save. Condition, State, Attribute, hold time and the other fields apply to each entity on its own. In the message, `{name}`, `{state}` and `{area}` are the entity's, and templates get `entity_id`.
+
+- A rule shows at most 50 banners. The others are listed under Needs attention and show when a place is free.
+- Saving the rule notifies the matches as your policies say. At most 5 pushes per device go out in a minute by default. Further ones are not sent later.
+- A closed banner stays closed over a restart, until its entity stops matching.
+
+The actions have no filters. Use one call per entity in an automation.
 
 The panel's Banner watch rules page lists the rules in a table: the rule, what it watches, and what it shows with a badge for its state (showing now, not showing, off). Open a row for the details, Edit and Switch off. The form opens in a window and has four sections: When (an entity in a state, or a template, and an optional hold time), What to show (message, title, severity, icon, image), Who sees it (everyone, an audience or chosen people) and Behaviour (dismissible, dismiss scope, snooze, the policy). Closing the window with unsaved changes asks first. A sentence under the form says in words what the rule does. The page does not edit the buttons and the tap action; change them in the form under Settings > Devices & services > Heads Up.
 

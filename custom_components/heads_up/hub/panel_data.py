@@ -34,6 +34,7 @@ from ..const import (
     TIMER_CHANNEL,
 )
 from ..manager import BannerManager
+from ..matching import is_multi, rule_key
 from .activity import ActivityLog
 from .custom import CustomChannelConfig, is_custom
 from .ledger import State
@@ -386,6 +387,19 @@ def attention(hass: HomeAssistant, manager: BannerManager, entry: Any) -> list[d
     hub = manager.hub
     states = {s.entity_id: s.state for s in hass.states.async_all()}
     found = check_rule_entities(_rule_data(entry), states)
+    for rule in _rule_data(entry):
+        if left_out := manager.rule_counts(rule["id"])[2]:
+            found.append(
+                Attention(
+                    "rule_limit",
+                    "warning",
+                    rule["name"],
+                    None,
+                    "rules",
+                    count=left_out,
+                    ref=rule["id"],
+                )
+            )
     if hub is not None:
         profiles = []
         for state in sorted(hass.states.async_all("person"), key=lambda s: s.entity_id):
@@ -529,12 +543,15 @@ def message_states(manager: BannerManager, banner: Any) -> list[dict[str, Any]]:
 
 
 def rule_item(manager: BannerManager, rule: dict[str, Any]) -> dict[str, Any]:
-    shown = manager.rules.get(rule["id"])
+    shown, matched, _ = manager.rule_counts(rule["id"])
     return {
         "id": rule["id"],
         "name": rule["name"],
         "enabled": rule.get("enabled", True),
-        "showing": bool(shown and shown.active),
+        "showing": shown > 0,
+        "multi": is_multi(rule),
+        "shown": shown,
+        "matched": matched,
         "severity": rule.get("severity", "warning"),
         "message": rule.get("message", ""),
         "entity_id": rule.get("entity_id"),
@@ -859,7 +876,10 @@ def last_actions(
                 "title": item.get("title"),
                 "message": item.get("message"),
                 "severity": item.get("severity"),
-                "source": {"kind": "rule" if is_rule else "action", "name": titles.get(message_id)},
+                "source": {
+                    "kind": "rule" if is_rule else "action",
+                    "name": titles.get(rule_key(message_id)),
+                },
                 "time": last_time,
                 "state": state,
                 "end_reason": item.get("reason"),
