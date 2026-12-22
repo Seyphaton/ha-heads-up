@@ -25,6 +25,13 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - `for` can be up to 7 days, in actions and watch rules (before: 24 hours). A message with a long `for` also needs a longer `timeout`.
 - A restart or reload no longer starts a `for` wait again. The wait continues, and the time Home Assistant was off counts.
 
+### Fixed
+
+- A person who got a message only through a policy, such as an escalation, can now acknowledge, dismiss and snooze it and press its buttons, in the push and in the popup. Before, the popup closed, but the reminders went on. Restart Home Assistant after the update.
+- The buttons in the push of a watch rule message work. Before, a press did nothing (`stale_message` in the Message Log).
+- The popup keeps a margin on both sides of a phone screen. Before, a corner popup was cut off on screens narrower than about 414 px.
+- An open popup loses its Acknowledge button when somebody else acknowledges. If Home Assistant refuses an acknowledgement, the popup stays open.
+
 ## [3.1.0] - 2026-12-13
 
 ### Before you upgrade

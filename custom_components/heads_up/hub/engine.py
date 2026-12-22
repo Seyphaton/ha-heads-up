@@ -73,6 +73,7 @@ from .policies.chain import Chain, Hold, Skip, Step
 from .policies.models import Policy
 from .policies.presence import PresenceStage
 from .policies.quiet import QuietHoursStage
+from .recipients import registration_data
 from .resolver import HubResolver, Recipient
 from .stats import StatsStore
 from .trace import TraceBuffer, TraceEntry
@@ -904,14 +905,14 @@ class HubEngine:
         elif kind is Kind.ACKNOWLEDGED:
             self._stop_timers(banner.id, "acknowledged")
             self.note(banner.id, "", transition.user_id or "", "acknowledged", "ok")
+            self._refresh_popups()  # an open popup loses its Acknowledge button
         elif kind is Kind.PROGRESS:
             # Only the push follows the bar; speech, popup and mail would repeat the message.
             if banner.active and not self.is_held(banner.id):
                 planned = [p for p in await self.plan(banner) if p.channel == "push"]
                 await self._send(banner, planned, update=True, origin="message")
                 # An open popup reads the live message, so it only needs the nudge.
-                if refresh := getattr(self.channels.get("popup"), "refresh", None):
-                    refresh()
+                self._refresh_popups()
         elif kind is Kind.SEVERITY_CHANGED:
             self._restart_timers(banner)
         elif kind is Kind.SNOOZED:
@@ -949,6 +950,26 @@ class HubEngine:
                     banner
                 )  # the policy field or the tag may have changed
             self._arm(banner)
+
+    def _refresh_popups(self) -> None:
+        if refresh := getattr(self.channels.get("popup"), "refresh", None):
+            refresh()
+
+    def has_delivery(self, message_id: str, user_id: str) -> bool:
+        """Whether this user has a delivery of the message: as a person, or on a phone that is
+        registered to them and belongs to no person."""
+        persons = set(self.resolver.persons_of_user(user_id))
+        for row in self.ledger.for_message(message_id):
+            if not row.with_recipient:
+                continue
+            if row.person is not None:
+                if row.person in persons:
+                    return True
+            elif row.recipient.startswith("device:"):
+                data = registration_data(self.hass, row.recipient.removeprefix("device:"))
+                if data is not None and data.get("user_id") == user_id:
+                    return True
+        return False
 
     def _target(self, item: Planned, banner: Banner, *, ack: bool | None = None) -> Target:
         who = item.who

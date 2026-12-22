@@ -2156,3 +2156,13 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 
 ## D-330 Prepare 3.2.0-beta.2 (2026-12-22, maintainer)
 - Decision: push `feature/rule-summary` and prepare the pre-release `3.2.0-beta.2` with the summary banner (D-329): manifest, CHANGELOG `[Unreleased]` (one section for all 3.2.0 pre-releases, so the notes of the GitHub pre-release are the whole section), steps in `docs/dev/RELEASE.md`. The pull request, the merge, the tag and the GitHub pre-release wait for the maintainer's order (D-020).
+
+## D-331 A delivery gives the right to act; popup fixes (2026-12-22, maintainer)
+- Context: found while filming the demo video; the maintainer asked for the fixes. A person reached only by an escalation could not acknowledge, dismiss, snooze or press a button: `_targets` knows only the people of the call. The popup hid the refusal. Pushes of rule messages were refused as `stale_message`, because the push handler looked only at stored banners.
+- Decision: `BannerManager._may_act` allows the people of the message and every user with a delivery in the ledger (`HubEngine.has_delivery`: sent, or held after an earlier delivery). It replaces `_targets` in `press`, `acknowledge` and `_require_target`; this extends D-156. What a card shows (`visible`, `can_acknowledge`) still follows `_targets`.
+- A phone without a person counts for the user it is registered to.
+- An acknowledgement refreshes open popups. The popup closes after the server has accepted it, and stays open when it is refused.
+- Popup: `box-sizing: border-box`. The widths are now 398 px and 520 px, the size the two styles had on wide screens before.
+- Parity (rule 9): applies to messages from actions and from watch rules.
+- Tests: `tests/hub/test_escalated_recipient.py`. The popup sizes were measured in Chromium at 320 to 1280 px, not in an automated test.
+- Blast radius: restart needed, notification path touched (who may stop reminders), popups are narrower on phones.

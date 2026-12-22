@@ -518,7 +518,7 @@ class BannerManager:
         button = next((a for a in banner.actions if a["key"] == key), None)
         if button is None:
             raise HeadsUpError("unknown_action", f"Banner {banner_id} has no button {key}")
-        if not self._targets(banner, user_id):
+        if not self._may_act(banner, user_id):
             raise HeadsUpError("not_found", f"Banner {banner_id} not found")
         if self.options.get(OPT_DISABLE_ENDED_BUTTONS, True) and self._ended(banner, user_id):
             raise HeadsUpError("message_ended", f"Banner {banner_id} has ended")
@@ -598,7 +598,7 @@ class BannerManager:
         addressed to them (D-204).
         """
         banner = self.rules.get(banner_id) or self._get(banner_id)
-        if not any_message and not self._targets(banner, user_id):
+        if not any_message and not self._may_act(banner, user_id):
             raise HeadsUpError("not_found", f"Banner {banner_id} not found")
         if user_id in banner.acknowledged_by:
             return
@@ -1279,9 +1279,17 @@ class BannerManager:
         return banner_id in self._members
 
     def _require_target(self, banner: Banner, user_id: str) -> None:
-        """Dismiss, snooze and unsnooze act only for a person the banner is addressed to (D-156)."""
-        if not self._targets(banner, user_id):
+        """Dismiss, snooze and unsnooze act only for a person the banner is addressed to (D-156)
+        or was delivered to (D-331)."""
+        if not self._may_act(banner, user_id):
             raise HeadsUpError("not_targeted", f"Banner {banner.id} is not addressed to you")
+
+    def _may_act(self, banner: Banner, user_id: str) -> bool:
+        """The people of the message, and whoever a policy brought it to: an escalation reaches
+        people the call does not name, and their buttons have to work too (D-331)."""
+        return self._targets(banner, user_id) or (
+            self.hub is not None and self.hub.has_delivery(banner.id, user_id)
+        )
 
     def _targets(self, banner: Banner, user_id: str) -> bool:
         if not banner.people:

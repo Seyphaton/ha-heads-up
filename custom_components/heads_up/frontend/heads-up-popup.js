@@ -110,13 +110,14 @@ export function buttonsFor(message) {
 const CSS = `
 :host { all: initial; }
 .card, .modal { font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif); color: var(--primary-text-color, #212121);
-  background: var(--card-background-color, #fff); border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,.3); }
-.card { position: fixed; right: 16px; bottom: 16px; width: min(360px, calc(100vw - 32px)); z-index: 8; padding: 12px 16px; border-left: 6px solid var(--c); }
+  background: var(--card-background-color, #fff); border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,.3);
+  box-sizing: border-box; }
+.card { position: fixed; right: 16px; bottom: 16px; width: min(398px, calc(100vw - 32px)); z-index: 8; padding: 12px 16px; border-left: 6px solid var(--c); }
 .card[data-pos="bl"] { left: 16px; right: auto; }
 .card[data-pos="tr"] { top: 16px; bottom: auto; }
 .card[data-pos="tl"] { left: 16px; right: auto; top: 16px; bottom: auto; }
 .scrim { position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; }
-.modal { width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 16px 20px; border-top: 8px solid var(--c); }
+.modal { width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 16px 20px; border-top: 8px solid var(--c); }
 .sev { font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--c); display: flex; gap: 6px; align-items: center; }
 .title { font-size: 18px; font-weight: 600; margin: 4px 0; overflow-wrap: anywhere; }
 .subtitle { margin: -2px 0 4px; font-size: 14px; color: var(--secondary-text-color, #727272); overflow-wrap: anywhere; }
@@ -216,8 +217,8 @@ function build(message, language) {
     if (button.kind === "dismiss" || button.kind === "ack") node.className = "main";
     if (button.destructive) node.classList.add("destructive");
     node.addEventListener("click", () => {
-      pressed(message, button).catch(() => {});
-      if (button.kind === "ack") close(message); // seen: hide here, the banner stays
+      // Acknowledged: hide here, the banner stays. A refused one stays open, so it is not missed.
+      pressed(message, button).then(() => button.kind === "ack" && close(message), () => {});
     });
     row.append(node);
   }

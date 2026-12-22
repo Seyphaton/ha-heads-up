@@ -349,8 +349,7 @@ class PushChannel:
 
     def _press(self, message_id: str, recipient: str, action: str, event_user: str | None) -> str:
         manager = self._manager
-        banner = manager.banners.get(message_id)
-        if banner is None:
+        if message_id not in manager.banners and message_id not in manager.rules:
             return "stale_message"
         if not any(
             r.with_recipient and recipient in (r.person, r.recipient)

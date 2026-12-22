@@ -100,7 +100,7 @@ A popup goes to persons, by audience or by `recipients`. A person needs a linked
 - Each severity is shown as a card in one of the four corners (bottom right by default for passive, info and warning), as a centered window over a dimmed page (the default for critical) or not at all. At phone width a card spans the screen and sits at the top or the bottom, as chosen; left and right make no difference there. A quiet message (Quiet hours with the action Send quietly) is always a card.
 - An `image` shows under the text, up to 200 px high; a picture that does not load is left out.
 - Buttons are at least 48 px high: the message's own, Acknowledge when an escalation or reminder policy applies, Snooze when the message is snoozable, Dismiss when it can be dismissed. A button's `action` is not run by the popup; only `heads_up_banner_action` is fired.
-- One popup is shown at a time, highest severity first, then the oldest. The close button and Escape hide the popup on that page only and the popup returns after a reload. Dismiss hides it for you on every device and keeps the message for others. Acknowledge stops escalation and reminders.
+- One popup is shown at a time, highest severity first, then the oldest. The close button and Escape hide the popup on that page only and the popup returns after a reload. Dismiss hides it for you on every device and keeps the message for others. Acknowledge stops escalation and reminders and hides the popup on that page.
 - A critical window takes keyboard focus and keeps Tab inside. With reduced motion set in the system, nothing is animated. When the message ends, the popup closes.
 
 Popups need an open Home Assistant page; use push for a closed app. The popup is not shown on the login page,.
@@ -571,6 +571,7 @@ Acknowledging says that someone has seen a message. It stops every escalation an
 
 - On a phone, pushes of a message that has an escalation or reminder policy carry an Acknowledge button.
 - On the card and in the popup, an Acknowledge button and the line "Acknowledged by Anna" show it; see [the card](actions.md#acknowledge).
+- Everyone the message was delivered to can acknowledge it, also a person whom only an escalation reached.
 - The acknowledgement stays when the message is updated with the same severity. A new severity starts again. A watch rule message starts again each time its condition turns false and true.
 - Home Assistant stores who acknowledged in `acknowledged_by`. No event is fired.
 
