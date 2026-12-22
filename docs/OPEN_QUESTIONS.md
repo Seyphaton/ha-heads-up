@@ -64,7 +64,7 @@
 
 ## Roadmap candidates (maintainer-chosen order, none approved yet)
 - Phase 13 built on `feature/message-history` (D-324).
-- Step 14a is built (D-326); step 14b, the summary banner, is open. Not checked on screen: the label and area pickers, the warnings and the German, French and Spanish texts. Editing a rule does not update the text of its open entries in the Message Log, as for one-entity rules.
+- Steps 14a (D-326) and 14b (D-329, the summary banner) are built. Not checked on a real phone: the push when a new entity joins a shown summary (it replaces the earlier push of the same tag). Not checked on screen: the label and area pickers, the warnings and the German, French and Spanish texts. Editing a rule does not update the text of its open entries in the Message Log, as for one-entity rules.
 - Phase 14 candidate: watch rules by entity pattern, label, area or device class (reopens D-057); one banner per match or a summary, chosen per rule (D-322). Plan for this and Phase 13: `docs/dev/roadmap/PLAN-history-multi-rules.md`.
 - Phase 15 (design only, branch `design/notification-hub`, not merged): notification hub. Decisions D-075 to D-082, full record in `docs/dev/HUB_DESIGN.md`. Open items are listed under "Phase 15: notification hub" below.
 - Adoption candidates: translations, HACS default review feedback, repository settings and topics (`docs/dev/RELEASE.md` steps 3 to 5), the unchecked items listed above.

@@ -365,6 +365,7 @@ async def editors(hass: HomeAssistant, manager: BannerManager, entry: Any) -> di
             "showing": (counts := manager.rule_counts(f"rule_{s.subentry_id}"))[0] > 0,
             "shown": counts[0],
             "matched": counts[1],
+            "summary": s.data.get("show") == "summary",
         }
         for s in of(RULE_SUBENTRY)
     ]

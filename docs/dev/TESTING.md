@@ -34,6 +34,7 @@
 | `tests/card/messages-filter.test.js` | Message Log filters |
 | `tests/test_older_than.py` | the `older_than` operator: schema, timer, restart, watch rule (D-326) |
 | `tests/test_multi_rules.py` | one rule for several entities: filters, banners, dismissals, the limit of 50 (D-326) |
+| `tests/test_multi_summary.py` | the summary banner: counting, new and leaving entities, dismiss, snooze, acknowledge, restart, switching Show (D-329) |
 | `tests/test_multi_rules_ui.py` | the rule flow, history key, live count and Needs attention for such rules (D-326) |
 | `tests/test_for_restart.py` | `for` waits over a restart, the 7 day limit, watch rules on unavailable entities (D-323) |
 | `tests/test_operators.py` | condition operators: matcher per operator and boundary, `check_state` codes, action schema (defaults, rejections), stored banners and rules with `not_equals`, numeric on attribute, unavailable, old rule without `operator`, rule flow with operator and error codes |

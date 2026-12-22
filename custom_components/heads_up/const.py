@@ -40,6 +40,11 @@ RULE_TAG: Final = "rule"
 RULE_ID_PREFIX: Final = "rule_"
 # A rule that watches several entities shows at most this many banners (D-326).
 MAX_RULE_BANNERS: Final = 50
+# What a rule that watches several entities shows (D-329): a banner for each, or one summary.
+SHOW_EACH: Final = "each"
+SHOW_SUMMARY: Final = "summary"
+SUMMARY_KEY: Final = "_summary"  # marks the source of a summary banner; never stored
+SUMMARY_NAMES: Final = 10  # `{names}` lists this many, then "and N more"
 
 ID_PATTERN: Final = re.compile(r"^[a-z0-9_-]{1,64}$")
 MAX_TITLE: Final = 100

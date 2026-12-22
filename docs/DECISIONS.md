@@ -2146,3 +2146,10 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 
 ## D-327 Push the branch and prepare 3.2.0-beta.1 (2026-12-21, maintainer)
 - Decision: push `feature/multi-entity-rules` and prepare the pre-release `3.2.0-beta.1` (manifest, CHANGELOG `[Unreleased]` with "Before you upgrade", steps in `docs/dev/RELEASE.md`). The pull request, the merge, the tag and the GitHub pre-release wait for the maintainer's order (D-020).
+
+## D-329 Phase 14b approved and built: the summary banner (2026-12-22, maintainer)
+- Context: DESIGN §33.6. The maintainer answered "Continue" after 14a was released as a pre-release and the open step was named (14b, the summary banner).
+- Decisions: step 14b is built as designed. Show is one setting per rule (`show`: each or summary).
+- Build details decided without a question: a new entity on a shown summary is a new occurrence (hidden and visible to the hub), which restarts policies and bypasses the repeat filter without changing it; the bus sees `heads_up_banner_updated`; a summary has no limit of 50; `{name}` is the rule name, `{state}` and `{area}` are empty in a summary; a closed summary is stored like the closed banners of 14a; Show is not stored when it is `each`.
+- Parity (rule 9): Show is a watch rule setting for several entities; the exception of DESIGN §22 for several entities covers it.
+- Gate log: 2026-12-22 Phase 14b approved ("Continue").

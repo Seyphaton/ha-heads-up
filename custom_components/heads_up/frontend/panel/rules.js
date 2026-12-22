@@ -62,6 +62,7 @@ export const STRINGS = {
     unit_hours: "hours",
     unit_days: "days",
     placeholders_hint: "You can use {name}, {state} and {area}.",
+    f_show: "Show", show_each: "One banner for each entity", show_summary: "One summary for all", placeholders_summary: "You can use {count} and {names}.", summary_showing: "Summary · {matched} matched", sentence_summary: "Shows one summary “{message}” ({severity}) for {entity}. Condition: {operator} {value}.",
     preview_counting: "Counting…",
     preview: "Matches {matched} entities, {meeting} meet the condition now.",
     preview_none: "No entity matches.",
@@ -175,6 +176,7 @@ export const STRINGS = {
     unit_hours: "Stunden",
     unit_days: "Tage",
     placeholders_hint: "Du kannst {name}, {state} und {area} verwenden.",
+    f_show: "Anzeige", show_each: "Ein Banner je Entität", show_summary: "Ein Sammelbanner für alle", placeholders_summary: "Du kannst {count} und {names} verwenden.", summary_showing: "Sammelbanner · {matched} gefunden", sentence_summary: "Zeigt ein Sammelbanner „{message}“ ({severity}) für {entity}. Bedingung: {operator} {value}.",
     preview_counting: "Zähle…",
     preview: "Trifft {matched} Entitäten, {meeting} erfüllen die Bedingung jetzt.",
     preview_none: "Keine Entität passt.",
@@ -288,6 +290,7 @@ export const STRINGS = {
     unit_hours: "heures",
     unit_days: "jours",
     placeholders_hint: "Vous pouvez utiliser {name}, {state} et {area}.",
+    f_show: "Affichage", show_each: "Une bannière par entité", show_summary: "Une synthèse pour toutes", placeholders_summary: "Vous pouvez utiliser {count} et {names}.", summary_showing: "Synthèse · {matched} trouvées", sentence_summary: "Affiche une synthèse « {message} » ({severity}) pour {entity}. Condition : {operator} {value}.",
     preview_counting: "Comptage…",
     preview: "{matched} entités correspondent, {meeting} remplissent la condition maintenant.",
     preview_none: "Aucune entité ne correspond.",
@@ -401,6 +404,7 @@ export const STRINGS = {
     unit_hours: "horas",
     unit_days: "días",
     placeholders_hint: "Puedes usar {name}, {state} y {area}.",
+    f_show: "Mostrar", show_each: "Un banner por entidad", show_summary: "Un resumen para todas", placeholders_summary: "Puedes usar {count} y {names}.", summary_showing: "Resumen · {matched} encontradas", sentence_summary: "Muestra un resumen «{message}» ({severity}) para {entity}. Condición: {operator} {value}.",
     preview_counting: "Contando…",
     preview: "Coinciden {matched} entidades; {meeting} cumplen ahora la condición.",
     preview_none: "Ninguna entidad coincide.",
@@ -483,7 +487,7 @@ export function fill(template, params) {
 
 export function blankValues() {
   return {
-    name: "", kind: "entity", entity_id: "", operator: "equals", state: "", attribute: "", age: "", age_unit: "hours", entity_pattern: "", labels: [], areas: [], device_classes: [], exclude: "", unavailable: "", for_minutes: "", template: "",
+    name: "", kind: "entity", entity_id: "", operator: "equals", state: "", attribute: "", age: "", age_unit: "hours", entity_pattern: "", labels: [], areas: [], device_classes: [], exclude: "", show: "each", unavailable: "", for_minutes: "", template: "",
     message: "", title: "", severity: "warning", icon: "", image: "", color: "", icon_url: "", subtitle: "", progress_entity: "", progress_min: "", progress_max: "", progress_interval: "", actions: [], tap_action: null, tap_problem: "", who: "everyone", audience: "", people: [],
     dismissible: false, dismiss_scope: "", snoozable: "", snooze_scope: "", snooze_minutes: [], snooze_custom: false, policy: "", enabled: true,
   };
@@ -507,6 +511,7 @@ export function fromRule(rule) {
     areas: [...(d.areas || [])],
     device_classes: [...(d.device_classes || [])],
     exclude: (d.exclude_entities || []).join(", "),
+    show: d.show === "summary" ? "summary" : "each",
     attribute: text(d.attribute),
     unavailable: text(d.treat_unavailable_as),
     for_minutes: d.for ? String(Math.round(d.for / 60)) : "",
@@ -567,7 +572,10 @@ export function toFlowData(values, own) {
   if (values.kind === "template") {
     data.template = values.template.trim();
   } else {
-    if (values.kind === "several") Object.assign(data, filterData(values));
+    if (values.kind === "several") {
+      Object.assign(data, filterData(values));
+      if (values.show === "summary") data.show = "summary";
+    }
     else data.entity_id = values.entity_id.trim();
     data.operator = values.operator;
     if (values.operator === "older_than") {
@@ -675,7 +683,8 @@ export function sentence(values, t) {
   const value = values.operator === "older_than" ? valueText(shape, t) : NO_VALUE.includes(values.operator) ? "" : splitValues(values.state).join(", ") || "on";
   const several = values.kind === "several";
   const subject = several ? subjectText(filterData(values), t) : values.entity_id;
-  return fill(several ? t.sentence_several : t.sentence_entity, { message: values.message, severity, entity: subject || "…", operator: t.operators[values.operator], value }).replace(" .", ".") + (values.unavailable === "met" ? t.sentence_unavailable : "") + forText;
+  const summary = several && values.show === "summary";
+  return fill(summary ? t.sentence_summary : several ? t.sentence_several : t.sentence_entity, { message: values.message, severity, entity: subject || "…", operator: t.operators[values.operator], value }).replace(" .", ".") + (values.unavailable === "met" ? t.sentence_unavailable : "") + forText;
 }
 
 const CSS = `
@@ -744,7 +753,7 @@ export function mount(container, ctx) {
     const enabled = d.enabled !== false;
     const id = `hu-rule-${rule.subentry_id}`;
     const isOpen = openKey === rule.subentry_id;
-    const state = !enabled ? t.off : isSeveral(d) ? fill(fill(t.several_of, { shown: String(rule.shown) }), { matched: String(rule.matched) }) : rule.showing ? t.showing : t.not_showing;
+    const state = !enabled ? t.off : isSeveral(d) && rule.summary ? (rule.showing ? fill(t.summary_showing, { matched: String(rule.matched) }) : t.not_showing) : isSeveral(d) ? fill(fill(t.several_of, { shown: String(rule.shown) }), { matched: String(rule.matched) }) : rule.showing ? t.showing : t.not_showing;
     const lead = [
       el("ha-icon", { icon: RULE_ICON }),
       el("span", { className: "tl-name", textContent: rule.name }),
@@ -1020,7 +1029,8 @@ export function mount(container, ctx) {
     box.append(el("h3", { className: "sec", textContent: t.sec_what }));
     const msg = el("textarea", { value: values.message, rows: 3 });
     msg.addEventListener("input", () => { values.message = msg.value; paint(); });
-    box.append(ui.field(t.f_message, msg, values.kind === "several" ? t.placeholders_hint : undefined), text("title", t.f_title));
+    if (values.kind === "several") box.append(ui.field(t.f_show, ui.selectInput([{ value: "each", label: t.show_each }, { value: "summary", label: t.show_summary }], values.show, (v) => { values.show = v; paint(); refreshEditor(); })));
+    box.append(ui.field(t.f_message, msg, values.kind === "several" ? (values.show === "summary" ? t.placeholders_summary : t.placeholders_hint) : undefined), text("title", t.f_title));
     box.append(ui.field(t.f_severity, ui.selectInput(SEVERITIES.map((k) => ({ value: k, label: t.severities[k] })), values.severity, (v) => { values.severity = v; paint(); })));
     box.append(text("icon", t.f_icon), text("image", t.f_image, { style: "max-width:100%" }));
     box.append(text("subtitle", t.f_subtitle), ui.field(t.f_color, ui.colorInput(values.color, (v) => { values.color = v; paint(); }, { placeholder: "#03a9f4", "aria-label": t.f_color })), text("icon_url", t.f_icon_url, { style: "max-width:100%" }));

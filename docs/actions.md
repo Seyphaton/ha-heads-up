@@ -660,6 +660,7 @@ The panel's Banner watch rules page has the same form with a switch at the top r
 | Condition | Equals | How to compare: equals, does not equal, above, below, between, contains text, does not contain text, is empty, is not empty, is older than. |
 | State | empty; `on` is used for equals and does not equal | The values to compare with. Above and below take one number, between takes two (low, high). Is empty and is not empty need no value; one you enter is not saved. |
 | Age | – | For is older than, instead of State: how old the timestamp must be, from 1 minute to 365 days. |
+| Show | One banner for each entity | Only for several entities. One banner for each entity, or one summary for all of them. |
 | Attribute | none | Compare this attribute instead of the state. The value is compared as text; numeric conditions need a number. |
 | Template | none | Use instead of Entity: a Home Assistant template that is true while the banner should show. Leave Condition, State and Attribute empty. `{name}` in the message is then the rule name. |
 | When the entity is unavailable | hide the banner | Condition is met: `unavailable` or `unknown` counts as a match, next to the normal comparison. Not used with a template. |
@@ -706,6 +707,16 @@ The page counts what the filters pick before you save. Condition, State, Attribu
 - A closed banner stays closed over a restart, until its entity stops matching.
 
 The actions have no filters. Use one call per entity in an automation.
+
+#### One summary for all
+
+Set Show to "One summary for all" when a banner for each entity is too much. The rule then shows one banner while at least one entity matches the condition. Pick this for large sets: a push per entity can hit the push limit above, one summary does not.
+
+- In the message, `{count}` is the number of entities that match. `{names}` lists the first 10 by name, then "and N more". `{name}` is the rule name; `{state}` and `{area}` are empty.
+- An entity that starts to match and was not counted yet shows the summary again, also to people who closed it. A snooze ends, an acknowledgement is cleared, the push goes out again and the policies start over.
+- An entity that stops matching only changes the text. A closed summary stays closed.
+- A summary that was closed stays closed over a restart, until nothing matches or a new entity joins.
+- The summary has no limit of 50. Hold time, condition and unavailable apply to each entity before it counts.
 
 The panel's Banner watch rules page lists the rules in a table: the rule, what it watches, and what it shows with a badge for its state (showing now, not showing, off). Open a row for the details, Edit and Switch off. The form opens in a window and has four sections: When (an entity in a state, or a template, and an optional hold time), What to show (message, title, severity, icon, image), Who sees it (everyone, an audience or chosen people) and Behaviour (dismissible, dismiss scope, snooze, the policy). Closing the window with unsaved changes asks first. A sentence under the form says in words what the rule does. The page does not edit the buttons and the tap action; change them in the form under Settings > Devices & services > Heads Up.
 

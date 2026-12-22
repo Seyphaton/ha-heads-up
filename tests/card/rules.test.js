@@ -205,6 +205,20 @@ describe("a rule for several entities", () => {
   it("is listed by its pattern", () => {
     expect(watchesText(several.data, T)).toBe("watches sensor.*_battery below 15");
   });
+
+  it("stores a summary, and nothing for one banner each", () => {
+    const summary = { ...several, data: { ...several.data, show: "summary" } };
+    expect(fromRule(summary).show).toBe("summary");
+    expect(toFlowData(fromRule(summary), summary).show).toBe("summary");
+    expect(fromRule(several).show).toBe("each");
+    expect(toFlowData(fromRule(several), several)).not.toHaveProperty("show");
+  });
+
+  it("says in words that it shows one summary", () => {
+    const values = { ...fromRule(several), show: "summary" };
+    expect(sentence(values, T)).toContain("one summary");
+    expect(sentence({ ...values, show: "each" }, T)).not.toContain("one summary");
+  });
 });
 
 describe("is older than", () => {

@@ -556,7 +556,7 @@ How both sources stay equal:
 | event `heads_up_banner_action` carries `person` and `channel` (D-195) | yes | yes (one `BannerManager.press`) |
 | `treat_unavailable_as` in a condition (D-195) | yes | yes (rule form field, D-323) |
 | `older_than` operator (D-326) | yes | yes (`tests/test_older_than.py`) |
-| several entities by pattern or filters (D-326) | exception: an automation loops instead | yes, one banner per match (§33) |
+| several entities by pattern or filters, one banner each or one summary (D-326, D-329) | exception: an automation loops instead | yes (§33) |
 | `audience` and `recipients` of the banner (D-195) | yes (`create_banner`, `notify`) | `audience` yes: resolved each time the rule banner becomes visible (and when the rule is saved), like a call; nobody sees it until then; `audience` and `people` exclude each other (D-242, `tests/hub/test_rule_audience.py`). `recipients` stays `people` |
 | panel Test send and trace | yes (message id) | trace yes (`rule_<id>`); Test send previews a call, not a stored rule |
 | buttons stop acting once the message has ended (D-125) | yes | yes (one check in `BannerManager.press`; `tests/test_ended_buttons.py`) |
@@ -1231,7 +1231,7 @@ Restart needed. Notification path touched. Changes who gets a message only for r
 
 ## 33. One watch rule, many entities (Phase 14, D-325)
 
-Step 14a is built (D-326); step 14b (summary banner) is designed and not approved for building. Reopens D-057; narrows D-100 for watch rules.
+Step 14a is built (D-326) and step 14b, the summary banner, too (D-329). Reopens D-057; narrows D-100 for watch rules.
 
 ### 33.1 Problem
 A user with dozens of devices wants one rule for "any of these is offline or low", not one rule per entity. Two things are missing: picking several entities, and a condition on the age of a timestamp.
@@ -1275,6 +1275,15 @@ Each step needs its own approval.
 - While shown, a new entity sends the push again and restarts the policies of that banner. The 30-second repeat filter and the per-device limit apply. A message without `{count}` or `{names}` looks unchanged to the repeat filter, which 14b must handle.
 - An entity that leaves changes the text only.
 - One setting, Show, decides both banners and pushes: per entity gives a banner and a push each, summary gives one of each.
+
+Built (D-329):
+- Stored key `show` (`summary`; the default `each` is not stored), only with several entities. WebSocket `heads_up/panel_overview` and `panel_config` carry `summary` for a rule.
+- The summary banner has the rule ID. Its per-entity members (the 14a banners) stay in `BannerManager.rules` but are listed in `_members`: `_emit` and `_fire` return early for them and call `_member_changed`, so no event or transition reaches a viewer or the hub; `_all()` and the panel's message list skip them. The summary carries the marker condition `{"_summary": true}` so that `Banner.active` follows `condition_met`.
+- `_refresh_summary` runs after every sync and after every member change. The counted set is stored in the banner store under `matched` (rule ID to entity IDs).
+- A new entity on a shown summary is a new occurrence: dismissals, acknowledgements and snoozes end, then `Kind.HIDDEN` (`Reason.CONDITION`) and `Kind.BECAME_VISIBLE` go to the hub, so the push goes out again, the policies start over and the repeat filter (D-123, which applies to updates only) does not hold it back. The bus gets `heads_up_banner_updated` for it, not a cleared and a created event.
+- While Home Assistant starts nothing is announced, and a stored counted set is kept while entities are not loaded yet. A summary that was dismissed stays dismissed over a restart (`dismissed` holds its rule ID).
+- Switching Show, or turning the rule off, takes back the banners that were shown under the old setting (hidden events with the role they had), then builds the new ones.
+- No limit of 50 for a summary. `{names}` lists `SUMMARY_NAMES` (10).
 
 ### 33.7 Notifications
 - Saving a rule notifies its current matches as usual, as one-entity rules do today. At start nothing notifies (D-058).

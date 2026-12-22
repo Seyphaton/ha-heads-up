@@ -75,6 +75,8 @@ from .const import (
     PROFILE_SUBENTRY,
     RULE_SUBENTRY,
     SEVERITIES,
+    SHOW_EACH,
+    SHOW_SUMMARY,
     SNOOZE_PRESET_MINUTES,
     SNOOZE_SCOPES,
 )
@@ -278,6 +280,10 @@ _RULE_SCHEMA = vol.Schema(
             SelectSelectorConfig(options=[], multiple=True, custom_value=True)
         ),
         vol.Optional("exclude_entities"): EntitySelector(EntitySelectorConfig(multiple=True)),
+        # One banner for each match, or one summary of them all (DESIGN §33.6, D-329).
+        vol.Optional("show"): SelectSelector(
+            SelectSelectorConfig(options=[SHOW_EACH, SHOW_SUMMARY], translation_key="show")
+        ),
         vol.Required("operator", default=DEFAULT_OPERATOR): SelectSelector(
             SelectSelectorConfig(options=list(OPERATORS), translation_key="operator")
         ),
@@ -361,8 +367,11 @@ def _rule_data(user_input: dict[str, Any]) -> dict[str, Any]:
             data.pop(key, None)
     if is_multi(data):
         data.pop("entity_id", None)
+        if data.get("show") != SHOW_SUMMARY:
+            data.pop("show", None)  # one banner for each is the default and is not stored
     else:
         data.pop("exclude_entities", None)
+        data.pop("show", None)
     if template:
         # A template replaces the entity and everything compared on it.
         for key in (
@@ -371,6 +380,7 @@ def _rule_data(user_input: dict[str, Any]) -> dict[str, Any]:
             "state",
             "attribute",
             "treat_unavailable_as",
+            "show",
             *MATCH_KEYS,
         ):
             data.pop(key, None)

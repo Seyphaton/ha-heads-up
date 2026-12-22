@@ -10,6 +10,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
+- A watch rule for several entities can show one summary banner instead of one per entity (Show: "One summary for all"). The message can use `{count}` and `{names}`. A new entity shows the summary again, also to people who closed it, and sends the push again. Restart Home Assistant after the update.
 - One watch rule can watch several entities, picked by an entity ID pattern, labels, areas or device classes. Each match gets its own banner, at most 50 per rule. Restart Home Assistant after the update.
 
 - A new condition, `older_than` ("is older than"), in actions and watch rules. It matches a timestamp that is at least an age in the past, such as a `last_seen` sensor silent for 24 hours.

@@ -485,7 +485,11 @@ def _policy_inputs(entry: Any, hub: Any) -> list[dict[str, Any]]:
 
 
 def _messages(manager: BannerManager) -> list[Any]:
-    return [b for b in [*manager.banners.values(), *manager.rules.values()] if b.active]
+    return [
+        b
+        for b in [*manager.banners.values(), *manager.rules.values()]
+        if b.active and not manager.is_member(b.id)
+    ]
 
 
 def _policy_kind_name(hub: Any, key: str) -> tuple[str, str]:
@@ -550,6 +554,7 @@ def rule_item(manager: BannerManager, rule: dict[str, Any]) -> dict[str, Any]:
         "enabled": rule.get("enabled", True),
         "showing": shown > 0,
         "multi": is_multi(rule),
+        "summary": rule.get("show") == "summary",
         "shown": shown,
         "matched": matched,
         "severity": rule.get("severity", "warning"),

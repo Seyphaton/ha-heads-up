@@ -11,6 +11,7 @@ from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 from custom_components.heads_up.hub.engine import source_key
 
 from .test_multi_rules import add, battery
+from .test_multi_summary import summary
 from .test_rules import rule_id
 
 
@@ -118,3 +119,53 @@ async def test_left_out_matches_are_listed_under_needs_attention(
     assert [(a["subject"], a["count"]) for a in found] == [("Rule", 2)]
     assert result["rules"]["items"][0]["shown"] == 50
     assert result["rules"]["items"][0]["matched"] == 52
+
+
+async def test_the_flow_stores_a_summary_for_several_entities(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    result = await submit(hass, entry, entity_pattern="sensor.*", show="summary")
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert stored(entry)["show"] == "summary"
+
+
+async def test_the_flow_does_not_store_the_default_show(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    await submit(hass, entry, entity_pattern="sensor.*", show="each")
+    await hass.async_block_till_done()
+    assert "show" not in stored(entry)
+
+
+async def test_the_flow_ignores_show_for_one_entity(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    hass.states.async_set("sensor.a", "1")
+    await submit(hass, entry, entity_id="sensor.a", show="summary")
+    await hass.async_block_till_done()
+    assert "show" not in stored(entry)
+
+
+async def test_the_panel_says_a_rule_shows_a_summary(
+    hass: HomeAssistant, entry: MockConfigEntry, hass_ws_client: WebSocketGenerator
+) -> None:
+    await battery(hass, "door", 5)
+    await battery(hass, "window", 5)
+    await summary(hass, entry)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "heads_up/panel_overview"})
+    item = (await client.receive_json())["result"]["rules"]["items"][0]
+    assert (item["summary"], item["shown"], item["matched"]) == (True, 1, 2)
+
+
+async def test_the_overview_counts_the_summary_once(
+    hass: HomeAssistant, entry: MockConfigEntry, hass_ws_client: WebSocketGenerator
+) -> None:
+    await battery(hass, "door", 5)
+    await battery(hass, "window", 5)
+    await summary(hass, entry)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "heads_up/panel_overview"})
+    result = (await client.receive_json())["result"]
+    assert result["active"]["count"] == 1
