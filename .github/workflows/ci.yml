@@ -22,6 +22,7 @@ jobs:
 
   python-ha-2026-9:
     # Same tests against the minimum tested version, Home Assistant 2026.9.4 (HA_API_NOTES N-20).
+    # habluetooth is pinned as in core 2026.9.4: a newer one lacks `recover_adapter`, which the plugin patches (N-134).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,6 +32,7 @@ jobs:
           uv pip install --python .venv-ha/bin/python
           pytest-homeassistant-custom-component==0.13.367
           home-assistant-frontend==20260826.7
+          habluetooth==6.26.11
       - run: .venv-ha/bin/python -m pytest
 
   card:
