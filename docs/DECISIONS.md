@@ -2153,3 +2153,6 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Build details decided without a question: a new entity on a shown summary is a new occurrence (hidden and visible to the hub), which restarts policies and bypasses the repeat filter without changing it; the bus sees `heads_up_banner_updated`; a summary has no limit of 50; `{name}` is the rule name, `{state}` and `{area}` are empty in a summary; a closed summary is stored like the closed banners of 14a; Show is not stored when it is `each`.
 - Parity (rule 9): Show is a watch rule setting for several entities; the exception of DESIGN §22 for several entities covers it.
 - Gate log: 2026-12-22 Phase 14b approved ("Continue").
+
+## D-330 Prepare 3.2.0-beta.2 (2026-12-22, maintainer)
+- Decision: push `feature/rule-summary` and prepare the pre-release `3.2.0-beta.2` with the summary banner (D-329): manifest, CHANGELOG `[Unreleased]` (one section for all 3.2.0 pre-releases, so the notes of the GitHub pre-release are the whole section), steps in `docs/dev/RELEASE.md`. The pull request, the merge, the tag and the GitHub pre-release wait for the maintainer's order (D-020).
