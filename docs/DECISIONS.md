@@ -2156,3 +2156,7 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 
 ## D-330 Prepare 3.2.0-beta.2 (2026-12-22, maintainer)
 - Decision: push `feature/rule-summary` and prepare the pre-release `3.2.0-beta.2` with the summary banner (D-329): manifest, CHANGELOG `[Unreleased]` (one section for all 3.2.0 pre-releases, so the notes of the GitHub pre-release are the whole section), steps in `docs/dev/RELEASE.md`. The pull request, the merge, the tag and the GitHub pre-release wait for the maintainer's order (D-020).
+
+## D-331 Prepare 3.2.0-beta.3 (2026-12-23, maintainer)
+- Decision: push `fix/save-error-reason` and prepare `3.2.0-beta.3`: manifest, CHANGELOG `[Unreleased]` (Fixed: the panel names the reason when Home Assistant refuses a save), steps in `docs/dev/RELEASE.md`. Pull request, merge, tag and GitHub pre-release wait for the maintainer's order (D-020).
+- Why: a save with the new Show field against a backend that was not restarted after the update gave only "could not save this". The reason in the answer of Home Assistant is now shown. Restart needed: no (panel file only).
