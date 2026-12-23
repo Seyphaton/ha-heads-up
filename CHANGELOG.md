@@ -20,6 +20,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 - Watch rules have the field "When the entity is unavailable". Set it to "Condition is met" to show a banner for a device that dropped off. Restart Home Assistant after the update.
 
+- Heads Up is listed under the category for messaging and notifications in the Marketplace.
+
 ### Changed
 
 - `for` can be up to 7 days, in actions and watch rules (before: 24 hours). A message with a long `for` also needs a longer `timeout`.

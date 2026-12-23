@@ -2,6 +2,7 @@
   "domain": "heads_up",
   "name": "Heads Up",
   "after_dependencies": ["assist_satellite", "media_player", "mobile_app", "notify", "tts"],
+  "categories": ["messaging_notifications"],
   "codeowners": ["@Seyphaton"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "person"],

@@ -2147,6 +2147,12 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 ## D-327 Push the branch and prepare 3.2.0-beta.1 (2026-12-21, maintainer)
 - Decision: push `feature/multi-entity-rules` and prepare the pre-release `3.2.0-beta.1` (manifest, CHANGELOG `[Unreleased]` with "Before you upgrade", steps in `docs/dev/RELEASE.md`). The pull request, the merge, the tag and the GitHub pre-release wait for the maintainer's order (D-020).
 
+## D-328 Marketplace listing: category and README (2026-12-22, maintainer)
+- Context: the catalog showed no category for Heads Up, and the README named only HACS, which the Marketplace replaces from Home Assistant 2026.11 (N-135).
+- Decisions: manifest `categories` is `["messaging_notifications"]`. The README leaves its two install badges out of the Marketplace page and names the Marketplace first, HACS for 2026.9 and 2026.10.
+- Kept: the badge link `my.home-assistant.io/redirect/hacs_repository`, so it also serves 2026.9 and 2026.10; its behaviour on 2026.11 is not checked.
+- Setup guide (2026-12-23): `docs/setup.md` names the Marketplace first for installing, updating and uninstalling, HACS for 2026.9 and 2026.10.
+
 ## D-329 Phase 14b approved and built: the summary banner (2026-12-22, maintainer)
 - Context: DESIGN §33.6. The maintainer answered "Continue" after 14a was released as a pre-release and the open step was named (14b, the summary banner).
 - Decisions: step 14b is built as designed. Show is one setting per rule (`show`: each or summary).

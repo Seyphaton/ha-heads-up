@@ -5,7 +5,7 @@ This page takes you from nothing to a first message on a phone, a banner on a da
 ## Requirements
 
 - Home Assistant 2026.9.0 or newer, tested on 2026.10.4 and 2026.9.4.
-- HACS.
+- The Marketplace, which is part of Home Assistant from 2026.11. On 2026.9 and 2026.10: HACS.
 - For push: the Home Assistant Companion app on a phone that belongs to a person.
 - For popups: a Home Assistant user linked to a person.
 
@@ -13,8 +13,8 @@ Make a backup before you install.
 
 ## Install
 
-1. In HACS, search for "Heads Up" and click "Download".
-2. Restart Home Assistant. A restart pauses all automations until it has finished.
+1. Go to Settings > Marketplace, search for "Heads Up", open it and select Install. On Home Assistant 2026.9 and 2026.10, search for "Heads Up" in HACS and click "Download" instead.
+2. Restart Home Assistant if it asks you to, and always after an installation with HACS. A restart pauses all automations until it has finished.
 3. Go to Settings > Devices & services > Add integration and choose Heads Up. The first screen asks "Show Heads Up in the sidebar". Leave it on to get the panel.
 
 The integration registers the card, so you add no dashboard resource. You can change the sidebar switch later in the integration's options (Configure) and on the panel's Settings page. Only administrators see the entry.
@@ -174,7 +174,7 @@ Create adds only what is missing. A policy with the same name, or one that does 
 
 1. Make a backup.
 2. Read [CHANGELOG.md](../CHANGELOG.md) for the new version.
-3. Update Heads Up in HACS.
+3. Install the update under Settings > Updates. On Home Assistant 2026.9 and 2026.10, update Heads Up in HACS.
 4. Restart Home Assistant.
 5. Reload open dashboards. The card address contains the integration version and a hash of the card file, so a reloaded page loads the new card. If a dashboard still looks old, reload once without cache.
 
@@ -206,7 +206,7 @@ Heads Up uses [semantic versioning](https://semver.org/). Action names, field na
 
 1. Remove the card from your dashboards. A card of a removed integration shows "Custom element doesn't exist" after the next reload.
 2. Go to Settings > Devices & services > Heads Up, open the menu and choose Delete. This removes your watch rules, the sensor `sensor.heads_up_active_banners`, the audiences, recipient profiles, speaker groups and policies, and deletes `.storage/heads_up.banners` and `.storage/heads_up.stats`.
-3. Remove Heads Up in HACS.
+3. Go to Settings > Marketplace, open Heads Up, open the three dots menu and select Uninstall. If Home Assistant offered to uninstall it in step 2 and you agreed, skip this step. On Home Assistant 2026.9 and 2026.10, remove Heads Up in HACS.
 4. Restart Home Assistant.
 
 Deleting the integration does not take back what it already sent. Notifications on phones stay until someone swipes them away, and entries in the bell stay until the next restart or until you dismiss them. Remove the `heads_up.*` calls from your automations and scripts; a call without the integration fails. Heads Up does not change other integrations, automations or scripts, so nothing else needs to be restored.
