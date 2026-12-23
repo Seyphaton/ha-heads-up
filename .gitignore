@@ -1,0 +1,21 @@
+# Rebuilt or downloaded by setup.sh and build.sh
+node_modules/
+__pycache__/
+.DS_Store
+work/voice/
+work/models/
+work/frames/
+work/seg/
+work/seq/in_*
+work/seq/*.log
+work/sound.wav
+work/mix.wav
+work/loop.mp4
+# The demo home: logins, database and logs are created on each machine and never committed
+demo/credentials.json
+demo/integration/
+demo/ha-config/*
+!demo/ha-config/configuration.yaml
+!demo/ha-config/custom_components/
+demo/ha-config/custom_components/*
+!demo/ha-config/custom_components/demo_home/

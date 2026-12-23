@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>film</title>
+<link rel="stylesheet" href="/work/node_modules/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="/work/node_modules/@fontsource/jetbrains-mono/500.css">
+<body style="margin:0;background:#000"><canvas id="c"></canvas>
+<script type="module">
+import { cv } from './engine.js';
+import * as film from './film.js';
+await Promise.all(['400 20px "Inter Variable"', '800 20px "Inter Variable"', '500 20px "JetBrains Mono"'].map((f) => document.fonts.load(f, 'Aa>&“')));
+window.shot = async (t, q) => { await (t < 0 ? film.thumb() : film.draw(t)); const b = await new Promise((r) => cv.toBlob(r, q ? 'image/jpeg' : 'image/png', q)); const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+window.ready = true;
+</script>

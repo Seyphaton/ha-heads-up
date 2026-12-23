@@ -1,0 +1,30 @@
+# Demo home for the Heads Up video. Local dev instance only. Invented names and rooms.
+homeassistant:
+  name: Home
+  unit_system: metric
+  time_zone: UTC
+  country: GB
+  language: en
+  currency: EUR
+
+frontend:
+config:
+history:
+logbook:
+mobile_app:
+person:
+zone:
+sun:
+tts:
+my:
+
+demo_home:
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+
+logger:
+  default: warning
+  logs:
+    custom_components.heads_up: info
+    custom_components.demo_home: info

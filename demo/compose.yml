@@ -1,0 +1,12 @@
+# The demo home for the video: its own container and port, so it never meets the shared dev instance.
+name: heads-up-video
+services:
+  homeassistant:
+    image: homeassistant/home-assistant:2026.11.2
+    container_name: heads-up-video
+    ports: ["127.0.0.1:8125:8123"]
+    volumes:
+      - ./ha-config:/config
+      - ./integration/custom_components/heads_up:/config/custom_components/heads_up:ro
+    environment: { TZ: UTC }
+    restart: "no"
