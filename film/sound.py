@@ -25,7 +25,8 @@ def chime(t):
     for f, d in ((659.25, 0), (880, .13)):
         if t > d: u = t - d; s += math.exp(-u * 5) * min(1, u * 300) * (math.sin(2 * math.pi * f * u) + .25 * math.sin(4 * math.pi * f * u))
     return .15 * s
-for n in ("c1", "c2", "c3", "c4", "c5", "c6", "o2", "o3", "o4", "o5", "e4", "e7"): add(T[n] - .1, .2, tick)
+for n in ("c1", "c2", "c3", "c4", "c5", "c6", "o2", "o3", "o4", "o5", "e4", "e7", "l1", "l2", "l3", "l4", "l5"): add(T[n] - .1, .2, tick)
+for t in (T["i2"], T["i2"] + 1.5): add(t, .2, tick)
 add(T["e8"] + 1.15, .2, tick)
 for t in (T["h1"] - .4, T["e2"] + .5, T["e6"] - .1): add(t, 1.4, chime)
 w = wave.open(sys.argv[1], "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(R)

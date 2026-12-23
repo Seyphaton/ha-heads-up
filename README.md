@@ -2,7 +2,7 @@
 
 The film about [Heads Up](https://github.com/Seyphaton/ha-heads-up) and everything needed to change it. This branch has its own history and is never merged into `main`.
 
-The finished files are in `out/`: the film (1920x1080, 2:13), English subtitles, the thumbnail and a short loop.
+The finished files are in `out/`: the film (1920x1080, 2:24), English subtitles, the thumbnail and a short loop.
 
 ## Build
 
@@ -28,7 +28,7 @@ Needs ffmpeg, Node 22 and Python 3. Written and tested on macOS.
 | Presence scene | `film/presence_map.js` (in the film), `film/presence_people.js` (alternative without a map) | `PRESENCE=people ./build.sh` builds the alternative |
 | Background sound | `film/sound.py` | `./build.sh` |
 | Narrator | `VOICE` in `build.sh` | `./build.sh` |
-| 3D scenes of the six channels | `scene/devices.py`, screens in `scene/screens.mjs` | `python3 scene/seq.py`, then `scene/render_devices.sh` (Blender, about 15 minutes, set up for a Mac with Metal) |
+| 3D scenes: the opening and the six channels | `scene/devices.py`, screens in `scene/screens.mjs` | `python3 scene/seq.py`, then `scene/render_devices.sh` (Blender, about 25 minutes; `scene/render_devices.sh intro` renders one, set up for a Mac with Metal) |
 | Camera pictures | `scene/basement.py`, `scene/garage.py`, then `node scene/grade.mjs` | Render the scenes that show them again |
 | Screen recordings | The demo home, below | `./build.sh` |
 
@@ -52,6 +52,7 @@ Then, one after another, because they use the same home: `node demo/intro.mjs`, 
 | Narrator | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), voice `am_michael`, run with kokoro-onnx (MIT) | Apache-2.0 |
 | Inter, JetBrains Mono | [rsms/inter](https://github.com/rsms/inter), [JetBrains/JetBrainsMono](https://github.com/JetBrains/JetBrainsMono), downloaded by `setup.sh` | SIL OFL 1.1 |
 | Icons and Roboto inside the screens | Home Assistant's interface | Apache-2.0 |
+| Icons in the opening, `film/icons.js` | [Material Design Icons](https://github.com/Templarian/MaterialDesign-JS) | Apache-2.0 |
 | iPhone push, logo | Heads Up repository | As this repository |
 
-The push on the lock screen and the mail in the channel overview are illustrations. The people and the home are invented.
+The phone in the opening, the push on the lock screen and the mail in the channel overview are illustrations. The people and the home are invented.

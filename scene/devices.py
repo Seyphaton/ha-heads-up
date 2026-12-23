@@ -1,11 +1,11 @@
-"""Six matching device scenes for the channel overview. blender -b -P devices.py -- <name> <outdir> [frame ...]   (no frame: all 105)"""
+"""The opening scene (intro) and six matching device scenes for the channel overview. blender -b -P devices.py -- <name> <outdir> [frame ...]   (no frame: all)"""
 import mathutils
 from pathlib import Path
 import sys
 name, outdir, *only = sys.argv[sys.argv.index("--") + 1:]
 sys.argv = ["x", "--", "x", "x"]
 src = Path(__file__).with_name("basement.py").read_text(); exec(src[:src.index("# Room 5 x")])
-WORK = Path(__file__).parent.parent / "work"; V = mathutils.Vector; N = 105 if name == "speech" else 75
+WORK = Path(__file__).parent.parent / "work"; V = mathutils.Vector; N = {"speech": 105, "intro": 315}.get(name, 75)
 def linear(h): return tuple(((int(h[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4 for i in (1, 3, 5))
 desk = mat("desk", linear("#7a5234"), .38); paint = mat("wall2", linear("#24476b"), .9, noise=.06, scale=2, bump=.05)
 ink = mat("ink", (.012, .013, .016), .28); alu = mat("alu", (.55, .57, .6), .32, 1.); ceramic = mat("ceramic", linear("#e8e2d6"), .3); leaf = mat("leaf", linear("#2f7d4f"), .55); terracotta = mat("terra", linear("#c0643c"), .8); fabric = mat("fabric", linear("#39424f"), .95, noise=.35, scale=90, bump=.5)
@@ -57,9 +57,12 @@ def plant(x, y, s=1.):
 def mug(x, y): cyl((x, y, 0), (x, y, .42), .2, ceramic, 64); cyl((x, y, .421), (x, y, .423), .178, mat("coffee", (.03, .015, .008), .1), 64); bpy.ops.mesh.primitive_torus_add(location=(x + .22, y, .21), rotation=(math.pi / 2, 0, 0), major_radius=.12, minor_radius=.028); bpy.context.object.data.materials.append(ceramic); bpy.ops.object.shade_smooth()
 def lamp(x, y):
     cyl((x, y, 0), (x, y, .06), .3, ink); cyl((x, y, 0), (x, y, 1.1), .025, ink); bpy.ops.mesh.primitive_cone_add(radius1=.48, radius2=.3, depth=.6, location=(x, y, 1.35), vertices=64, end_fill_type="NOTHING"); bpy.context.object.data.materials.append(glow("shade", (1., .6, .3), 1.05)); bpy.ops.object.shade_smooth()
-    l = bpy.data.lights.new("l", "POINT"); l.energy = 60; l.color = (1, .62, .33); l.shadow_soft_size = .25; o = bpy.data.objects.new("l", l); o.location = (x, y, 1.3); sc.collection.objects.link(o)
+    l = bpy.data.lights.new("l", "POINT"); l.energy = 60 if name != "intro" else 130; l.color = (1, .62, .33); l.shadow_soft_size = .25; o = bpy.data.objects.new("l", l); o.location = (x, y, 1.3); sc.collection.objects.link(o)
 def area(loc, at, e, size, col): 
     l = bpy.data.lights.new("a", "AREA"); l.energy = e; l.size = size; l.color = col; o = bpy.data.objects.new("a", l); o.visible_glossy = False; o.location = loc; o.rotation_euler = (V(at) - V(loc)).to_track_quat("-Z", "Y").to_euler(); sc.collection.objects.link(o)
+def speaker(x, y, s=1.):
+    cyl((x, y, .02 * s), (x, y, 1.25 * s), .52 * s, fabric, 96); o = bpy.context.object; b = o.modifiers.new("b", "BEVEL"); b.width = .14 * s; b.segments = 10; cyl((x, y, 1.2 * s), (x, y, 1.262 * s), .36 * s, ink, 96)
+    bpy.ops.mesh.primitive_torus_add(location=(x, y, 1.262 * s), major_radius=.33 * s, minor_radius=.022 * s, major_segments=96); bpy.context.object.data.materials.append(glow("ring", (.0, .55, 1.), 6)); bpy.ops.object.shade_smooth()
 def book(x, y, z, c, r): box((x, y, z), (1.1, .78, .12), mat("bk" + c, linear(c), .6), .012, r)
 
 box((0, 0, -.1), (16, 7, .2), desk, .03); box((0, 2.6, 3), (16, .1, 8), paint, 0)
@@ -76,19 +79,24 @@ elif name in ("push", "inbox"):
     else: lamp(-2.1, 1.3); plant(2.2, 1.3, 1.2); book(1.45, .2, .06, "#0fa3a3", .3); book(1.42, .2, .18, "#e8e2d6", .1)
     s = 1 if name == "push" else -1
     A, B, at0, at1 = (2.2 * s, -4.4, 2.3), (.35 * s, -2.7, 1.5), (0, 0, 1.1), (0, 0, 1.18)
+elif name == "intro":  # the evening home: wall tablet, phone, speaker on the right, room for the title on the left
+    parent(tablet(screen_mat(clips / "in_banner/00000.jpg")), (1.75, 2.45, 1.15), (0, 0, 0)); lamp(3.75, 1.35); plant(-.75, 1.75, 1.15); mug(2.75, .1); book(3.3, .75, .06, "#c0643c", .15); book(3.27, .75, .18, "#e8e2d6", -.05)
+    e = parent(phone(screen_mat(clips / "lock_empty.png")), (0, 0, .1), (math.radians(-12), 0, 0)); st = parent([e, box((0, .3, .06), (.8, .8, .12), alu, .05), box((0, .42, .5), (.4, .06, .9), alu, .02)], (1.7, .1, 0), (0, 0, math.radians(10))); st.scale = (.64,) * 3
+    speaker(.2, .75, .82); glow_ring = bpy.data.materials["ring"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]; glow_ring.default_value = 1.2
+    A, B, at0, at1 = (-1.0, -7.1, 2.75), (-.25, -6.45, 2.35), (-.3, 1, 1.5), (-.2, 1, 1.5); focus = V((1.5, .8, 1.3))
 elif name == "speech":
-    cyl((0, 0, .02), (0, 0, 1.25), .52, fabric, 96); o = bpy.context.object; b = o.modifiers.new("b", "BEVEL"); b.width = .14; b.segments = 10; cyl((0, 0, 1.2), (0, 0, 1.262), .36, ink, 96)
-    bpy.ops.mesh.primitive_torus_add(location=(0, 0, 1.262), major_radius=.33, minor_radius=.022, major_segments=96); ring = glow("ring", (.0, .55, 1.), 6); bpy.context.object.data.materials.append(ring); bpy.ops.object.shade_smooth()
+    speaker(0, 0)
+    ring = bpy.data.materials["ring"]
     st = ring.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
     for f in range(1, N + 1, 5): st.default_value = 4 + 5 * abs(math.sin(f * .19)) * (f > 12); st.keyframe_insert("default_value", frame=f)
     plant(-2.3, 1.3, 1.25); lamp(2.5, 1.4); mug(1.25, .1); book(-1.35, .5, .06, "#c0643c", .25); book(-1.3, .5, .18, "#e8e2d6", .05)
     A, B, at0, at1 = (-2.2, -4.6, 2.5), (.75, -3.7, 1.75), (0, 0, .8), (.55, 0, .95); focus = V((0, -.4, 1.))
-area((-4, -5, 5.5), (0, 0, 1), 330, 3.5, (.62, .78, 1.)); area((4.5, -3, 4), (0, 0, 1), 110, 2, (1, .8, .62)); area((0, 1.2, 5), (0, 2.4, 1.5), 60, 3, (.4, .6, 1.))
+area((-4, -5, 5.5), (0, 0, 1), 330 if name != "intro" else 210, 3.5, (.62, .78, 1.)); area((4.5, -3, 4), (0, 0, 1), 110, 2, (1, .8, .62)); area((0, 1.2, 5), (0, 2.4, 1.5), 60, 3, (.4, .6, 1.))
 cd = bpy.data.cameras.new("c"); cam = bpy.data.objects.new("c", cd); sc.collection.objects.link(cam); sc.camera = cam; cd.lens = 34
 cd.dof.use_dof = True; cd.dof.aperture_fstop = .9 if name != "banner" else 2.
 ez = lambda x: x * x * x * (x * (6 * x - 15) + 10)
 for f in range(1, N + 1):
-    u = min(1, max(0, (f - 4) / 66)); k = ez(u); d = (f - 1) / N
+    u = min(1, max(0, (f - 4) / 66)); k = ez(u) if name != "intro" else 1 - (1 - (f - 1) / N) ** 1.6; d = (f - 1) / N
     p = V(A).lerp(V(B), k); a = V(at0).lerp(V(at1), k); cam.location = p; cam.rotation_euler = (a - p).to_track_quat("-Z", "Y").to_euler(); cd.dof.focus_distance = (focus - p).length
     cam.keyframe_insert("location", frame=f); cam.keyframe_insert("rotation_euler", frame=f); cd.dof.keyframe_insert("focus_distance", frame=f)
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.012, .02, .04, 1)
@@ -96,7 +104,7 @@ sc.render.engine = "CYCLES"; sc.cycles.samples = 28; sc.cycles.use_adaptive_samp
 p = bpy.context.preferences.addons["cycles"].preferences; p.compute_device_type = "METAL"; p.get_devices()
 for d in p.devices: d.use = d.type == "METAL"
 sc.cycles.device = "GPU"; sc.cycles.denoising_use_gpu = True
-sc.render.resolution_x, sc.render.resolution_y = 1280, 800; sc.view_settings.view_transform = "Standard"; sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 94
+sc.render.resolution_x, sc.render.resolution_y = (1920, 1080) if name == "intro" else (1280, 800); sc.view_settings.view_transform = "Standard"; sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 94
 sc.frame_start, sc.frame_end = 1, N; Path(outdir).mkdir(parents=True, exist_ok=True)
 if only:
     for f in map(int, only): sc.frame_set(f); sc.render.filepath = f"{outdir}/t{f:04d}.jpg"; bpy.ops.render.render(write_still=True)

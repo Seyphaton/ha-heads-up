@@ -1,53 +1,56 @@
 import { fade, W, H, C, g, clamp, ease, out, mix, mixR, image, frame, background, picture, text, caption, label, tap, rr } from './engine.js';
+import { glass, spring } from './people.js';
+import { ICONS } from './icons.js';
 const V = await (await fetch('/work/voice.json')).json(), T = {}, E = {};
 for (const l of V.lines) { T[l.name] = l.start; E[l.name] = l.end; }
 const box = await (await fetch('/work/clips/intro.json')).json(), ackAt = (await (await fetch('/work/clips/boxes.json')).json()).ack;
 export const LENGTH = V.length;
-const S = [], scene = (a, b, draw) => S.push({ a, b, draw });
+const LAST = { intro: 315, speech: 105 }, S = [], scene = (a, b, draw) => S.push({ a, b, draw });
 const P = (t, a, d = .6) => ease((t - a) / d), clipPng = (n) => image(`/work/clips/${n}.png`);
 const right = (b, k) => [mix(W + 40, b[0], k), b[1], b[2], b[3]];
 const card = (b, { alpha = 1, fill = C.panel, border = C.line, r = 28 } = {}) => { g.save(); g.globalAlpha = alpha; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 40; g.shadowOffsetY = 14; g.fillStyle = fill; rr(...b, r); g.fill(); g.shadowColor = 'transparent'; g.strokeStyle = border; g.lineWidth = 3; g.stroke(); g.restore(); };
 
-// ---------- 1. The problem ----------
-const AUTOS = [['leak_by_hand', 'Water leak alert'], ['copy_door', 'Back door alert'], ['copy_window', 'Window alert'], ['copy_washer', 'Washer done']];
-const CX = 88, CW = 416, CG = 26, CC = [0, 0, 1000, 1500], CH = CW * 1.5, CY = 150;
-scene(0, T.p2 - .35, async (t) => {
-  const im = await clipPng('auto_one_phone'), a = P(t, -.2), b = P(t, 1.3);
-  label('Automation \u201CWater leak alert\u201D', 166, 118);
-  picture(im, [0, 165, 1000, 195], [160, 150, 1600, 312], { alpha: a });
-  picture(im, [0, 765, 1000, 195], [160, mix(560, 510, b), 1600, 312], { alpha: b });
-  caption(t, 2.6, T.p2 - .35, 'One automation, one phone.');
+// ---------- 1. Intro: the home in the evening (scene/devices.py, intro) ----------
+const icon = (n, x, y, size, color, alpha = 1) => { if (alpha <= 0) return; g.save(); g.globalAlpha = alpha; g.translate(x, y); g.scale(size / 24, size / 24); g.fillStyle = color; g.fill(new Path2D(ICONS[n])); g.restore(); };
+const problem = T.p1 - .7;
+scene(0, problem, async (t) => {
+  g.drawImage(await still('intro', t), 0, 0, W, H);
+  let s = g.createLinearGradient(0, 0, 1150, 0); s.addColorStop(0, 'rgba(3,17,36,.78)'); s.addColorStop(1, 'rgba(3,17,36,0)'); g.fillStyle = s; g.fillRect(0, 0, W, H);
+  text('Notifications in', 110, 235, { size: 104, weight: 800 }); text('Home Assistant', 110, 355, { size: 104, weight: 800, color: C.cyan });
+  [['garage', 'Garage is open', T.i2 - .05, '#F59E0B'], ['washer', 'Washer is done', T.i2 + 1.4, C.cyan]].forEach(([n, s, at, c], i) => {
+    const k = spring((t - at) / .75), a = clamp((t - at) / .2), x = 110 - (1 - k) * 60, y = 440 + i * 128; if (a <= 0) return;
+    glass(x, y, 500, 104, 30, a); icon(n, x + 26, y + 22, 60, c, a); text(s, x + 110, y + 67, { size: 44, weight: 650, alpha: a });
+  });
+  const q = out((t - T.i3) / .35); text('But who hears about it?', 110, 1000 + (1 - q) * 20, { size: 80, weight: 800, alpha: q });
 });
-scene(T.p2 - .35, T.p3 - .3, async (t) => {
-  const p = clamp((t - T.p2) / (T.p3 - T.p2 - .5)) ** 1.3, im = await frame('editor', p * 5.9, 'scroll');
+// ---------- 2. The problem ----------
+scene(problem, T.p2 - .4, async (t) => {
+  const im = await clipPng('auto_one_phone'), b = P(t, T.p1 + .1);
+  label('Automation \u201CWater leak alert\u201D', 166, 118);
+  picture(im, [0, 165, 1000, 195], [160, 150, 1600, 312]);
+  picture(im, [0, 765, 1000, 195], [160, mix(560, 510, b), 1600, 312], { alpha: b });
+  caption(t, T.p1 + .2, T.p2 - .4, 'A standard notification: one phone.');
+});
+const list = T.l1 - .9;
+scene(T.p2 - .4, list, async (t) => {
+  const p = clamp((t - T.p2) / (list - T.p2 - .4)) ** 1.2, im = await frame('editor', p * 5.9, 'scroll'), half = mix(T.p2, E.p2, .56);
   label('Automation \u201CWater leak alert\u201D', 146, 78);
   picture(im, [0, mix(770, 1232, p), 1000, 463], [140, 104, 1640, 760]);
-  caption(t, T.p2 - .2, T.p3 - .3, 'A second phone, a speaker, a reminder.');
+  caption(t, T.p2 - .1, half, 'The rest? You build it with scripts.'); caption(t, half, list, 'And you maintain it all yourself.');
 });
-async function copies(t, alpha = 1) {
-  for (let i = 0; i < 4; i++) {
-    const k = i ? P(t, T.p3 - .35 + i * .4, .7) : 1, x = CX + i * (CW + CG), b = right([x, CY, CW, CH], k);
-    if (k <= 0) continue;
-    label(AUTOS[i][1], b[0] + 4, CY - 24, { alpha }); picture(await clipPng('auto_' + AUTOS[i][0]), CC, b, { alpha });
-    const m = out((t - T.p4 - .9 - i * .3) / .3);
-    if (m > 0) { const f = CW / 1000, r = box[AUTOS[i][0]]; g.save(); g.globalAlpha = m * alpha; g.strokeStyle = C.amber; g.lineWidth = 6; g.fillStyle = 'rgba(245,158,11,.22)'; rr(b[0] + 8, b[1] + (r.y * 2 - 4) * f, CW - 16, (r.height * 2 + 8) * f, 10); g.fill(); g.stroke(); g.restore(); }
-  }
-}
-scene(T.p3 - .3, T.p5 - .4, async (t) => {
-  await copies(t);
-  const q = P(t, T.p4 + 2.3, .5); if (q > 0) picture(await clipPng('auto_leak_by_hand'), [36, 853, 620, 104], [610, mix(812, 790, q), 700, 117], { alpha: q, r: 18, border: C.amber });
-  caption(t, T.p3 - .1, T.p4 - .4, 'All of it copied for the next alert.');
-  caption(t, T.p4 - .1, T.p5 - .4, 'New phone? Edit each copy.');
-});
-scene(T.p5 - .4, T.h1 - .5, async (t) => {
-  await copies(t, .13);
-  [['p5', 'Sent to devices, not to people'], ['p6', 'Nothing on the dashboard'], ['p7', 'Nobody sees who takes care of it']].forEach(([n, s], i) => {
-    const k = out((t - T[n]) / .4), y = 360 + i * 185; if (k <= 0) return;
-    g.save(); g.globalAlpha = k; g.strokeStyle = C.red; g.lineWidth = 13; g.lineCap = 'round'; g.beginPath(); g.moveTo(262, y - 50); g.lineTo(312, y); g.moveTo(312, y - 50); g.lineTo(262, y); g.stroke(); g.restore();
-    text(s, 370 + (1 - k) * 40, y, { size: 84, alpha: k, max: 1450 });
+const LEFT_OUT = [['l1', 'phone', 'Devices, not people', 'You name every phone and speaker yourself'], ['l2', 'bell', 'No reminders, no escalation', 'Sent once, even when nobody reacts'], ['l3', 'pin', 'Not location-aware', 'It does not know who is home or away'],
+  ['l4', 'sync', 'Channels are not in sync', 'Phone, speaker and screen know nothing of each other'], ['l5', 'dash', 'Nothing on your dashboard', 'No banner and no popup']];
+scene(list, T.h1 - .5, async (t) => {
+  text('What a standard notification leaves to you', W / 2, 112, { size: 68, weight: 750, align: 'center', alpha: out((t - list - .1) / .4) });
+  LEFT_OUT.forEach(([l, ic, head, sub], i) => {
+    const k = P(t, T[l] - .3, .6), y = 168 + i * 174, next = i < 4 ? T[LEFT_OUT[i + 1][0]] - .3 : T.h1; if (k <= 0) return;
+    const on = Math.min(k, 1 - P(t, next, .5)), x = 210 + (1 - k) * 90;
+    card([x, y, 1500, 152], { alpha: k, fill: '#0A1D3C', border: C.line }); if (on > 0) card([x, y, 1500, 152], { alpha: on, fill: '#10305F', border: C.electric });
+    g.save(); g.globalAlpha = k; g.fillStyle = 'rgba(245,158,11,.16)'; rr(x + 24, y + 22, 108, 108, 26); g.fill(); g.restore(); icon(ic, x + 44, y + 42, 68, C.amber, k);
+    text(head, x + 168, y + 74, { size: 56, alpha: k }); text(sub, x + 168, y + 123, { size: 36, weight: 500, color: '#B8C7DC', alpha: k });
   });
 });
-// ---------- 2. This is Heads Up: channels ----------
+// ---------- 3. This is Heads Up: channels ----------
 scene(T.h1 - .5, T.h2 - .15, async (t) => {
   const k = out((t - T.h1 + .4) / .6), z = mix(.86, 1, k), logo = await image('/film/on_dark_512.png');
   g.save(); g.globalAlpha = k; g.drawImage(logo, W / 2 - 170 * z, 190 + (1 - k) * 30, 340 * z, 340 * z); g.restore();
@@ -57,7 +60,7 @@ scene(T.h1 - .5, T.h2 - .15, async (t) => {
 const SW = 560, SH = 350, slot = (i) => [80 + (i % 3) * (SW + 40), 62 + Math.floor(i / 3) * 438, SW, SH], BIG = [330, 60, 1260, 787.5];
 const wave = (x, y, r, a, k) => { g.save(); g.globalAlpha = a; g.strokeStyle = C.cyan; g.lineWidth = 13 * k; g.lineCap = 'round'; g.beginPath(); g.arc(x, y, r, -.75, .75); g.stroke(); g.restore(); };
 // The six channels are 3D scenes in one style (scene/devices.py); banner, popup and inbox show real recordings on their screens.
-const still = (n, s) => image(`/work/seq/dev_${n}/${String(Math.round(clamp(s * 30 + 1, 1, n === 'speech' ? 105 : 75))).padStart(4, '0')}.jpg`);
+const still = (n, s) => image(`/work/seq/dev_${n}/${String(Math.round(clamp(s * 30 + 1, 1, LAST[n] || 75))).padStart(4, '0')}.jpg`);
 const bubble = (s, x, y, k, a) => { if (a <= 0) return; g.save(); g.font = `700 ${64 * k}px "Inter Variable"`; const w = g.measureText(s).width + 80 * k; g.globalAlpha = a; g.fillStyle = 'rgba(3,17,36,.86)'; g.strokeStyle = C.cyan; g.lineWidth = 4 * k; rr(x, y, w, 124 * k, 62 * k); g.fill(); g.stroke(); g.restore(); text(s, x + 40 * k, y + 84 * k, { size: 64 * k, alpha: a }); };
 const dev = (n) => async (b, t, s) => {
   picture(await still(n, s - .2), [0, 0, 1280, 800], b); const k = b[2] / 1260;
@@ -85,10 +88,10 @@ scene(T.h2 - .15, gridEnd, async (t) => {
   for (let i = 0; i < 6; i++) { const at = T[CHANNELS[i][0]] - .1; caption(t, at, i < 5 ? T[CHANNELS[i + 1][0]] - .55 : E.c6 + .6, CHANNELS[i][1], { y: 1010 }); if (i === 2 || i === 4) text('Illustration', W - 60, 1040, { size: 32, weight: 500, color: C.dim, align: 'right', alpha: fade(t, at, T[CHANNELS[i + 1][0]] - .55) }); }
   caption(t, E.c6 + .9, gridEnd, 'Pick one, or several.', { y: 1010 });
 });
-// ---------- 3. People and presence ----------
+// ---------- 4. People and presence ----------
 const presence = await import(new URLSearchParams(location.search).get('v') === 'people' ? './presence_people.js' : './presence_map.js');
 scene(gridEnd, T.o1 - .45, (t) => presence.draw(t, { T, start: gridEnd, end: T.o1 - .45 }));
-// ---------- 4. Policies ----------
+// ---------- 5. Policies ----------
 const POL = [['o2', 'Remind', 'leak_reminder', 'Leak reminder'], ['o3', 'Escalate', 'leak_nobody_reacts', 'Leak: nobody reacts'], ['o4', 'Quiet at night', 'quiet_at_night', 'Quiet at night'], ['o5', 'Wait until home', 'wait_until_home', 'Wait until home']];
 const POLSUB = ['every 10 minutes, up to 3 times', 'after 5 minutes, to more people', '22:00 to 07:00, sent quietly', 'held for people who are away'];
 const polCrop = (n) => [62, box['pol ' + n].y * 3 - 38, 1166, 226];
@@ -102,7 +105,7 @@ scene(T.o1 - .45, T.e0 - .5, async (t) => {
   }
   caption(t, T.o6 - .1, T.e0 - .5, 'Set once, outside your automations.', { y: 1010 });
 });
-// ---------- 5. In action ----------
+// ---------- 6. In action ----------
 scene(T.e0 - .5, T.e1 - .35, async (t) => {
   text('Let\u2019s see it in action.', W / 2, 500, { size: 120, align: 'center', alpha: out((t - T.e0 + .5) / .3) });
   text('A water leak in the basement', W / 2, 640, { size: 68, weight: 550, color: C.ice, align: 'center', alpha: out((t - T.e0 - 1.3) / .4) });
@@ -159,7 +162,7 @@ scene(T.e9 - .45, T.z1 - .7, async (t) => {
   label('Kitchen tablet', 406, 64); picture(await frame('dry_tab', t - dry, 'dry'), mixR([0, 0, 2138, 1680], [60, 215, 1170, 919.3], P(t, T.e9 - .2, 1.6)), [400, 86, 1120, 880]);
   caption(t, T.e9, T.z1 - .7, 'Once it is dry, the message clears.', { y: 1040, size: 70 });
 });
-// ---------- 6. End card ----------
+// ---------- 7. End card ----------
 scene(T.z1 - .7, LENGTH + .1, async (t) => {
   const logo = await image('/film/on_dark_512.png'), k = (i) => out((t - T.z1 + .6 - i * .2) / .4), i0 = out((t - T.z1 - 1.1) / .4);
   g.save(); g.globalAlpha = k(0); g.drawImage(logo, 545, 60, 220, 220); g.restore(); text('Heads Up', 795, 212, { size: 120, weight: 800, alpha: k(0) });
@@ -173,7 +176,6 @@ export async function draw(t) {
   background();
   const s = S.find((s) => t >= s.a && t < s.b); await s.draw(t);
   const k = s.a > 0 ? out((t - s.a) / .28) : 1; if (k < 1) { g.save(); g.globalAlpha = 1 - k; g.fillStyle = C.bg; g.fillRect(0, 0, W, H); g.restore(); }
-  if (t < T.h1 - .5) text('Heads Up: notifications for Home Assistant', W - 60, 60, { size: 30, weight: 550, color: C.dim, align: 'right' });
 }
 export const marks = { T, E, cuts: S.map((s) => s.a), wet, tapT, dry };
 export async function thumb() {
