@@ -495,7 +495,10 @@ export async function runFlow(hass, entryId, type, subentryId, data) {
     return { ok: true, errors: {} };
   } catch (err) {
     if (flow) await hass.callApi("DELETE", `${base}/${flow.flow_id}`).catch(() => {});
-    return { ok: false, errors: { base: "flow_failed" } };
+    // Home Assistant says why in the body of its answer (for example a field that this version
+    // of the integration does not know). Shown after the general text, as the callers join them.
+    const reason = String(err?.body?.message || err?.message || "").trim();
+    return { ok: false, errors: reason ? { base: "flow_failed", reason } : { base: "flow_failed" } };
   }
 }
 

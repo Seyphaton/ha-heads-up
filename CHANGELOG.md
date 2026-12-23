@@ -31,6 +31,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - The buttons in the push of a watch rule message work. Before, a press did nothing (`stale_message` in the Message Log).
 - The popup keeps a margin on both sides of a phone screen. Before, a corner popup was cut off on screens narrower than about 414 px.
 - An open popup loses its Acknowledge button when somebody else acknowledges. If Home Assistant refuses an acknowledgement, the popup stays open.
+- When Home Assistant refuses to save something from the panel, the panel now says why after the general text. Before, it only said "Home Assistant could not save this."
 
 ## [3.1.0] - 2026-12-13
 

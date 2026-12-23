@@ -2166,3 +2166,8 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Parity (rule 9): applies to messages from actions and from watch rules.
 - Tests: `tests/hub/test_escalated_recipient.py`. The popup sizes were measured in Chromium at 320 to 1280 px, not in an automated test.
 - Blast radius: restart needed, notification path touched (who may stop reminders), popups are narrower on phones.
+
+## D-332 Prepare 3.2.0-beta.3 (2026-12-23, maintainer)
+- Number: this entry was D-331 on `fix/save-error-reason` (commit `6b102b3`); D-331 is the entry above, which was on `main` first.
+- Decision: push `fix/save-error-reason` and prepare `3.2.0-beta.3`: manifest, CHANGELOG `[Unreleased]` (Fixed: the panel names the reason when Home Assistant refuses a save), steps in `docs/dev/RELEASE.md`. Pull request, merge, tag and GitHub pre-release wait for the maintainer's order (D-020).
+- Why: a save with the new Show field against a backend that was not restarted after the update gave only "could not save this". The reason in the answer of Home Assistant is now shown. Restart needed: no (panel file only).
