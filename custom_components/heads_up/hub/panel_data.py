@@ -36,6 +36,7 @@ from ..const import (
 from ..manager import BannerManager
 from ..matching import is_multi, rule_key
 from .activity import ActivityLog
+from .channels.speak import needs_tts_engine
 from .custom import CustomChannelConfig, is_custom
 from .ledger import State
 from .policies import deliver, escalation, fallback, presence, quiet, reminder, summarize
@@ -428,7 +429,7 @@ def attention(hass: HomeAssistant, manager: BannerManager, entry: Any) -> list[d
         ]
         found += check_groups(groups)
         player_spoken = any(
-            m.split(".", 1)[0] == "media_player" and hass.states.get(m) is not None
+            needs_tts_engine(hass, m) and hass.states.get(m) is not None
             for g in hub.resolver.groups()
             for m in [*g.members, *(s for a in g.areas for s in area_speakers(hass, a))]
         )

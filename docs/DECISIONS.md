@@ -2177,3 +2177,11 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Number: this entry was D-331 on `fix/save-error-reason` (commit `6b102b3`); D-331 is the entry above, which was on `main` first.
 - Decision: push `fix/save-error-reason` and prepare `3.2.0-beta.3`: manifest, CHANGELOG `[Unreleased]` (Fixed: the panel names the reason when Home Assistant refuses a save), steps in `docs/dev/RELEASE.md`. Pull request, merge, tag and GitHub pre-release wait for the maintainer's order (D-020).
 - Why: a save with the new Show field against a backend that was not restarted after the update gave only "could not save this". The reason in the answer of Home Assistant is now shown. Restart needed: no (panel file only).
+
+## D-333 Speech delivery fixes (2026-12-28, maintainer)
+- Context: a review of the speak channel and the player integrations (`docs/dev/speech/PLAN.md`). Speakers were spoken to one after another, and an Alexa Devices player takes a media ID as a music search.
+- Decision (maintainer, "Fix A"): build step A of that plan.
+- Build choices, not asked: speak calls of one send step run at the same time and `deliver` no longer waits for playback to end; the Alexa `announce` entity is preferred over `speak` (it sounds a tone, and Alexa speaker groups have it); no usable entity is a failed delivery `no_announce_entity`; an Alexa player needs no text-to-speech engine, also for the panel's warning.
+- Parity (rule 9): speech exists only for actions and policies (D-206).
+- Blast radius: restart needed, notification path touched (timing of speech, new calls to `notify`), no dashboard or storage change.
+- Gate log: 2026-12-28 speech step A approved.

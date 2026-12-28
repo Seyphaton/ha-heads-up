@@ -204,6 +204,12 @@
 ## A row after a held or skipped update (D-313, read from the code, not tested)
 - Reminders, later updates through a Deliver policy, the popup and the Overview status card go by the latest state of a delivery row, so they leave out a recipient who still has the earlier delivery. Open: whether each should count `earlier` rows.
 
+## Speech delivery (D-333)
+- Not checked on real speakers, and on no Alexa device: whether announce is the better entity, the longest text Alexa takes, and whether `volume_level` updates in time for the volume to be put back.
+- Deliveries released from a hold are sent one by one, so satellites there still wait for each other.
+- Alexa devices of the Alexa Media Player integration were not looked at.
+- Steps B and C of `docs/dev/speech/PLAN.md` are not approved.
+
 ## Found while building Phase 25, not fixed
 - At home and the zone audiences read the raw state, while Last to leave and First home wait for the presence delay, so a flapping location changes membership at once.
 - A deleted or renamed-away entity for a zone makes the person unknown. The audience details show it; there is no Needs attention entry.
