@@ -531,6 +531,24 @@ def ws_panel_trace(hass: HomeAssistant, connection: ActiveConnection, msg: dict[
     connection.send_result(msg["id"], result)
 
 
+@websocket_command(
+    {vol.Required("type"): "heads_up/panel_summary", vol.Required("message_id"): str}
+)
+@require_admin
+@callback
+def ws_panel_summary(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The messages of one summary, each with its own actions."""
+    if (entry := _entry(hass, connection, msg["id"])) is None:
+        return
+    items = panel_data.summary_items(entry.runtime_data, msg["message_id"], connection.user.id)
+    if items is None:
+        connection.send_error(msg["id"], "not_found", f"Summary {msg['message_id']} not found")
+        return
+    connection.send_result(msg["id"], {"items": items})
+
+
 @websocket_command({vol.Required("type"): "heads_up/panel_config"})
 @require_admin
 @async_response
@@ -1539,6 +1557,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
         ws_audience_enable,
         ws_panel_messages,
         ws_panel_trace,
+        ws_panel_summary,
         ws_settings_get,
         ws_settings_set,
         ws_welcome_get,

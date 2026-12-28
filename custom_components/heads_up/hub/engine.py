@@ -147,6 +147,7 @@ class Planned:
 def _summary_members(members: list[HeldMessage]) -> list[dict[str, Any]]:
     return [
         {
+            "id": m.message_id,
             "title": None if m.private else m.title,
             "message": "" if m.private else m.message,
             "severity": m.severity,
