@@ -19,7 +19,7 @@ from homeassistant.util import dt as dt_util
 from ..const import CHANNEL_BANNER, CHANNELS, OPT_MAIL_SERVICE, SEVERITIES
 from .channels.custom import CustomNotifyChannel
 from .channels.popup import PopupChannel
-from .channels.speak import SpeakChannel
+from .channels.speak import SpeakChannel, needs_tts_engine
 from .custom import is_custom
 from .panel_test import banner_from
 from .policies import quiet
@@ -77,9 +77,9 @@ def cell_of(
             return "skipped", "no_user"
         return ("quiet", "quiet_hours") if quiet_now else ("shown", None)
     if channel == SPEAK:
-        # A media player needs a text-to-speech engine; a satellite announces by itself.
+        # A media player needs a text-to-speech engine; a satellite and Alexa speak by themselves.
         engine = cast(SpeakChannel, hub.channels.get(SPEAK)).tts_entity()
-        if engine is None and str(row.get("recipient", "")).startswith("media_player."):
+        if engine is None and needs_tts_engine(hub.hass, str(row.get("recipient", ""))):
             return "not_set_up", "no_tts_engine"
         return ("skipped", "quiet_hours") if quiet_now else ("sound", None)
     return "shown", None

@@ -2178,6 +2178,14 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Decision: push `fix/save-error-reason` and prepare `3.2.0-beta.3`: manifest, CHANGELOG `[Unreleased]` (Fixed: the panel names the reason when Home Assistant refuses a save), steps in `docs/dev/RELEASE.md`. Pull request, merge, tag and GitHub pre-release wait for the maintainer's order (D-020).
 - Why: a save with the new Show field against a backend that was not restarted after the update gave only "could not save this". The reason in the answer of Home Assistant is now shown. Restart needed: no (panel file only).
 
+## D-333 Speech delivery fixes (2026-12-28, maintainer)
+- Context: a review of the speak channel and the player integrations (`docs/dev/speech/PLAN.md`). Speakers were spoken to one after another, and an Alexa Devices player takes a media ID as a music search.
+- Decision (maintainer, "Fix A"): build step A of that plan.
+- Build choices, not asked: speak calls of one send step run at the same time and `deliver` no longer waits for playback to end; the Alexa `announce` entity is preferred over `speak` (it sounds a tone, and Alexa speaker groups have it); no usable entity is a failed delivery `no_announce_entity`; an Alexa player needs no text-to-speech engine, also for the panel's warning.
+- Parity (rule 9): speech exists only for actions and policies (D-206).
+- Blast radius: restart needed, notification path touched (timing of speech, new calls to `notify`), no dashboard or storage change.
+- Gate log: 2026-12-28 speech step A approved.
+
 ## D-334 A summary shows title and text, and a tap opens its details (2026-12-28, maintainer)
 - Context: a summary listed the title or the text of a held message, so a titled message showed only its title; the message is held on every channel (D-105), so its text could not be read. Changes D-113.
 - Decisions: title and text; a tap on the summary opens the Heads Up panel with all details.
@@ -2191,4 +2199,4 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 
 ## D-336 Prepare 3.2.0-beta.4 (2026-12-28, maintainer)
 - Decision: push `fix/summary-details` and prepare `3.2.0-beta.4` with the summary text (D-334) and the summary popup (D-335): manifest, CHANGELOG `[Unreleased]`, steps in `docs/dev/RELEASE.md`. The pull request, merge, tag and GitHub pre-release wait for the maintainer's order.
-- D-333 is taken by the speech fixes on `fix/speech-delivery`, which is not part of this pre-release.
+- The speech fixes (D-333) were merged into `main` before the push (pull request 10) and are part of this pre-release.

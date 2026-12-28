@@ -1006,6 +1006,13 @@ class HubEngine:
         button of a push)."""
         return banner.source != SOURCE_SUMMARY and bool(self.policies.timed_for(banner))
 
+    def _delivered(self, item: Planned, step: Step, outcome: Outcome) -> Outcome:
+        """What every delivery that reached its channel needs: who made it quiet, and the caps."""
+        if step.target.quiet_by:
+            outcome = replace(outcome, by=step.target.quiet_by)
+        self._sent(step.banner, item.channel, item.recipient, outcome)
+        return outcome
+
     async def _deliver(
         self, banner: Banner, *, update: bool, resume: bool = False
     ) -> list[tuple[Planned, Outcome]]:
@@ -1031,7 +1038,61 @@ class HubEngine:
         # `resume` also means "skip what was sent" for escalations and fallbacks; only the
         # first delivery after a restart is silent about problems (D-126, D-128).
         startup = resume and origin == "message"
+
+        async def finish(item: Planned, row: Delivery | None, outcome: Outcome) -> None:
+            if (
+                item.channel == "mail"
+                and not startup
+                and item.result is Result.SKIPPED
+                and outcome.reason == "no_mail_address"
+            ):
+                self.channels.get("mail").warn_missing(item.recipient)  # type: ignore[attr-defined]
+            if item.channel == "speak" and not startup and outcome.reason in NO_SPEAKER:
+                await warn_speech(self.hass, item.recipient, outcome.reason or "")
+            # An update made the message wait again: what went out stays where it is, so a
+            # clear or a dismissal during the wait still takes it back (D-312).
+            waits = (
+                row is not None
+                and row.state is State.SENT
+                and outcome.reason == "waiting_for_condition"
+            )
+            if row is not None and waits:
+                row.waiting = True
+                self.ledger.put(row)
+            self._record(
+                banner.id,
+                item.channel,
+                item.recipient,
+                outcome,
+                item.who.person if item.who else None,
+                origin,
+                keep_row=waits,
+            )
+            results.append((item, outcome))
+
+        # Speakers that are next to each other in the plan are spoken to at the same time: a
+        # satellite's announce returns only after playback.
+        speaking: list[tuple[Planned, Delivery | None, Step]] = []
+
+        async def speak_together() -> None:
+            batch, speaking[:] = speaking[:], []
+            channel = self.channels.get("speak")
+            call = channel.update if update else channel.deliver
+            outcomes = await asyncio.gather(
+                *(call(step.banner, step.target) for _, _, step in batch), return_exceptions=True
+            )
+            error: BaseException | None = None
+            for (item, row, step), outcome in zip(batch, outcomes, strict=True):
+                if isinstance(outcome, BaseException):
+                    error = error or outcome
+                    continue
+                await finish(item, row, self._delivered(item, step, outcome))
+            if error is not None:
+                raise error
+
         for item in planned:
+            if item.channel != "speak":
+                await speak_together()
             row = self.ledger.rows.get((banner.id, item.channel, item.recipient))
             if (
                 resume
@@ -1092,41 +1153,15 @@ class HubEngine:
                             self._suppressed(banner.id, item, held_back)
                             results.append((item, outcome))
                             continue
+                    elif item.channel == "speak":
+                        speaking.append((item, row, step))
+                        continue
                     else:
                         call = channel.update if update else channel.deliver
                         outcome = await call(step.banner, step.target)
-                        if step.target.quiet_by:
-                            outcome = replace(outcome, by=step.target.quiet_by)
-                        self._sent(step.banner, item.channel, item.recipient, outcome)
-            if (
-                item.channel == "mail"
-                and not startup
-                and item.result is Result.SKIPPED
-                and outcome.reason == "no_mail_address"
-            ):
-                channel.warn_missing(item.recipient)  # type: ignore[attr-defined]
-            if item.channel == "speak" and not startup and outcome.reason in NO_SPEAKER:
-                await warn_speech(self.hass, item.recipient, outcome.reason or "")
-            # An update made the message wait again: what went out stays where it is, so a
-            # clear or a dismissal during the wait still takes it back (D-312).
-            waits = (
-                row is not None
-                and row.state is State.SENT
-                and outcome.reason == "waiting_for_condition"
-            )
-            if row is not None and waits:
-                row.waiting = True
-                self.ledger.put(row)
-            self._record(
-                banner.id,
-                item.channel,
-                item.recipient,
-                outcome,
-                item.who.person if item.who else None,
-                origin,
-                keep_row=waits,
-            )
-            results.append((item, outcome))
+                        outcome = self._delivered(item, step, outcome)
+            await finish(item, row, outcome)
+        await speak_together()
         if not startup:
             self._report(
                 banner,
@@ -2185,13 +2220,19 @@ class HubEngine:
     async def send_once(self, message: Banner) -> list[Planned]:
         """Deliver a message that has no record (shortcuts without an id)."""
         planned = await self.plan(message)
-        for item in planned:
-            outcome = Outcome(item.result, item.reason)
-            if item.result is Result.SENT:
-                outcome = await self.channels.get(item.channel).deliver(
-                    message,
-                    self._target(item, message, ack=False),  # no record to acknowledge
-                )
+
+        async def send(item: Planned) -> Outcome:
+            if item.result is not Result.SENT:
+                return Outcome(item.result, item.reason)
+            target = self._target(item, message, ack=False)  # no record to acknowledge
+            return await self.channels.get(item.channel).deliver(message, target)
+
+        # A shortcut has one channel, so speakers are spoken to at the same time.
+        if message.channels == ["speak"]:
+            outcomes = await asyncio.gather(*(send(item) for item in planned))
+        else:
+            outcomes = [await send(item) for item in planned]
+        for item, outcome in zip(planned, outcomes, strict=True):
             self._trace(
                 message.id, item.channel, item.recipient, outcome.result.value, outcome.reason
             )

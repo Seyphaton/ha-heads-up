@@ -11,8 +11,13 @@ back afterwards: when playback ends, or after an estimate of the speech length f
 announces over what it plays. Nothing is put back when someone changed the volume meanwhile, and
 only once after the last of several messages on one speaker.
 
+An `alexa_devices` media player cannot play the tts media source (it takes a media ID as a music
+search), so its device's `notify` entity says the text (N-136, N-137).
+
 Speech cannot be taken back, so a message that ends says nothing. A speaker does one thing at a
-time and does not repeat the same text within the cooldown.
+time and does not repeat the same text within the cooldown. A delivery returns once the text is
+handed over: the speaker stays busy in the background until it has finished, so the next speaker
+does not wait for it.
 """
 
 from __future__ import annotations
@@ -24,6 +29,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.media_player.const import MediaPlayerEntityFeature
+from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
 from homeassistant.helpers import entity_registry as er
@@ -53,6 +59,10 @@ MAX_WAIT = 30  # seconds to wait for a player to finish before the next message
 NO_SPEAKER = frozenset({"group_empty", "entity_missing"})  # reasons that get a bell entry
 SATELLITE = "assist_satellite"
 PLAYER = "media_player"
+ALEXA_PLATFORM = "alexa_devices"
+# The notify entities of an Alexa device, the preferred one first (N-137). `announce` sounds a
+# tone, and Alexa speaker groups have it too, which `speak` does not.
+ALEXA_NOTIFY_KEYS = ("announce", "speak")
 # Integrations whose announce takes `extra.volume` for the clip only (verified in source, N-105).
 CLIP_VOLUME_PLATFORMS = frozenset({"sonos"})
 RESTORE_MAX_WAIT = 60  # seconds: the longest wait before a volume is put back
@@ -93,6 +103,38 @@ def resolve_volume(message: Banner, options: dict[str, Any], now: datetime) -> f
 def speech_seconds(text: str) -> float:
     """About how long a text takes to say: 15 characters a second plus 2, from 4 to 60 (D-217)."""
     return min(max(len(text) / 15 + 2, 4), RESTORE_MAX_WAIT)
+
+
+def player_platform(hass: HomeAssistant, entity: str) -> str | None:
+    """The integration of a player, from the entity registry (N-107)."""
+    entry = er.async_get(hass).async_get(entity)
+    return entry.platform if entry is not None else None
+
+
+def needs_tts_engine(hass: HomeAssistant, entity: str) -> bool:
+    """Whether speech on this speaker goes through a text-to-speech engine of Home Assistant.
+    A satellite and an Alexa player have their own voice."""
+    return entity.split(".", 1)[0] == PLAYER and player_platform(hass, entity) != ALEXA_PLATFORM
+
+
+def alexa_notify_entity(hass: HomeAssistant, player: str) -> str | None:
+    """The notify entity that can speak on the device of an Alexa player, or None."""
+    registry = er.async_get(hass)
+    entry = registry.async_get(player)
+    if entry is None or entry.device_id is None:
+        return None
+    found = {
+        other.translation_key: other.entity_id
+        for other in er.async_entries_for_device(registry, entry.device_id)
+        if other.domain == "notify" and other.platform == ALEXA_PLATFORM
+    }
+    for key in ALEXA_NOTIFY_KEYS:
+        if (entity_id := found.get(key)) is None:
+            continue
+        state = hass.states.get(entity_id)  # none when the entity is disabled
+        if state is not None and state.state != STATE_UNAVAILABLE:
+            return entity_id
+    return None
 
 
 def media_source_id(hass: HomeAssistant, text: str, engine: str, language: str) -> str:
@@ -138,13 +180,13 @@ class SpeakChannel:
         self._original: dict[str, float] = {}
         self._last_set: dict[str, float] = {}
         self._pending: dict[str, int] = {}
-        self._restore_cancels: set[Any] = set()  # timers and listeners of waiting restores
+        self._cancels: set[Any] = set()  # timers and listeners of waiting restores and speakers
 
     def stop(self) -> None:
-        """Drop waiting restores when the integration unloads; the volume stays as it is."""
-        for cancel in list(self._restore_cancels):
+        """Drop what waits for a speaker when the integration unloads; the volume stays as is."""
+        for cancel in list(self._cancels):
             cancel()
-        self._restore_cancels.clear()
+        self._cancels.clear()
 
     # Settings ---------------------------------------------------------------------------
 
@@ -177,7 +219,10 @@ class SpeakChannel:
             _LOGGER.debug("Speech on %s skipped: nothing to say", entity)
             return Outcome(Result.SKIPPED, "nothing_to_say")
         volume = resolve_volume(message, self._manager.options, dt_util.now())
-        async with self._locks.setdefault(entity, asyncio.Lock()):
+        lock = self._locks.setdefault(entity, asyncio.Lock())
+        await lock.acquire()
+        held = False
+        try:
             key = (entity, text, volume)
             if self._repeated(key, message):
                 _LOGGER.debug(
@@ -187,8 +232,11 @@ class SpeakChannel:
             outcome = await self._speak(entity, state.attributes, text, volume)
             if outcome.result is Result.SENT:
                 self._spoken[key] = dt_util.utcnow()
-                await self._wait_until_done(entity, outcome)
+                held = self._hold_while_playing(entity, lock)
             return outcome
+        finally:
+            if not held:
+                lock.release()
 
     async def update(self, message: Banner, target: Target) -> Outcome:
         # The engine asks only for a speaker that has not said this message yet.
@@ -218,6 +266,9 @@ class SpeakChannel:
             return await self._call(
                 entity, SATELLITE, "announce", {"entity_id": entity, "message": text}
             )
+        features = int(attributes.get("supported_features", 0))
+        if player_platform(self._hass, entity) == ALEXA_PLATFORM:
+            return await self._speak_alexa(entity, features, text, volume)
         engine = self._tts_entity()
         if engine is None:
             engines = [s.entity_id for s in self._hass.states.async_all("tts")]
@@ -232,9 +283,12 @@ class SpeakChannel:
                 ),
             )
             return Outcome(Result.FAILED, "no_tts_engine")
-        features = int(attributes.get("supported_features", 0))
         announces = bool(features & MediaPlayerEntityFeature.MEDIA_ANNOUNCE)
-        if volume is not None and announces and self._platform(entity) in CLIP_VOLUME_PLATFORMS:
+        if (
+            volume is not None
+            and announces
+            and player_platform(self._hass, entity) in CLIP_VOLUME_PLATFORMS
+        ):
             return await self._speak_clip(entity, text, engine, language, volume)
         changed = await self._set_volume(entity, features, volume)
         if announces:
@@ -260,10 +314,25 @@ class SpeakChannel:
             self._restore_later(entity, text, announces and outcome.result is Result.SENT)
         return outcome
 
-    def _platform(self, entity: str) -> str | None:
-        """The integration of a player, from the entity registry (N-107)."""
-        entry = er.async_get(self._hass).async_get(entity)
-        return entry.platform if entry is not None else None
+    async def _speak_alexa(
+        self, entity: str, features: int, text: str, volume: float | None
+    ) -> Outcome:
+        """Say it with the notify entity of the Alexa device. The player does not show when
+        Alexa has finished, so a changed volume is put back after the estimate."""
+        notify = alexa_notify_entity(self._hass, entity)
+        if notify is None:
+            self._warn(
+                entity,
+                "Speech on %s failed: its device has no usable Alexa announce or speak entity",
+                entity,
+            )
+            return Outcome(Result.FAILED, "no_announce_entity")
+        changed = await self._set_volume(entity, features, volume)
+        data = {"entity_id": notify, "message": text}
+        outcome = await self._call(entity, "notify", "send_message", data)
+        if changed:
+            self._restore_later(entity, text, outcome.result is Result.SENT)
+        return outcome
 
     async def _speak_clip(
         self, entity: str, text: str, engine: str, language: str, volume: float
@@ -294,12 +363,12 @@ class SpeakChannel:
         def drop() -> None:
             while cancels:
                 cancel = cancels.pop()
-                self._restore_cancels.discard(cancel)
+                self._cancels.discard(cancel)
                 cancel()
 
         def track(cancel: Any) -> None:
             cancels.append(cancel)
-            self._restore_cancels.add(cancel)
+            self._cancels.add(cancel)
 
         @callback
         def done(*_: Any) -> None:
@@ -396,33 +465,44 @@ class SpeakChannel:
             return Outcome(Result.FAILED, "send_failed")
         return Outcome(Result.SENT)
 
-    async def _wait_until_done(self, entity: str, outcome: Outcome) -> None:
-        """Hold the speaker's queue while it plays what was just sent, so two messages do not cut
-        each other off. A player that overlays (announce) and a satellite are not waited for."""
+    def _hold_while_playing(self, entity: str, lock: asyncio.Lock) -> bool:
+        """Keep the speaker's lock while it plays what was just sent, at most MAX_WAIT, so two
+        messages do not cut each other off. A player that overlays (announce), an Alexa player
+        and a satellite are not waited for. Returns True when the lock is released later."""
         state = self._hass.states.get(entity)
-        if state is None or entity.split(".", 1)[0] != PLAYER or state.state != "playing":
-            return
         if (
-            int(state.attributes.get("supported_features", 0))
+            state is None
+            or state.state != "playing"
+            or not needs_tts_engine(self._hass, entity)
+            or int(state.attributes.get("supported_features", 0))
             & MediaPlayerEntityFeature.MEDIA_ANNOUNCE
         ):
-            return
-        done = asyncio.Event()
+            return False
+        cancels: list[Any] = []
+
+        @callback
+        def release(*_: Any) -> None:
+            if not cancels:
+                return  # released already
+            while cancels:
+                cancel = cancels.pop()
+                self._cancels.discard(cancel)
+                cancel()
+            lock.release()
 
         @callback
         def changed(event: Event[Any]) -> None:
             new = event.data["new_state"]
             if new is None or new.state != "playing":
-                done.set()
+                release()
 
-        unsub = async_track_state_change_event(self._hass, [entity], changed)
-        try:
-            async with asyncio.timeout(MAX_WAIT):
-                await done.wait()
-        except TimeoutError:
-            pass
-        finally:
-            unsub()
+        for cancel in (
+            async_track_state_change_event(self._hass, [entity], changed),
+            async_call_later(self._hass, MAX_WAIT, release),
+        ):
+            cancels.append(cancel)
+            self._cancels.add(cancel)
+        return True
 
     def _warn(self, key: str, message: str, *args: object) -> None:
         now = time.monotonic()

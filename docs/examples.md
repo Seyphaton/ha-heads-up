@@ -566,6 +566,7 @@ If a Summarize policy applies to the message (its severities and tags, and `poli
 Open the message in the Message Log and look at the speak entries.
 
 - `no_tts_engine`: set the option Text-to-speech engine, or keep exactly one `tts` entity.
+- `no_announce_entity`: enable the announce or speak entity of the Alexa device. Announce cannot be used while communications are off for the device.
 - `cooldown`: the same text was said on that speaker in the last 60 seconds.
 - `quiet_hours`: a Quiet hours policy skips speech.
 - `already_spoken`: updates are not said again.

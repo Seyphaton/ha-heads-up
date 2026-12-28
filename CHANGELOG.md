@@ -30,6 +30,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 ### Fixed
 
 - A summary shows what its messages say: title and text of each, and a single message as itself. Before, a message with a title showed only the title. A tap on the summary opens the Heads Up panel with each of its messages as its own card, to acknowledge, dismiss or press its buttons one by one, for administrators while the Heads Up sidebar entry is on. Restart Home Assistant after the update.
+- Speech reaches several speakers at the same time. Before, a speaker could start only after another one had finished. Restart Home Assistant after the update.
+- Speech works on Alexa devices of the Alexa Devices integration, through their announce or speak entity. Before, the text was sent as a music search and nothing was said.
 - A person who got a message only through a policy, such as an escalation, can now acknowledge, dismiss and snooze it and press its buttons, in the push and in the popup. Before, the popup closed, but the reminders went on. Restart Home Assistant after the update.
 - The buttons in the push of a watch rule message work. Before, a press did nothing (`stale_message` in the Message Log).
 - The popup keeps a margin on both sides of a phone screen. Before, a corner popup was cut off on screens narrower than about 414 px.

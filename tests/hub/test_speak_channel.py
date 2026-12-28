@@ -388,3 +388,67 @@ async def test_rule_messages_reach_speech_through_an_escalation(
     await tick(hass, freezer, 6 * 60)
     await settle(hass, entry)
     assert len(fake_speakers.announce) == 1
+
+
+# Speakers at the same time --------------------------------------------------------------
+
+
+@pytest.mark.parametrize("shortcut", [False, True])
+async def test_speakers_do_not_wait_for_each_other(
+    hass: HomeAssistant, entry: MockConfigEntry, fake_speakers: FakeSpeakers, shortcut: bool
+) -> None:
+    """A satellite's announce returns only after playback."""
+    started: list[str] = []
+    both, finished = asyncio.Event(), asyncio.Event()
+
+    async def announce(call: ServiceCall) -> None:
+        started.append(call.data["entity_id"])
+        if len(started) == 2:
+            both.set()
+        await finished.wait()
+
+    hass.services.async_register("assist_satellite", "announce", announce)
+    hass.states.async_set("assist_satellite.attic", "idle", {"supported_features": 1})
+    speakers = [fake_speakers.satellite, "assist_satellite.attic"]
+    if shortcut:
+        call = {"message": "Water leak", "recipients": speakers}
+        service = "speak"
+    else:
+        call = {"id": "m", "message": "Water leak", "channels": ["speak"]}
+        call["to"] = {"speak": {"recipients": speakers}}
+        service = "notify"
+    task = hass.async_create_task(hass.services.async_call(DOMAIN, service, call, blocking=True))
+    try:
+        async with asyncio.timeout(5):
+            await both.wait()
+    finally:
+        finished.set()
+    await task
+    await settle(hass, entry)
+    assert sorted(started) == sorted(speakers)
+
+
+async def test_a_busy_player_does_not_hold_back_the_delivery(
+    hass: HomeAssistant, entry: MockConfigEntry, fake_speakers: FakeSpeakers
+) -> None:
+    """The player is kept busy for the next message only."""
+    features = hass.states.get(fake_speakers.plain_player).attributes
+    hass.states.async_set(fake_speakers.plain_player, "playing", features)
+    first = await say(hass, entry, fake_speakers.plain_player, id="a", message="One")
+    assert first["channels"]["speak"]["sent"] == 1
+    assert len(fake_speakers.play_media) == 1
+
+    second = hass.async_create_task(
+        hass.services.async_call(
+            DOMAIN,
+            "speak",
+            {"message": "Two", "recipients": [fake_speakers.plain_player]},
+            blocking=True,
+        )
+    )
+    for _ in range(20):
+        await asyncio.sleep(0)
+    assert len(fake_speakers.play_media) == 1  # it waits for the first one
+    hass.states.async_set(fake_speakers.plain_player, "idle", features)
+    await second
+    assert len(fake_speakers.play_media) == 2
