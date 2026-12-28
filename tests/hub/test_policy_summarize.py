@@ -453,6 +453,7 @@ async def test_each_message_of_a_summary_can_be_acted_on_in_the_panel(
     assert [a["key"] for a in first["actions"]] == ["go"] and first["dismissible"]
     assert (await ask("heads_up/dismiss", banner_id="a"))["success"]
     first, second = await items()
+    assert first["sent_at"] < summary.created_at.isoformat()  # when it was sent, not the summary
     assert first["state"] == "dismissed" and not first["dismissible"] and not first["actions"]
     assert second["state"] == "open"
     assert not (await ask("heads_up/panel_summary", message_id="nope"))["success"]

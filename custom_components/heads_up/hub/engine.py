@@ -148,6 +148,7 @@ def _summary_members(members: list[HeldMessage]) -> list[dict[str, Any]]:
     return [
         {
             "id": m.message_id,
+            "sent_at": m.held_at.isoformat(),
             "title": None if m.private else m.title,
             "message": "" if m.private else m.message,
             "severity": m.severity,

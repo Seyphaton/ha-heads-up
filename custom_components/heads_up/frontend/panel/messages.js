@@ -539,6 +539,13 @@ export function mount(container, ctx) {
     renderSheet(failed ? item.id : null);
   }
 
+  // "20:00", with the date when it is not today, as the Overview writes it.
+  function clock(iso) {
+    if (!iso) return "";
+    if (story) return story.ov.clockText(iso, now(), ctx.language);
+    return new Date(iso).toLocaleString(ctx.language, { dateStyle: "short", timeStyle: "short" });
+  }
+
   function renderSheet(failedId = null) {
     if (isSummary() && !details && items && view) {
       // Repaint only on a change, so the refresh does not move the focus or the scroll position.
@@ -548,6 +555,8 @@ export function mount(container, ctx) {
       view.render(sheet, {
         hass,
         items,
+        sentAt: trace.message.created_at,
+        clock,
         failedId,
         s,
         t: ctx.tableFor(view),

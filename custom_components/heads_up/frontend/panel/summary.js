@@ -1,10 +1,10 @@
 // Heads Up panel: the messages of a summary, one card each with its own buttons (D-333).
 
 export const STRINGS = {
-  en: { one: "1 message", many: "{n} messages", close: "Close", details: "Delivery details", dismiss: "Dismiss", ack: "Acknowledge", done: "Nothing left to do.", failed: "That did not work. The message may have ended.", private: "A personal message. Its text is not shown here.", state_dismissed: "Dismissed", state_acknowledged: "Acknowledged", state_resolved: "Resolved", state_gone: "No longer active" },
-  de: { one: "1 Meldung", many: "{n} Meldungen", close: "Schließen", details: "Zustelldetails", dismiss: "Verwerfen", ack: "Bestätigen", done: "Nichts mehr zu tun.", failed: "Das hat nicht geklappt. Die Meldung ist vielleicht beendet.", private: "Eine persönliche Nachricht. Ihr Text wird hier nicht gezeigt.", state_dismissed: "Verworfen", state_acknowledged: "Bestätigt", state_resolved: "Erledigt", state_gone: "Nicht mehr aktiv" },
-  fr: { one: "1 message", many: "{n} messages", close: "Fermer", details: "Détails de livraison", dismiss: "Ignorer", ack: "Acquitter", done: "Plus rien à faire.", failed: "Cela n'a pas fonctionné. Le message est peut-être terminé.", private: "Un message personnel. Son texte n'est pas affiché ici.", state_dismissed: "Ignoré", state_acknowledged: "Acquitté", state_resolved: "Résolu", state_gone: "Plus actif" },
-  es: { one: "1 mensaje", many: "{n} mensajes", close: "Cerrar", details: "Detalles de entrega", dismiss: "Descartar", ack: "Confirmar", done: "No queda nada por hacer.", failed: "No ha funcionado. Puede que el mensaje haya terminado.", private: "Un mensaje personal. Su texto no se muestra aquí.", state_dismissed: "Descartado", state_acknowledged: "Confirmado", state_resolved: "Resuelto", state_gone: "Ya no está activo" },
+  en: { title: "Summary", one: "1 message", many: "{n} messages", close: "Close", details: "Delivery details", dismiss: "Dismiss", ack: "Acknowledge", done: "Nothing left to do.", failed: "That did not work. The message may have ended.", private: "A personal message. Its text is not shown here.", state_dismissed: "Dismissed", state_acknowledged: "Acknowledged", state_resolved: "Resolved", state_gone: "No longer active" },
+  de: { title: "Zusammenfassung", one: "1 Meldung", many: "{n} Meldungen", close: "Schließen", details: "Zustelldetails", dismiss: "Verwerfen", ack: "Bestätigen", done: "Nichts mehr zu tun.", failed: "Das hat nicht geklappt. Die Meldung ist vielleicht beendet.", private: "Eine persönliche Nachricht. Ihr Text wird hier nicht gezeigt.", state_dismissed: "Verworfen", state_acknowledged: "Bestätigt", state_resolved: "Erledigt", state_gone: "Nicht mehr aktiv" },
+  fr: { title: "Résumé", one: "1 message", many: "{n} messages", close: "Fermer", details: "Détails de livraison", dismiss: "Ignorer", ack: "Acquitter", done: "Plus rien à faire.", failed: "Cela n'a pas fonctionné. Le message est peut-être terminé.", private: "Un message personnel. Son texte n'est pas affiché ici.", state_dismissed: "Ignoré", state_acknowledged: "Acquitté", state_resolved: "Résolu", state_gone: "Plus actif" },
+  es: { title: "Resumen", one: "1 mensaje", many: "{n} mensajes", close: "Cerrar", details: "Detalles de entrega", dismiss: "Descartar", ack: "Confirmar", done: "No queda nada por hacer.", failed: "No ha funcionado. Puede que el mensaje haya terminado.", private: "Un mensaje personal. Su texto no se muestra aquí.", state_dismissed: "Descartado", state_acknowledged: "Confirmado", state_resolved: "Resuelto", state_gone: "Ya no está activo" },
 };
 
 const COLORS = { critical: "var(--error-color, #db4437)", warning: "var(--warning-color, #ffa600)", success: "var(--success-color, #43a047)", info: "var(--info-color, #039be5)" };
@@ -26,7 +26,9 @@ export function colorOf(item) {
 const CSS = `
 .hu-sheet.hu-cards { width: min(560px, calc(100% - 32px)); border: none; border-radius: var(--ha-dialog-border-radius, 24px); background: var(--card-background-color, #fff); font-family: var(--ha-font-family-body, Roboto, sans-serif); -webkit-font-smoothing: antialiased; }
 .hu-cards .head { align-items: center; gap: 4px; padding: 12px 16px 8px 8px; border-bottom: none; background: var(--card-background-color, #fff); z-index: 1; }
-.hu-cards .head h2 { font-size: var(--ha-font-size-xl, 20px); font-weight: 400; }
+.hu-cards .head h2 { font-size: var(--ha-font-size-xl, 20px); font-weight: 400; line-height: 28px; }
+.hu-cards .head .count { font-size: var(--ha-font-size-s, 12px); line-height: 16px; color: var(--secondary-text-color); }
+.hu-cards time { flex: none; align-self: flex-start; font-size: var(--ha-font-size-s, 12px); line-height: 20px; color: var(--secondary-text-color); }
 .hu-cards .close { display: grid; place-items: center; color: var(--primary-text-color); --mdc-icon-size: 24px; }
 .hu-cards .close:hover { background: var(--secondary-background-color, #e5e5e5); }
 .hu-cards .list { display: flex; flex-direction: column; gap: 8px; padding: 4px 16px 8px; }
@@ -72,7 +74,7 @@ async function picture(hass, path) {
   return (await hass.callWS({ type: "auth/sign_path", path, expires: 3600 })).path;
 }
 
-function card(item, { hass, failedId, s, t, onAction }) {
+function card(item, { hass, failedId, s, t, clock, onAction }) {
   const buttons = buttonsFor(item);
   const node = el("article", { className: buttons.length ? "" : "handled" });
   node.style.setProperty("--c", colorOf(item));
@@ -84,7 +86,9 @@ function card(item, { hass, failedId, s, t, onAction }) {
     el("div", { className: "meta", textContent: [item.title ? severity : "", item.subtitle, state].filter(Boolean).join(" · ") }),
   ]);
   const badge = el("div", { className: "badge" }, [el("ha-icon", { icon: item.icon || ICONS[item.severity] || ICONS.info })]);
-  node.append(el("div", { className: "top" }, [badge, names]));
+  const sent = el("time", { textContent: clock(item.sent_at) });
+  if (item.sent_at) sent.dateTime = item.sent_at;
+  node.append(el("div", { className: "top" }, [badge, names, sent]));
   node.append(el("div", { className: "msg", textContent: item.private ? t.private : item.message }));
   if (Number.isFinite(item.progress_value)) node.append(el("progress", { max: 100, value: item.progress_value }));
   if (item.image) {
@@ -113,17 +117,21 @@ function card(item, { hass, failedId, s, t, onAction }) {
 }
 
 export function render(sheet, options) {
-  const { items, t, onClose, onDetails } = options;
+  const { items, t, sentAt, clock, onClose, onDetails } = options;
   sheet.classList.add("hu-cards");
   const close = el("button", { type: "button", className: "close" }, [el("ha-icon", { icon: "mdi:close" })]);
   close.setAttribute("aria-label", t.close);
   close.addEventListener("click", onClose);
-  const title = items.length === 1 ? t.one : t.many.replace("{n}", items.length);
+  const count = items.length === 1 ? t.one : t.many.replace("{n}", items.length);
+  const heading = el("div", {}, [
+    el("h2", { id: "hu-sheet-title", textContent: t.title }),
+    el("div", { className: "count", textContent: [count, clock(sentAt)].filter(Boolean).join(" · ") }),
+  ]);
   const details = el("button", { type: "button", className: "btn", textContent: t.details });
   details.addEventListener("click", onDetails);
   const parts = [
     el("style", { textContent: CSS }),
-    el("div", { className: "head" }, [close, el("h2", { id: "hu-sheet-title", textContent: title })]),
+    el("div", { className: "head" }, [close, heading]),
     el("div", { className: "list" }, items.map((item) => card(item, options))),
   ];
   if (!items.some((item) => buttonsFor(item).length)) parts.push(el("div", { className: "done", textContent: t.done }));
