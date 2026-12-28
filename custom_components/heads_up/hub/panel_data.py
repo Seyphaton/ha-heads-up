@@ -1020,7 +1020,7 @@ def summary_items(
     manager: BannerManager, message_id: str, user_id: str
 ) -> list[dict[str, Any]] | None:
     """The messages of a summary as they are now, one by one, with what this administrator can
-    do with each (D-334). The text of a personal message stays out (D-279). Snooze is not
+    do with each (D-335). The text of a personal message stays out (D-279). Snooze is not
     offered: a held message has no delivery that could come back when it ends."""
     hub = manager.hub
     if hub is None:
