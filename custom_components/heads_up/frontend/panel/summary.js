@@ -1,4 +1,4 @@
-// Heads Up panel: the messages of a summary, one card each with its own buttons (D-333).
+// Heads Up panel: the messages of a summary, one card each with its own buttons (D-334).
 
 export const STRINGS = {
   en: { title: "Summary", one: "1 message", many: "{n} messages", close: "Close", details: "Delivery details", dismiss: "Dismiss", ack: "Acknowledge", done: "Nothing left to do.", failed: "That did not work. The message may have ended.", private: "A personal message. Its text is not shown here.", state_dismissed: "Dismissed", state_acknowledged: "Acknowledged", state_resolved: "Resolved", state_gone: "No longer active" },

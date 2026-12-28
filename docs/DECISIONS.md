@@ -2183,8 +2183,12 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Decisions: title and text; a tap on the summary opens the Heads Up panel with all details.
 - Build details decided without a question: one message is shown as itself; lines are cut at 160 characters, a single text at 1000; the Message Log sheet shows the message text, and for a summary its members; the tap target is set only when the panel is on and every recipient is an administrator, because others cannot open the panel; on the banner only when the summary names its people.
 
-## D-333 The messages of a summary open one by one, each with its actions (2026-12-28, maintainer)
+## D-334 The messages of a summary open one by one, each with its actions (2026-12-28, maintainer)
 - Context: D-332 opened the Message Log sheet, which listed the messages as text.
 - Decision: a popup in the panel shows each message on its own card; each can be dismissed or acted on (buttons) individually.
 - Build details decided without a question: command `heads_up/panel_summary` (administrators); the buttons use the viewer commands, so targeting and ended-message rules are those of the dashboard popup; a button's own `action` is not run in the browser, as in the popup (the event `heads_up_action` fires); no Snooze, because a held message has no delivery to bring back; personal messages show no text and no buttons; the summary itself is not dismissed with its last message.
 - Parity (rule 9): the same for messages from actions and from watch rules.
+
+## D-335 Prepare 3.2.0-beta.4 (2026-12-28, maintainer)
+- Decision: push `fix/summary-details` and prepare `3.2.0-beta.4` with the summary text (D-332) and the summary popup (D-334): manifest, CHANGELOG `[Unreleased]`, steps in `docs/dev/RELEASE.md`. The pull request, merge, tag and GitHub pre-release wait for the maintainer's order.
+- D-333 is taken by the speech fixes on `fix/speech-delivery`, which is not part of this pre-release.
