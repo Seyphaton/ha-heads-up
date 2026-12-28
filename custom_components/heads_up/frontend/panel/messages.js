@@ -331,6 +331,7 @@ const CSS = `
 .hu-sheet .head h2 { flex: 1; margin: 0; font-size: 18px; overflow-wrap: anywhere; }
 .hu-sheet .close { flex: none; width: 48px; height: 48px; border: none; border-radius: 24px; background: transparent; color: var(--primary-text-color); font-size: 24px; cursor: pointer; }
 .hu-sheet .body { padding: 8px 16px 16px; }
+.hu-sheet .text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .hu-sheet h3 { font-size: 14px; margin: 16px 0 4px; color: var(--secondary-text-color); }
 .hu-sheet .group { padding: 10px 0; border-bottom: 1px solid var(--divider-color); overflow-wrap: anywhere; }
 .hu-sheet .group .top { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
@@ -436,7 +437,15 @@ export function mount(container, ctx) {
   function onClosed() {
     selected = null;
     trace = null;
-    renderList();
+    if (messageFromUrl()) history.replaceState(null, "", location.pathname);
+    if (list) renderList();
+  }
+
+  // A tap on a summary opens this page with the message to show, also while it is open.
+  const messageFromUrl = () => new URLSearchParams(globalThis.location?.search || "").get("message");
+  function openFromUrl() {
+    const id = messageFromUrl();
+    if (id && id !== selected) select(id);
   }
   sheet.addEventListener("close", onClosed);
   sheet.addEventListener("click", (event) => {
@@ -447,6 +456,9 @@ export function mount(container, ctx) {
     const body = el("div", { className: "body" });
     if (!trace) return body.append(el("div", { className: "sub", textContent: t.loading })), body;
     if (trace.error) return body.append(el("div", { textContent: t.trace_failed })), body;
+    const message = trace.message || {};
+    const text = (value) => el("div", { className: "text", textContent: value });
+    if (message.message && !message.members) body.append(text(message.message));
     if (trace.held) body.append(el("div", { className: "sub", textContent: t.held }));
     if (trace.acknowledged_count > 0) {
       const names = trace.acknowledged_by.join(", ");
@@ -496,7 +508,70 @@ export function mount(container, ctx) {
     return body;
   }
 
-  function renderSheet() {
+  // A summary opens as its messages, one card each; the delivery details are one button away.
+  let items = null;
+  let view = null; // summary.js, loaded on first use
+  let details = false;
+  let painted = "";
+
+  const isSummary = () => Boolean(trace?.message?.members);
+
+  async function loadItems() {
+    const id = selected;
+    view ||= await ctx.loadModule("summary.js");
+    const result = await hass.callWS({ type: "heads_up/panel_summary", message_id: id });
+    if (id === selected) items = result.items;
+  }
+
+  async function act(item, payload) {
+    let failed = false;
+    try {
+      await hass.callWS({ ...payload, banner_id: item.id });
+    } catch (err) {
+      failed = true;
+    }
+    try {
+      await loadItems();
+    } catch (err) {
+      // The next refresh reads them again.
+    }
+    painted = "";
+    renderSheet(failed ? item.id : null);
+  }
+
+  // "20:00", with the date when it is not today, as the Overview writes it.
+  function clock(iso) {
+    if (!iso) return "";
+    if (story) return story.ov.clockText(iso, now(), ctx.language);
+    return new Date(iso).toLocaleString(ctx.language, { dateStyle: "short", timeStyle: "short" });
+  }
+
+  function renderSheet(failedId = null) {
+    if (isSummary() && !details && items && view) {
+      // Repaint only on a change, so the refresh does not move the focus or the scroll position.
+      const key = JSON.stringify([selected, items, failedId]);
+      if (key === painted) return;
+      painted = key;
+      view.render(sheet, {
+        hass,
+        items,
+        sentAt: trace.message.created_at,
+        clock,
+        failedId,
+        s,
+        t: ctx.tableFor(view),
+        fmt,
+        onAction: act,
+        onClose: closeSheet,
+        onDetails: () => {
+          details = true;
+          renderSheet();
+        },
+      });
+      return;
+    }
+    painted = "";
+    sheet.classList.remove("hu-cards");
     const message = list?.find((m) => m.id === selected) || trace?.message || { id: selected, title: selected };
     const close = el("button", { type: "button", className: "close", textContent: "×" });
     close.setAttribute("aria-label", t.close);
@@ -626,6 +701,9 @@ export function mount(container, ctx) {
   async function select(id) {
     selected = id;
     trace = null;
+    items = null;
+    details = false;
+    painted = "";
     renderSheet();
     if (!sheet.open) {
       if (typeof sheet.showModal === "function") sheet.showModal();
@@ -640,6 +718,7 @@ export function mount(container, ctx) {
     try {
       const result = await hass.callWS({ type: "heads_up/panel_trace", message_id: id });
       if (id === selected) trace = result;
+      if (id === selected && isSummary()) await loadItems().catch(() => {});
     } catch (err) {
       if (id === selected) trace = { error: true };
     }
@@ -670,6 +749,8 @@ export function mount(container, ctx) {
     if (selected) renderSheet();
   }, () => {});
   load();
+  openFromUrl();
+  globalThis.addEventListener?.("location-changed", openFromUrl);
   timer = setInterval(load, REFRESH_MS);
   return {
     setHass(value) {
@@ -677,6 +758,7 @@ export function mount(container, ctx) {
     },
     destroy() {
       clearInterval(timer);
+      globalThis.removeEventListener?.("location-changed", openFromUrl);
       if (sheet.open && typeof sheet.close === "function") sheet.close();
       root.remove();
     },

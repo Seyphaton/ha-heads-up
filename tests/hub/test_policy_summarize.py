@@ -1,8 +1,11 @@
 """Summarize: hold on every channel, then one summary per recipient and channel (D-105, D-113)."""
 
+from typing import Any
+
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
 from custom_components.heads_up.hub.policies.models import Policy
 from custom_components.heads_up.hub.policies.summarize import build, next_due
@@ -380,3 +383,77 @@ def test_the_next_summary_time() -> None:
     assert next_due(Policy("P", "summarize", summary_every=45), now).minute == 45
     daily = next_due(Policy("P", "summarize", summary_at="20:00:00"), now)
     assert daily > now and dt_util.as_local(daily).hour == 20
+
+
+def test_a_summary_shows_title_and_text() -> None:
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heads_up.hub.ledger import HeldMessage
+
+    now = dt_util.utcnow()
+    one = HeldMessage("a", "p", "Battery at 8 %", "info", now, "Devices")
+    two = HeldMessage("b", "p", "Washer\nis done", "info", now)
+    assert build([one], "en")[:2] == ("Devices", "Battery at 8 %")
+    assert build([one, two], "en")[1] == "• Devices: Battery at 8 %\n• Washer is done"
+    one.private = True
+    assert build([one], "en")[:2] == ("Summary: 1 message", "• Devices: Battery at 8 %")
+
+
+async def test_the_log_keeps_the_messages_of_a_summary_and_a_tap_opens_it(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    mobile_app_device: AddDevice,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    home = await make_household(hass, mobile_app_device)
+    anna = hass.states.get("person.anna")
+    user = await hass.auth.async_create_user("Anna", group_ids=["system-admin"])
+    hass.states.async_set("person.anna", anna.state, {**anna.attributes, "user_id": user.id})
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "show_panel": True})
+    await hass.async_block_till_done()
+    await add_policy(hass, entry, "Digest", **SUMMARIZE)
+    await hold(hass, entry, "a", to=ANNA, title="Devices")
+    await hold(hass, entry, "b", to=BEN)
+    await wait(hass, entry, freezer, 61)
+    (anna_push,) = pushes(home.anna)
+    (ben_push,) = pushes(home.ben)
+    assert anna_push.data["data"]["url"].startswith("/heads-up/messages?message=hu_sum_")
+    assert "url" not in ben_push.data["data"]
+    summary_id = anna_push.data["data"]["url"].split("=")[1]
+    hub = entry.runtime_data.hub
+    (item,) = [m for m in hub.recent.listed() if m["id"] == summary_id]
+    assert [(m["title"], m["message"]) for m in item["members"]] == [("Devices", "Message a")]
+
+
+async def test_each_message_of_a_summary_can_be_acted_on_in_the_panel(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    mobile_app_device: AddDevice,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    client = await hass_ws_client(hass)  # before the clock moves past the token
+    await make_household(hass, mobile_app_device)
+    await add_policy(hass, entry, "Digest", **SUMMARIZE)
+    await hold(hass, entry, "a", actions=[{"key": "go", "label": "Go"}])
+    await hold(hass, entry, "b")
+    await wait(hass, entry, freezer, 61)
+    (summary,) = [s for s in summaries(entry) if s.channels == ["banner"]]
+
+    async def ask(kind: str, **data: object) -> dict[str, Any]:
+        await client.send_json_auto_id({"type": kind, **data})
+        return await client.receive_json()
+
+    async def items() -> list[dict[str, Any]]:
+        answer = await ask("heads_up/panel_summary", message_id=summary.id)
+        return answer["result"]["items"]
+
+    first, second = await items()
+    assert [first["state"], second["state"]] == ["open", "open"]
+    assert [a["key"] for a in first["actions"]] == ["go"] and first["dismissible"]
+    assert (await ask("heads_up/dismiss", banner_id="a"))["success"]
+    first, second = await items()
+    assert first["sent_at"] < summary.created_at.isoformat()  # when it was sent, not the summary
+    assert first["state"] == "dismissed" and not first["dismissible"] and not first["actions"]
+    assert second["state"] == "open"
+    assert not (await ask("heads_up/panel_summary", message_id="nope"))["success"]

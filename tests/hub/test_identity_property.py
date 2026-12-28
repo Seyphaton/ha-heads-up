@@ -145,7 +145,7 @@ async def test_nothing_that_runs_changes_when_everything_is_renamed(
     assert len(pushes(home.anna)) == 2  # the message, then its reminder
     await wait(hass, entry, freezer, 55)
     # The held message came out in its summaries: one on the dashboard, one push to Anna.
-    assert [b.message for b in summaries(entry)] == ["• Digest me"] * 2
+    assert [b.message for b in summaries(entry)] == ["Digest me"] * 2
     reasons = {e["reason"] for e in entry.runtime_data.hub.trace.entries()}
     assert not BAD_REASONS & reasons
     kinds = {i["kind"] for i in panel_data.attention(hass, entry.runtime_data, entry)}

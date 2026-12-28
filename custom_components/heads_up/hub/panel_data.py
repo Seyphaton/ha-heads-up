@@ -22,6 +22,7 @@ from ..const import (
     GLOBAL_SNOOZE_KEY,
     HOLD_QUIET,
     OPT_ATTENTION_DISMISSED,
+    OPT_DISABLE_ENDED_BUTTONS,
     OPT_MAIL_SERVICE,
     OPT_SPEAK_TTS_ENTITY,
     POLICY_SUBENTRY,
@@ -1013,6 +1014,60 @@ def messages(manager: BannerManager) -> list[dict[str, Any]]:
                 or any(e["channel"] == "" for e in hub.trace.entries(item["id"])),
             }
         )
+    return out
+
+
+def summary_items(
+    manager: BannerManager, message_id: str, user_id: str
+) -> list[dict[str, Any]] | None:
+    """The messages of a summary as they are now, one by one, with what this administrator can
+    do with each (D-335). The text of a personal message stays out (D-279). Snooze is not
+    offered: a held message has no delivery that could come back when it ends."""
+    hub = manager.hub
+    if hub is None:
+        return None
+    known = next((m for m in hub.recent.listed() if m["id"] == message_id), None)
+    if known is None or "members" not in known:
+        return None
+    out = []
+    for member in known["members"]:
+        live = manager.rules.get(member.get("id")) or manager.banners.get(member.get("id"))
+        item: dict[str, Any] = {**member, "state": "resolved" if member["resolved"] else "gone"}
+        if live is not None and not member["private"]:
+            data = manager._client(live, user_id)
+            for key in (
+                "title",
+                "subtitle",
+                "message",
+                "severity",
+                "severity_label",
+                "severity_color",
+                "icon",
+                "color",
+                "image",
+                "progress_value",
+                "tap_action",
+            ):
+                item[key] = data.get(key)
+            if data["dismissed"]:
+                item["state"] = "dismissed"
+            elif not live.active:
+                item["state"] = "resolved"
+            elif live.acknowledged_by:
+                item["state"] = "acknowledged"
+            else:
+                item["state"] = "open"
+            may = manager._may_act(live, user_id)
+            ended = manager.options.get(OPT_DISABLE_ENDED_BUTTONS, True) and item["state"] != "open"
+            item["actions"] = [
+                {"key": a["key"], "label": a["label"], "destructive": a.get("destructive") is True}
+                for a in (live.actions if may and not ended else [])
+            ]
+            item["ack"] = may and item["state"] == "open" and hub.ack_applies(live)
+            item["dismissible"] = (
+                may and live.dismissible and item["state"] in ("open", "acknowledged")
+            )
+        out.append(item)
     return out
 
 

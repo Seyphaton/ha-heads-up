@@ -41,7 +41,9 @@ from ..const import (
     OPT_INBOX_RETENTION_MONTHS,
     OPT_PRESENCE_DEBOUNCE,
     OPT_RECENT_MESSAGES,
+    OPT_SHOW_PANEL,
     OPT_TRACE_ENTRIES,
+    PANEL_URL_PATH,
     SAVE_DELAY,
     SOURCE_PERSON,
     SOURCE_RULE,
@@ -140,6 +142,21 @@ class Planned:
     result: Result
     reason: str | None = None
     who: Recipient | None = None  # what the resolver knows about the recipient
+
+
+def _summary_members(members: list[HeldMessage]) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": m.message_id,
+            "sent_at": m.held_at.isoformat(),
+            "title": None if m.private else m.title,
+            "message": "" if m.private else m.message,
+            "severity": m.severity,
+            "resolved": m.resolved,
+            "private": m.private,
+        }
+        for m in sorted(members, key=lambda m: m.held_at)
+    ]
 
 
 AUTO_ID = re.compile(r"^hu_[0-9a-f]{10}$")
@@ -742,9 +759,15 @@ class HubEngine:
         # The text of a message between people is private: the Message Log lists it without text
         # (D-279), the panel being open to every administrator.
         private = banner.source == SOURCE_PERSON
+        redacted = banner.source == SOURCE_SUMMARY and any(
+            m.get("private")
+            for item in self.recent.listed()
+            if item["id"] == banner.id
+            for m in item.get("members", [])
+        )
         return {
             "title": None if private else banner.title,
-            "message": "" if private else banner.message,
+            "message": "" if private or redacted else banner.message,
             "severity": banner.severity,
             "channels": list(banner.channels),
             "source": banner.source,
@@ -2154,8 +2177,12 @@ class HubEngine:
                 )
             elif recipient:
                 data["targets"] = {channel: {"recipients": [recipient.removeprefix("device:")]}}
+            if await self._can_open_panel(data.get("people", [recipient] if recipient else [])):
+                path = f"/{PANEL_URL_PATH}/messages?message={data['id']}"
+                data["tap_action"] = {"action": "navigate", "navigation_path": path}
             result = self.create_message(data)
             summary_id = str(result.get("id", data["id"]))
+            self.recent.members(summary_id, _summary_members(members))
             self._trace(summary_id, channel, recipient, "summary", f"{len(members)}")
             self._log("summary_sent", summary_id, f"{channel}|{len(members)}")
             for member in members:
@@ -2176,6 +2203,19 @@ class HubEngine:
                 entry.summarized = True
                 self.stats.policy_action(dt_util.utcnow(), entry.policy, "summarized")
                 self.ledger.put_held(entry)
+
+    async def _can_open_panel(self, persons: list[str]) -> bool:
+        """Whether a tap may lead to the panel: it is on, and everyone who gets the message is
+        a person with an administrator's user. Others would land on a page that is not there."""
+        if not persons or not self._options.get(OPT_SHOW_PANEL):
+            return False
+        for person in persons:
+            state = self.hass.states.get(person)
+            user_id = state.attributes.get("user_id") if state is not None else None
+            user = await self.hass.auth.async_get_user(user_id) if user_id else None
+            if user is None or not user.is_admin:
+                return False
+        return True
 
     async def send_once(self, message: Banner) -> list[Planned]:
         """Deliver a message that has no record (shortcuts without an id)."""

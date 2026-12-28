@@ -165,7 +165,7 @@ The last step offers four items:
 |---|---|
 | Critical messages | The Get through entry Critical, so critical messages pass quiet hours and summaries for everyone. Critical delivery: critical messages are pushed at once to the audience you choose (Admins by default). Critical reminder: every 10 minutes, at most 3 times. With speakers: Critical escalation, said after 10 minutes. It also sets the push level of critical messages back to critical, the alert on iOS and the alarm channel on Android, if it was changed. |
 | Warning reminders | Warning reminders: a warning nobody acknowledges is repeated every 30 minutes, at most 3 times. |
-| Evening summary | Evening summary: messages tagged `digest` are held and sent as one summary at 20:00. |
+| Evening summary | Evening summary: messages tagged `digest` are held and sent as one summary at 20:00. A summary shows each message with title and text; a single message is shown as itself. A tap on it opens the panel with one card per message, with the time it was sent, each with its own buttons, Acknowledge and Dismiss (no Snooze: a held message would not come back), for administrators while the sidebar entry is on. |
 | Quiet hours | Night quiet: from 22:00 to 07:00 pushes go out without sound and speech is skipped, except for messages tagged `digest`. |
 
 Create adds only what is missing. A policy with the same name, or one that does the same as a policy you have, is skipped, and nothing you have is changed or deleted. Edit the policies afterwards on the Policies page. When you choose speakers and Home Assistant has more than one text-to-speech engine, the Critical item asks which engine to use.

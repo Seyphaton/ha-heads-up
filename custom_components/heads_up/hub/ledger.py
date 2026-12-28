@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 
 from ..const import (
     SAVE_DELAY,
+    SOURCE_PERSON,
     TIMER_CHANNEL,
 )
 from ..models import Banner
@@ -114,6 +115,7 @@ class HeldMessage:
     people: list[str] = field(default_factory=list)
     summarized: bool = False
     resolved: bool = False  # the message was removed before it was summarized
+    private: bool = False  # a message between people: the Message Log gets no text (D-279)
 
     @classmethod
     def from_banner(cls, banner: Banner, policy: str, now: datetime) -> HeldMessage:
@@ -127,6 +129,7 @@ class HeldMessage:
             list(banner.channels),
             {k: dict(v) for k, v in banner.targets.items()},
             list(banner.people),
+            private=banner.source == SOURCE_PERSON,
         )
 
     def as_banner(self) -> Banner:
