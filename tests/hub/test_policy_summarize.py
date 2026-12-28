@@ -380,3 +380,43 @@ def test_the_next_summary_time() -> None:
     assert next_due(Policy("P", "summarize", summary_every=45), now).minute == 45
     daily = next_due(Policy("P", "summarize", summary_at="20:00:00"), now)
     assert daily > now and dt_util.as_local(daily).hour == 20
+
+
+def test_a_summary_shows_title_and_text() -> None:
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heads_up.hub.ledger import HeldMessage
+
+    now = dt_util.utcnow()
+    one = HeldMessage("a", "p", "Battery at 8 %", "info", now, "Devices")
+    two = HeldMessage("b", "p", "Washer\nis done", "info", now)
+    assert build([one], "en")[:2] == ("Devices", "Battery at 8 %")
+    assert build([one, two], "en")[1] == "• Devices: Battery at 8 %\n• Washer is done"
+    one.private = True
+    assert build([one], "en")[:2] == ("Summary: 1 message", "• Devices: Battery at 8 %")
+
+
+async def test_the_log_keeps_the_messages_of_a_summary_and_a_tap_opens_it(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    mobile_app_device: AddDevice,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    home = await make_household(hass, mobile_app_device)
+    anna = hass.states.get("person.anna")
+    user = await hass.auth.async_create_user("Anna", group_ids=["system-admin"])
+    hass.states.async_set("person.anna", anna.state, {**anna.attributes, "user_id": user.id})
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "show_panel": True})
+    await hass.async_block_till_done()
+    await add_policy(hass, entry, "Digest", **SUMMARIZE)
+    await hold(hass, entry, "a", to=ANNA, title="Devices")
+    await hold(hass, entry, "b", to=BEN)
+    await wait(hass, entry, freezer, 61)
+    (anna_push,) = pushes(home.anna)
+    (ben_push,) = pushes(home.ben)
+    assert anna_push.data["data"]["url"].startswith("/heads-up/messages?message=hu_sum_")
+    assert "url" not in ben_push.data["data"]
+    summary_id = anna_push.data["data"]["url"].split("=")[1]
+    hub = entry.runtime_data.hub
+    (item,) = [m for m in hub.recent.listed() if m["id"] == summary_id]
+    assert [(m["title"], m["message"]) for m in item["members"]] == [("Devices", "Message a")]

@@ -52,6 +52,9 @@ export const STRINGS = {
     ack: "Acknowledged by {names}",
     ack_count: "Acknowledged ({n})",
     held: "Held for a summary.",
+    members_title: "Messages in this summary",
+    member_resolved: "resolved",
+    member_private: "A personal message. Its text is not shown here.",
     deliveries: "Deliveries now",
     no_entries: "No delivery was recorded for this message.",
     refresh: "Refresh",
@@ -111,6 +114,9 @@ export const STRINGS = {
     ack: "Bestätigt von {names}",
     ack_count: "Bestätigt ({n})",
     held: "Für eine Zusammenfassung zurückgehalten.",
+    members_title: "Meldungen in dieser Zusammenfassung",
+    member_resolved: "erledigt",
+    member_private: "Eine persönliche Nachricht. Ihr Text wird hier nicht gezeigt.",
     deliveries: "Zustellungen jetzt",
     no_entries: "Für diese Meldung wurde keine Zustellung aufgezeichnet.",
     refresh: "Aktualisieren",
@@ -170,6 +176,9 @@ export const STRINGS = {
     ack: "Confirmé par {names}",
     ack_count: "Confirmé ({n})",
     held: "Retenu pour un résumé.",
+    members_title: "Messages de ce résumé",
+    member_resolved: "résolu",
+    member_private: "Un message personnel. Son texte n'est pas affiché ici.",
     deliveries: "Livraisons actuelles",
     no_entries: "Aucune livraison n'a été enregistrée pour ce message.",
     refresh: "Actualiser",
@@ -229,6 +238,9 @@ export const STRINGS = {
     ack: "Confirmado por {names}",
     ack_count: "Confirmado ({n})",
     held: "Retenido para un resumen.",
+    members_title: "Mensajes de este resumen",
+    member_resolved: "resuelto",
+    member_private: "Un mensaje personal. Su texto no se muestra aquí.",
     deliveries: "Entregas ahora",
     no_entries: "No se registró ninguna entrega para este mensaje.",
     refresh: "Actualizar",
@@ -331,6 +343,8 @@ const CSS = `
 .hu-sheet .head h2 { flex: 1; margin: 0; font-size: 18px; overflow-wrap: anywhere; }
 .hu-sheet .close { flex: none; width: 48px; height: 48px; border: none; border-radius: 24px; background: transparent; color: var(--primary-text-color); font-size: 24px; cursor: pointer; }
 .hu-sheet .body { padding: 8px 16px 16px; }
+.hu-sheet .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.hu-sheet .group .ch { display: block; }
 .hu-sheet h3 { font-size: 14px; margin: 16px 0 4px; color: var(--secondary-text-color); }
 .hu-sheet .group { padding: 10px 0; border-bottom: 1px solid var(--divider-color); overflow-wrap: anywhere; }
 .hu-sheet .group .top { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
@@ -436,7 +450,15 @@ export function mount(container, ctx) {
   function onClosed() {
     selected = null;
     trace = null;
-    renderList();
+    if (messageFromUrl()) history.replaceState(null, "", location.pathname);
+    if (list) renderList();
+  }
+
+  // A tap on a summary opens this page with the message to show, also while it is open.
+  const messageFromUrl = () => new URLSearchParams(globalThis.location?.search || "").get("message");
+  function openFromUrl() {
+    const id = messageFromUrl();
+    if (id && id !== selected) select(id);
   }
   sheet.addEventListener("close", onClosed);
   sheet.addEventListener("click", (event) => {
@@ -447,6 +469,21 @@ export function mount(container, ctx) {
     const body = el("div", { className: "body" });
     if (!trace) return body.append(el("div", { className: "sub", textContent: t.loading })), body;
     if (trace.error) return body.append(el("div", { textContent: t.trace_failed })), body;
+    const message = trace.message || {};
+    const text = (value) => el("div", { className: "text", textContent: value });
+    if (message.members) {
+      body.append(el("h3", { textContent: t.members_title }));
+      for (const m of message.members) {
+        const name = [m.title, m.resolved ? `(${t.member_resolved})` : ""].filter(Boolean).join(" ");
+        body.append(
+          el("div", { className: "group" }, [
+            el("div", { className: "sub", textContent: s.severity[m.severity] || m.severity }),
+            ...(name ? [el("div", { className: "ch", textContent: name })] : []),
+            text(m.private ? t.member_private : m.message),
+          ]),
+        );
+      }
+    } else if (message.message) body.append(text(message.message));
     if (trace.held) body.append(el("div", { className: "sub", textContent: t.held }));
     if (trace.acknowledged_count > 0) {
       const names = trace.acknowledged_by.join(", ");
@@ -670,6 +707,8 @@ export function mount(container, ctx) {
     if (selected) renderSheet();
   }, () => {});
   load();
+  openFromUrl();
+  globalThis.addEventListener?.("location-changed", openFromUrl);
   timer = setInterval(load, REFRESH_MS);
   return {
     setHass(value) {
@@ -677,6 +716,7 @@ export function mount(container, ctx) {
     },
     destroy() {
       clearInterval(timer);
+      globalThis.removeEventListener?.("location-changed", openFromUrl);
       if (sheet.open && typeof sheet.close === "function") sheet.close();
       root.remove();
     },

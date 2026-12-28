@@ -2177,3 +2177,8 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 - Number: this entry was D-331 on `fix/save-error-reason` (commit `6b102b3`); D-331 is the entry above, which was on `main` first.
 - Decision: push `fix/save-error-reason` and prepare `3.2.0-beta.3`: manifest, CHANGELOG `[Unreleased]` (Fixed: the panel names the reason when Home Assistant refuses a save), steps in `docs/dev/RELEASE.md`. Pull request, merge, tag and GitHub pre-release wait for the maintainer's order (D-020).
 - Why: a save with the new Show field against a backend that was not restarted after the update gave only "could not save this". The reason in the answer of Home Assistant is now shown. Restart needed: no (panel file only).
+
+## D-332 A summary shows title and text, and a tap opens its details (2026-12-28, maintainer)
+- Context: a summary listed the title or the text of a held message, so a titled message showed only its title; the message is held on every channel (D-105), so its text could not be read. Changes D-113.
+- Decisions: title and text; a tap on the summary opens the Heads Up panel with all details.
+- Build details decided without a question: one message is shown as itself; lines are cut at 160 characters, a single text at 1000; the Message Log sheet shows the message text, and for a summary its members; the tap target is set only when the panel is on and every recipient is an administrator, because others cannot open the panel; on the banner only when the summary names its people.

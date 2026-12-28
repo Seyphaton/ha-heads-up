@@ -214,6 +214,15 @@ class RecentMessages:
         self._trim()
         self.changed()
 
+    def members(self, message_id: str, members: list[dict[str, Any]]) -> None:
+        """The messages a summary lists, in full, for its details in the Message Log. A summary
+        with a personal message keeps no text of its own either (D-279)."""
+        if (item := self._items.get(message_id)) is not None:
+            item["members"] = members
+            if any(m.get("private") for m in members):
+                item["message"] = ""
+            self.changed()
+
     def audiences(self, message_id: str, keys: list[str]) -> None:
         """The audiences a message was sent to, for the Message Log filter (D-227)."""
         if (item := self._items.get(message_id)) is not None:

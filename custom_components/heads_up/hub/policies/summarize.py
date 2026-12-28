@@ -36,7 +36,8 @@ TEXT: dict[str, dict[str, str]] = {
         "es": "y {n} más",
     },
 }
-MAX_LINE = 80
+MAX_LINE = 160  # one message in a list
+MAX_SINGLE = 1000  # the text of the only message of a summary
 
 
 def _text(key: str, language: str) -> str:
@@ -68,22 +69,35 @@ def highest(severities: list[str]) -> str:
     return max(severities, key=SEVERITIES.index)
 
 
+def _cut(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def _line(entry: HeldMessage) -> str:
+    """Title and text of a message on one line; one of them when that is all it has."""
+    title, text = (" ".join((part or "").split()) for part in (entry.title, entry.message))
+    return _cut(f"{title}: {text}" if title and text and title != text else title or text, MAX_LINE)
+
+
 def build(entries: list[HeldMessage], language: str) -> tuple[str, str, str]:
-    """Title, text and severity of one summary: a count, then the messages, resolved ones marked,
-    cut at ten."""
+    """Title, text and severity of one summary. A single message is shown as itself; several
+    are counted and listed with title and text, resolved ones marked, cut at ten."""
     ordered = sorted(entries, key=lambda e: e.held_at)
     n = len(ordered)
     title = _text("title_one", language) if n == 1 else _text("title_many", language).format(n=n)
-    lines = []
-    for entry in ordered[:SUMMARY_MAX_LISTED]:
-        shown = (entry.title or entry.message).strip()
-        if len(shown) > MAX_LINE:
-            shown = shown[: MAX_LINE - 1] + "…"
-        mark = f" {_text('resolved', language)}" if entry.resolved else ""
-        lines.append(f"• {shown}{mark}")
+    marks = [f" {_text('resolved', language)}" if e.resolved else "" for e in ordered]
+    severity = highest([e.severity for e in ordered])
+    # A personal message keeps its title out of the summary's title, which the log records.
+    if n == 1 and not ordered[0].private:
+        only = ordered[0]
+        text = _cut(only.message.strip(), MAX_SINGLE)
+        return (only.title or "").strip() or title, text + marks[0], severity
+    lines = [
+        f"• {_line(e)}{mark}" for e, mark in zip(ordered[:SUMMARY_MAX_LISTED], marks, strict=False)
+    ]
     if n > SUMMARY_MAX_LISTED:
         lines.append(_text("more", language).format(n=n - SUMMARY_MAX_LISTED))
-    return title, "\n".join(lines), highest([e.severity for e in ordered])
+    return title, "\n".join(lines), severity
 
 
 def check(data: dict[str, Any]) -> dict[str, str]:
