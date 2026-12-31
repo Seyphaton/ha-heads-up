@@ -2200,3 +2200,7 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 ## D-336 Prepare 3.2.0-beta.4 (2026-12-28, maintainer)
 - Decision: push `fix/summary-details` and prepare `3.2.0-beta.4` with the summary text (D-334) and the summary popup (D-335): manifest, CHANGELOG `[Unreleased]`, steps in `docs/dev/RELEASE.md`. The pull request, merge, tag and GitHub pre-release wait for the maintainer's order.
 - The speech fixes (D-333) were merged into `main` before the push (pull request 10) and are part of this pre-release.
+
+## D-337 Prepare 3.2.0 (2026-12-31, maintainer)
+- Decision: prepare the final 3.2.0 from `main`: manifest `3.2.0`, CHANGELOG `[3.2.0]`. The Message Log hint, which still said that the list starts empty after a restart, is corrected first. No changelog line for it: the hint was true in 3.1.0.
+- Push, pull request, merge, tag and GitHub release wait for the maintainer's order.
