@@ -41,7 +41,6 @@ from ..const import (
     OPT_INBOX_RETENTION_MONTHS,
     OPT_PRESENCE_DEBOUNCE,
     OPT_RECENT_MESSAGES,
-    OPT_SHOW_PANEL,
     OPT_TRACE_ENTRIES,
     PANEL_URL_PATH,
     SAVE_DELAY,
@@ -814,6 +813,11 @@ class HubEngine:
         if kind in (Kind.APPEARED, Kind.BECAME_VISIBLE):
             appeared = None if transition.silent else now.isoformat()
             self.recent.seen(banner.id, self._info(banner), appeared)
+            if banner.on_card and banner.source != SOURCE_SUMMARY:
+                if not banner.people:
+                    self.recent.viewer(banner.id, None)
+                for person in banner.people:
+                    self.recent.viewer(banner.id, person)
             if not transition.silent and banner.source != SOURCE_SUMMARY:
                 self._log("created", banner.id, ",".join(banner.channels))
                 self.stats.created(now, banner.severity, banner.tag, source_key(banner))
@@ -2177,12 +2181,14 @@ class HubEngine:
                 )
             elif recipient:
                 data["targets"] = {channel: {"recipients": [recipient.removeprefix("device:")]}}
-            if await self._can_open_panel(data.get("people", [recipient] if recipient else [])):
-                path = f"/{PANEL_URL_PATH}/messages?message={data['id']}"
-                data["tap_action"] = {"action": "navigate", "navigation_path": path}
+            # Every user can open this page, not only administrators (D-338).
+            path = f"/{PANEL_URL_PATH}/messages?message={data['id']}"
+            data["tap_action"] = {"action": "navigate", "navigation_path": path}
             result = self.create_message(data)
             summary_id = str(result.get("id", data["id"]))
-            self.recent.members(summary_id, _summary_members(members))
+            # None: everyone sees this banner summary. A household channel has no viewer.
+            viewers = (data["people"] or None) if channel == CHANNEL_BANNER else [recipient]
+            self.recent.members(summary_id, _summary_members(members), viewers)
             self._trace(summary_id, channel, recipient, "summary", f"{len(members)}")
             self._log("summary_sent", summary_id, f"{channel}|{len(members)}")
             for member in members:
@@ -2203,19 +2209,6 @@ class HubEngine:
                 entry.summarized = True
                 self.stats.policy_action(dt_util.utcnow(), entry.policy, "summarized")
                 self.ledger.put_held(entry)
-
-    async def _can_open_panel(self, persons: list[str]) -> bool:
-        """Whether a tap may lead to the panel: it is on, and everyone who gets the message is
-        a person with an administrator's user. Others would land on a page that is not there."""
-        if not persons or not self._options.get(OPT_SHOW_PANEL):
-            return False
-        for person in persons:
-            state = self.hass.states.get(person)
-            user_id = state.attributes.get("user_id") if state is not None else None
-            user = await self.hass.auth.async_get_user(user_id) if user_id else None
-            if user is None or not user.is_admin:
-                return False
-        return True
 
     async def send_once(self, message: Banner) -> list[Planned]:
         """Deliver a message that has no record (shortcuts without an id)."""
@@ -2293,6 +2286,8 @@ class HubEngine:
             origin,
             person,
         )
+        if outcome.result is Result.SENT and person:
+            self.recent.viewer(message_id, person)  # their message list (D-338)
         by = self.policies.by_name(outcome.by) if outcome.by else None
         self.stats.delivery(
             dt_util.utcnow(),

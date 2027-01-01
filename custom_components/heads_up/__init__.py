@@ -33,7 +33,7 @@ from .hub.engine import HubEngine
 from .hub.issues import clear_policy_issues, sync_policy_issues
 from .hub.ledger import remove_ledger
 from .hub.migration import async_migrate_entry as migrate_entry
-from .hub.panel import async_sync_panel
+from .hub.panel import async_remove_own_panel, async_sync_panel
 from .hub.panel import wanted as panel_wanted
 from .hub.rename import follow_renames
 from .manager import BannerManager
@@ -147,7 +147,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: HeadsUpConfigEntry) -> 
     if unloaded:
         clear_policy_issues(hass)
         await async_remove_card(hass)
-        await async_sync_panel(hass, False)
+        async_remove_own_panel(hass)
         await async_describe_channels(hass, None)
         if entry.runtime_data.hub is not None:
             await entry.runtime_data.hub.async_unload()

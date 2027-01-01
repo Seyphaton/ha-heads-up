@@ -1,10 +1,10 @@
 // Heads Up panel: the messages of a summary, one card each with its own buttons (D-335).
 
 export const STRINGS = {
-  en: { title: "Summary", one: "1 message", many: "{n} messages", close: "Close", details: "Delivery details", dismiss: "Dismiss", ack: "Acknowledge", done: "Nothing left to do.", failed: "That did not work. The message may have ended.", private: "A personal message. Its text is not shown here.", state_dismissed: "Dismissed", state_acknowledged: "Acknowledged", state_resolved: "Resolved", state_gone: "No longer active" },
-  de: { title: "Zusammenfassung", one: "1 Meldung", many: "{n} Meldungen", close: "Schließen", details: "Zustelldetails", dismiss: "Verwerfen", ack: "Bestätigen", done: "Nichts mehr zu tun.", failed: "Das hat nicht geklappt. Die Meldung ist vielleicht beendet.", private: "Eine persönliche Nachricht. Ihr Text wird hier nicht gezeigt.", state_dismissed: "Verworfen", state_acknowledged: "Bestätigt", state_resolved: "Erledigt", state_gone: "Nicht mehr aktiv" },
-  fr: { title: "Résumé", one: "1 message", many: "{n} messages", close: "Fermer", details: "Détails de livraison", dismiss: "Ignorer", ack: "Acquitter", done: "Plus rien à faire.", failed: "Cela n'a pas fonctionné. Le message est peut-être terminé.", private: "Un message personnel. Son texte n'est pas affiché ici.", state_dismissed: "Ignoré", state_acknowledged: "Acquitté", state_resolved: "Résolu", state_gone: "Plus actif" },
-  es: { title: "Resumen", one: "1 mensaje", many: "{n} mensajes", close: "Cerrar", details: "Detalles de entrega", dismiss: "Descartar", ack: "Confirmar", done: "No queda nada por hacer.", failed: "No ha funcionado. Puede que el mensaje haya terminado.", private: "Un mensaje personal. Su texto no se muestra aquí.", state_dismissed: "Descartado", state_acknowledged: "Confirmado", state_resolved: "Resuelto", state_gone: "Ya no está activo" },
+  en: { title: "Summary", one: "1 message", many: "{n} messages", close: "Close", details: "Delivery details", dismiss: "Dismiss", ack: "Acknowledge", done: "Nothing left to do.", missing: "This summary is not available.", failed: "That did not work. The message may have ended.", private: "A personal message. Its text is not shown here.", state_dismissed: "Dismissed", state_acknowledged: "Acknowledged", state_resolved: "Resolved", state_gone: "No longer active" },
+  de: { title: "Zusammenfassung", one: "1 Meldung", many: "{n} Meldungen", close: "Schließen", details: "Zustelldetails", dismiss: "Verwerfen", ack: "Bestätigen", done: "Nichts mehr zu tun.", missing: "Diese Zusammenfassung ist nicht verfügbar.", failed: "Das hat nicht geklappt. Die Meldung ist vielleicht beendet.", private: "Eine persönliche Nachricht. Ihr Text wird hier nicht gezeigt.", state_dismissed: "Verworfen", state_acknowledged: "Bestätigt", state_resolved: "Erledigt", state_gone: "Nicht mehr aktiv" },
+  fr: { title: "Résumé", one: "1 message", many: "{n} messages", close: "Fermer", details: "Détails de livraison", dismiss: "Ignorer", ack: "Acquitter", done: "Plus rien à faire.", missing: "Ce résumé n'est pas disponible.", failed: "Cela n'a pas fonctionné. Le message est peut-être terminé.", private: "Un message personnel. Son texte n'est pas affiché ici.", state_dismissed: "Ignoré", state_acknowledged: "Acquitté", state_resolved: "Résolu", state_gone: "Plus actif" },
+  es: { title: "Resumen", one: "1 mensaje", many: "{n} mensajes", close: "Cerrar", details: "Detalles de entrega", dismiss: "Descartar", ack: "Confirmar", done: "No queda nada por hacer.", missing: "Este resumen no está disponible.", failed: "No ha funcionado. Puede que el mensaje haya terminado.", private: "Un mensaje personal. Su texto no se muestra aquí.", state_dismissed: "Descartado", state_acknowledged: "Confirmado", state_resolved: "Resuelto", state_gone: "Ya no está activo" },
 };
 
 const COLORS = { critical: "var(--error-color, #db4437)", warning: "var(--warning-color, #ffa600)", success: "var(--success-color, #43a047)", info: "var(--info-color, #039be5)" };
@@ -116,6 +116,14 @@ function card(item, { hass, failedId, s, t, clock, onAction }) {
   return node;
 }
 
+// The same cards without the sheet around them, for the message list of a user (D-338).
+export function list(items, options) {
+  return el("div", { className: "hu-cards" }, [
+    el("style", { textContent: CSS }),
+    el("div", { className: "list" }, items.map((item) => card(item, options))),
+  ]);
+}
+
 export function render(sheet, options) {
   const { items, t, sentAt, clock, onClose, onDetails } = options;
   sheet.classList.add("hu-cards");
@@ -127,14 +135,16 @@ export function render(sheet, options) {
     el("h2", { id: "hu-sheet-title", textContent: t.title }),
     el("div", { className: "count", textContent: [count, clock(sentAt)].filter(Boolean).join(" · ") }),
   ]);
-  const details = el("button", { type: "button", className: "btn", textContent: t.details });
-  details.addEventListener("click", onDetails);
   const parts = [
     el("style", { textContent: CSS }),
     el("div", { className: "head" }, [close, heading]),
     el("div", { className: "list" }, items.map((item) => card(item, options))),
   ];
   if (!items.some((item) => buttonsFor(item).length)) parts.push(el("div", { className: "done", textContent: t.done }));
-  parts.push(el("div", { className: "foot" }, [details]));
+  if (onDetails) {
+    const details = el("button", { type: "button", className: "btn", textContent: t.details });
+    details.addEventListener("click", onDetails);
+    parts.push(el("div", { className: "foot" }, [details]));
+  }
   sheet.replaceChildren(...parts);
 }

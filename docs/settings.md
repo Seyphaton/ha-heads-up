@@ -44,7 +44,7 @@ Every block has a heading of its own. Save is enabled only when something change
 
 | Setting | Default | Meaning |
 |---|---|---|
-| Show Heads Up in the sidebar (`show_panel`) | off; the setup flow switches it on | Shows the panel in the sidebar of administrators. Without the panel you cannot use Test send, the Message Log, the Overview, the introduction that creates the default policies, the Channels settings or the Help pages. Audiences, recipients, policies, watch rules and the other settings stay editable under Devices & services. |
+| Show Heads Up in the sidebar (`show_panel`) | off; the setup flow switches it on | Shows the panel in the sidebar of every user; only administrators can configure it. Without the entry you cannot reach Test send, the Message Log, the Overview, the introduction that creates the default policies, the Channels settings or the Help pages. Audiences, recipients, policies, watch rules and the other settings stay editable under Devices & services. |
 
 ## Message defaults
 

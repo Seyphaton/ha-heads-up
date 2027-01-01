@@ -1,8 +1,8 @@
 """The admin panel: a custom panel registered with the frontend (N-69, N-77, N-88, D-117).
 
-The sidebar entry exists only while the option `show_panel` is on. Registration is a function of
-the option, so it is added and removed without a restart. The panel is a shell (`heads-up-panel.js`)
-and one module per page under `frontend/panel/`, loaded when a page is opened.
+Every user can open it; what an administrator may change is checked by each command (D-338). The
+option `show_panel` adds the sidebar entry, without a restart. The panel is a shell
+(`heads-up-panel.js`) and one module per page under `frontend/panel/`, loaded when a page is opened.
 """
 
 from __future__ import annotations
@@ -53,35 +53,40 @@ async def _version(hass: HomeAssistant) -> str:
 
 
 async def async_sync_panel(hass: HomeAssistant, show: bool) -> None:
-    """Add or remove the sidebar entry so it matches the option."""
-    registered = hass.data.get(_REGISTERED, False)
-    if show and not registered:
-        version = await _version(hass)
-        # A new name per version of the files: an open page then uses the new script (N-129).
-        element = f"{ELEMENT}-{version.rsplit('-', 1)[1]}"
-        async_register_built_in_panel(
-            hass,
-            component_name="custom",
-            sidebar_title=PANEL_TITLE,
-            sidebar_icon=PANEL_ICON,
-            frontend_url_path=PANEL_URL_PATH,
-            config={
-                "base": PAGES_URL_PATH,
-                "v": version,
-                "_panel_custom": {
-                    "name": element,
-                    "embed_iframe": False,
-                    "trust_external": False,
-                    "handle_safe_area": False,
-                    "module_url": f"{SHELL_URL_PATH}?v={version}",
-                },
+    """Register the panel, with its sidebar entry as the option says. Without the entry the page
+    stays reachable, because a tap on a summary opens it."""
+    if hass.data.get(_REGISTERED) == show:
+        return
+    version = await _version(hass)
+    # A new name per version of the files: an open page then uses the new script (N-129).
+    element = f"{ELEMENT}-{version.rsplit('-', 1)[1]}"
+    async_remove_panel(hass, PANEL_URL_PATH, warn_if_unknown=False)
+    async_register_built_in_panel(
+        hass,
+        component_name="custom",
+        sidebar_title=PANEL_TITLE,
+        sidebar_icon=PANEL_ICON,
+        frontend_url_path=PANEL_URL_PATH,
+        config={
+            "base": PAGES_URL_PATH,
+            "v": version,
+            "_panel_custom": {
+                "name": element,
+                "embed_iframe": False,
+                "trust_external": False,
+                "handle_safe_area": False,
+                "module_url": f"{SHELL_URL_PATH}?v={version}",
             },
-            require_admin=True,  # hides the entry; the commands check admin themselves (N-69)
-        )
-        hass.data[_REGISTERED] = True
-    elif not show and registered:
+        },
+        require_admin=False,
+        show_in_sidebar=show,
+    )
+    hass.data[_REGISTERED] = show
+
+
+def async_remove_own_panel(hass: HomeAssistant) -> None:
+    if hass.data.pop(_REGISTERED, None) is not None:
         async_remove_panel(hass, PANEL_URL_PATH)
-        hass.data[_REGISTERED] = False
 
 
 def wanted(options: dict[str, object]) -> bool:

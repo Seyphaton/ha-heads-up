@@ -17,7 +17,7 @@ Make a backup before you install.
 2. Restart Home Assistant if it asks you to, and always after an installation with HACS. A restart pauses all automations until it has finished.
 3. Go to Settings > Devices & services > Add integration and choose Heads Up. The first screen asks "Show Heads Up in the sidebar". Leave it on to get the panel.
 
-The integration registers the card, so you add no dashboard resource. You can change the sidebar switch later in the integration's options (Configure) and on the panel's Settings page. Only administrators see the entry.
+The integration registers the card, so you add no dashboard resource. You can change the sidebar switch later in the integration's options (Configure) and on the panel's Settings page. Every user sees the entry. Users who are not administrators get their status, the activity numbers of the household and their own messages, and cannot change anything or send a test.
 
 ## The words
 
@@ -103,7 +103,7 @@ The card shows the inbox of the user who is looking. A user whose Home Assistant
 
 ## The panel
 
-The panel is an administrator page in the sidebar. Without it you cannot use Test send, the Message Log with the delivery trace, the Overview, the introduction, the Channels settings or the Help pages. Audiences, recipients, policies, watch rules and the other settings stay editable under Settings > Devices & services > Heads Up. Calls, the card and the messages work the same with or without the panel.
+The panel is a page in the sidebar. Only administrators can configure it. Without the sidebar entry you cannot reach Test send, the Message Log with the delivery trace, the Overview, the introduction, the Channels settings or the Help pages. Audiences, recipients, policies, watch rules and the other settings stay editable under Settings > Devices & services > Heads Up. Calls, the card and the messages work the same with or without the panel.
 
 Six groups in a top row: Overview, Configuration, Banner watch rules, Settings, Test & Logs, Help. A group with several pages shows them as pills. The address of a page is `/heads-up/<page>`, for example `/heads-up/general`.
 
@@ -165,7 +165,7 @@ The last step offers four items:
 |---|---|
 | Critical messages | The Get through entry Critical, so critical messages pass quiet hours and summaries for everyone. Critical delivery: critical messages are pushed at once to the audience you choose (Admins by default). Critical reminder: every 10 minutes, at most 3 times. With speakers: Critical escalation, said after 10 minutes. It also sets the push level of critical messages back to critical, the alert on iOS and the alarm channel on Android, if it was changed. |
 | Warning reminders | Warning reminders: a warning nobody acknowledges is repeated every 30 minutes, at most 3 times. |
-| Evening summary | Evening summary: messages tagged `digest` are held and sent as one summary at 20:00. A summary shows each message with title and text; a single message is shown as itself. A tap on it opens the panel with one card per message, with the time it was sent, each with its own buttons, Acknowledge and Dismiss (no Snooze: a held message would not come back), for administrators while the sidebar entry is on. |
+| Evening summary | Evening summary: messages tagged `digest` are held and sent as one summary at 20:00. A summary shows each message with title and text; a single message is shown as itself. A tap on it opens the panel with one card per message, with the time it was sent, each with its own buttons, Acknowledge and Dismiss (no Snooze: a held message would not come back). This works for every user who got the summary, also while the sidebar entry is off. |
 | Quiet hours | Night quiet: from 22:00 to 07:00 pushes go out without sound and speech is skipped, except for messages tagged `digest`. |
 
 Create adds only what is missing. A policy with the same name, or one that does the same as a policy you have, is skipped, and nothing you have is changed or deleted. Edit the policies afterwards on the Policies page. When you choose speakers and Home Assistant has more than one text-to-speech engine, the Critical item asks which engine to use.

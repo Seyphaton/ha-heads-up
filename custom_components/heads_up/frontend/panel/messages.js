@@ -519,7 +519,7 @@ export function mount(container, ctx) {
   async function loadItems() {
     const id = selected;
     view ||= await ctx.loadModule("summary.js");
-    const result = await hass.callWS({ type: "heads_up/panel_summary", message_id: id });
+    const result = await hass.callWS({ type: "heads_up/summary", message_id: id });
     if (id === selected) items = result.items;
   }
 

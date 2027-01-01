@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
+from custom_components.heads_up.hub import panel_data
 from custom_components.heads_up.hub.policies.models import Policy
 from custom_components.heads_up.hub.policies.summarize import build, next_due
 
@@ -418,7 +419,8 @@ async def test_the_log_keeps_the_messages_of_a_summary_and_a_tap_opens_it(
     (anna_push,) = pushes(home.anna)
     (ben_push,) = pushes(home.ben)
     assert anna_push.data["data"]["url"].startswith("/heads-up/messages?message=hu_sum_")
-    assert "url" not in ben_push.data["data"]
+    # Ben is no administrator and gets the tap too (D-338).
+    assert ben_push.data["data"]["url"].startswith("/heads-up/messages?message=hu_sum_")
     summary_id = anna_push.data["data"]["url"].split("=")[1]
     hub = entry.runtime_data.hub
     (item,) = [m for m in hub.recent.listed() if m["id"] == summary_id]
@@ -445,7 +447,7 @@ async def test_each_message_of_a_summary_can_be_acted_on_in_the_panel(
         return await client.receive_json()
 
     async def items() -> list[dict[str, Any]]:
-        answer = await ask("heads_up/panel_summary", message_id=summary.id)
+        answer = await ask("heads_up/summary", message_id=summary.id)
         return answer["result"]["items"]
 
     first, second = await items()
@@ -456,4 +458,46 @@ async def test_each_message_of_a_summary_can_be_acted_on_in_the_panel(
     assert first["sent_at"] < summary.created_at.isoformat()  # when it was sent, not the summary
     assert first["state"] == "dismissed" and not first["dismissible"] and not first["actions"]
     assert second["state"] == "open"
-    assert not (await ask("heads_up/panel_summary", message_id="nope"))["success"]
+    assert not (await ask("heads_up/summary", message_id="nope"))["success"]
+
+
+async def test_a_user_who_is_no_administrator_sees_and_acts_on_their_own_summary_only(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    mobile_app_device: AddDevice,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    home = await make_household(hass, mobile_app_device)
+    anna = hass.states.get("person.anna")
+    ben = hass.states.get("person.ben")
+    # Anna is no administrator. The WebSocket client below stays the test administrator, so the
+    # access rule is asked for the two users directly.
+    user = await hass.auth.async_create_user("Anna", group_ids=["system-users"])
+    other = await hass.auth.async_create_user("Ben", group_ids=["system-users"])
+    hass.states.async_set("person.anna", anna.state, {**anna.attributes, "user_id": user.id})
+    hass.states.async_set("person.ben", ben.state, {**ben.attributes, "user_id": other.id})
+    assert hass.data["frontend_panels"]["heads-up"].require_admin is False
+    await add_policy(hass, entry, "Digest", **SUMMARIZE)
+    await hold(hass, entry, "a", to=ANNA, title="Devices", actions=[{"key": "go", "label": "Go"}])
+    await wait(hass, entry, freezer, 61)
+    (push,) = pushes(home.anna)
+    assert push.data["data"]["url"].startswith("/heads-up/messages?message=hu_sum_")
+    summary_id = push.data["data"]["url"].split("=")[1]
+
+    manager = entry.runtime_data
+    found = panel_data.summary_items(manager, summary_id, user)
+    assert found is not None
+    (item,) = found["items"]
+    assert (item["title"], item["dismissible"]) == ("Devices", True)
+    assert [a["key"] for a in item["actions"]] == ["go"]
+    assert panel_data.summary_items(manager, summary_id, other) is None
+    # Still theirs after the summary itself is gone.
+    await hass.services.async_call("heads_up", "clear_banner", {"id": summary_id}, blocking=True)
+    assert panel_data.summary_items(manager, summary_id, user) is not None
+    # Their list and Overview hold their own messages only, and no command is open that changes.
+    mine = panel_data.my_messages(manager, user)["items"]
+    assert {c["id"] for c in mine} >= {summary_id}
+    assert summary_id not in {c["id"] for c in panel_data.my_messages(manager, other)["items"]}
+    overview = panel_data.my_overview(manager, user, "week")
+    assert set(overview) == {"status", "numbers"}
