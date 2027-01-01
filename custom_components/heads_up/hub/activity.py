@@ -214,11 +214,28 @@ class RecentMessages:
         self._trim()
         self.changed()
 
-    def members(self, message_id: str, members: list[dict[str, Any]]) -> None:
+    def viewer(self, message_id: str, person: str | None) -> None:
+        """Who got a message, for their own message list (D-338). None: everyone."""
+        item = self._items.get(message_id)
+        if item is None or ("viewers" in item and item["viewers"] is None):
+            return
+        viewers = item.get("viewers", [])
+        if person is None:
+            item["viewers"] = None
+        elif person not in viewers:
+            item["viewers"] = [*viewers, person]
+        else:
+            return
+        self.changed()
+
+    def members(
+        self, message_id: str, members: list[dict[str, Any]], viewers: list[str] | None
+    ) -> None:
         """The messages a summary lists, in full, for its details in the Message Log. A summary
         with a personal message keeps no text of its own either (D-279)."""
         if (item := self._items.get(message_id)) is not None:
             item["members"] = members
+            item["viewers"] = viewers
             if any(m.get("private") for m in members):
                 item["message"] = ""
             self.changed()

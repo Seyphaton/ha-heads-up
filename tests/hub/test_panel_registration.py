@@ -1,4 +1,5 @@
-"""The panel sidebar entry: off by default, added and removed with the option (D-117)."""
+"""The panel: open to every user (D-338); its sidebar entry is off by default and follows the
+option (D-117)."""
 
 from typing import Any
 
@@ -14,8 +15,14 @@ from custom_components.heads_up.const import DOMAIN
 from ..conftest import options_input
 
 
-def panel(hass: HomeAssistant) -> Any:
+def page(hass: HomeAssistant) -> Any:
     return hass.data.get(DATA_PANELS, {}).get("heads-up")
+
+
+def panel(hass: HomeAssistant) -> Any:
+    """The panel, if it has a sidebar entry."""
+    found = page(hass)
+    return found if found is not None and found.show_in_sidebar else None
 
 
 async def switch(hass: HomeAssistant, entry: MockConfigEntry, show: bool) -> None:
@@ -27,16 +34,17 @@ async def test_there_is_no_sidebar_entry_by_default(
     hass: HomeAssistant, entry: MockConfigEntry
 ) -> None:
     assert panel(hass) is None
+    assert page(hass) is not None  # a tap on a summary still opens it
 
 
-async def test_switching_it_on_adds_an_admin_only_entry_without_a_restart(
+async def test_switching_it_on_adds_an_entry_for_every_user_without_a_restart(
     hass: HomeAssistant, entry: MockConfigEntry
 ) -> None:
     await switch(hass, entry, True)
     found = panel(hass)
     assert found is not None
     assert found.sidebar_title == "Heads Up" and found.sidebar_icon == "heads_up:logo"
-    assert found.require_admin is True and found.component_name == "custom"
+    assert found.require_admin is False and found.component_name == "custom"
 
 
 async def test_the_panel_config_names_the_element_and_a_hashed_module(
@@ -65,7 +73,7 @@ async def test_unloading_removes_the_entry_and_reloading_brings_it_back(
 ) -> None:
     await switch(hass, entry, True)
     assert await hass.config_entries.async_unload(entry.entry_id)
-    assert panel(hass) is None
+    assert page(hass) is None
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert panel(hass) is not None

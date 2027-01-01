@@ -2204,3 +2204,9 @@ ADR-style log. Each entry: decision, alternatives, consequences. All entries dat
 ## D-337 Prepare 3.2.0 (2026-12-31, maintainer)
 - Decision: prepare the final 3.2.0 from `main`: manifest `3.2.0`, CHANGELOG `[3.2.0]`. The Message Log hint, which still said that the list starts empty after a restart, is corrected first. No changelog line for it: the hint was true in 3.1.0.
 - Push, pull request, merge, tag and GitHub release wait for the maintainer's order.
+
+## D-338 Every user can open the panel (2027-01-01, maintainer)
+- Context: a tap on a summary worked for administrators only (D-335). The maintainer: all users must see it; every user sees the Heads Up page, only administrators change things or test send.
+- Decision: the panel is registered for every user; `show_panel` only adds the sidebar entry, so a summary tap also works without it. A user who is no administrator gets two pages (`panel/mine.js`): Overview (own open warnings, household activity counts) and My messages. Configuration, the Message Log and Test send stay administrator only; every changing command already requires one. Who got a message is stored with the message history (`viewers`).
+- Overrides the administrator-only panel of D-117. 3.2.0 was tagged and not released: the tag `v3.2.0` is moved to the merge of this change.
+- Blast radius: restart needed; the summary tap changes for everyone; every user sees the sidebar entry while it is on.

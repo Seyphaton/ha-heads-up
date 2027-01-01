@@ -531,22 +531,43 @@ def ws_panel_trace(hass: HomeAssistant, connection: ActiveConnection, msg: dict[
     connection.send_result(msg["id"], result)
 
 
-@websocket_command(
-    {vol.Required("type"): "heads_up/panel_summary", vol.Required("message_id"): str}
-)
-@require_admin
+@websocket_command({vol.Required("type"): "heads_up/summary", vol.Required("message_id"): str})
 @callback
-def ws_panel_summary(
-    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
-) -> None:
-    """The messages of one summary, each with its own actions."""
+def ws_summary(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """The messages of one summary, each with its own actions. Not for administrators only: the
+    data module checks that the user got it (D-338)."""
     if (entry := _entry(hass, connection, msg["id"])) is None:
         return
-    items = panel_data.summary_items(entry.runtime_data, msg["message_id"], connection.user.id)
-    if items is None:
+    found = panel_data.summary_items(entry.runtime_data, msg["message_id"], connection.user)
+    if found is None:
         connection.send_error(msg["id"], "not_found", f"Summary {msg['message_id']} not found")
         return
-    connection.send_result(msg["id"], {"items": items})
+    connection.send_result(msg["id"], found)
+
+
+@websocket_command({vol.Required("type"): "heads_up/my_messages"})
+@callback
+def ws_my_messages(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """The caller's own messages, for a user who is no administrator (D-338)."""
+    if (entry := _entry(hass, connection, msg["id"])) is None:
+        return
+    result = panel_data.my_messages(entry.runtime_data, connection.user)
+    connection.send_result(msg["id"], result)
+
+
+@websocket_command(
+    {
+        vol.Required("type"): "heads_up/my_overview",
+        vol.Optional("period", default="week"): vol.In(["24h", "week", "month", "year", "2y"]),
+    }
+)
+@callback
+def ws_my_overview(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """The caller's open warnings and the activity counts (D-338)."""
+    if (entry := _entry(hass, connection, msg["id"])) is None:
+        return
+    result = panel_data.my_overview(entry.runtime_data, connection.user, msg["period"])
+    connection.send_result(msg["id"], result)
 
 
 @websocket_command({vol.Required("type"): "heads_up/panel_config"})
@@ -1557,7 +1578,9 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
         ws_audience_enable,
         ws_panel_messages,
         ws_panel_trace,
-        ws_panel_summary,
+        ws_summary,
+        ws_my_messages,
+        ws_my_overview,
         ws_settings_get,
         ws_settings_set,
         ws_welcome_get,

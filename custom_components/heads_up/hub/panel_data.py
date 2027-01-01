@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
+from homeassistant.auth.models import User
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
@@ -30,6 +31,7 @@ from ..const import (
     PRESENCE_PEOPLE_CHANNELS,
     RULE_ID_PREFIX,
     RULE_SUBENTRY,
+    SOURCE_PERSON,
     SOURCE_RULE,
     SOURCE_SUMMARY,
     TIMER_CHANNEL,
@@ -48,6 +50,8 @@ from .presence import UNKNOWN_STATES
 from .recipients import area_speakers
 
 _LOGGER = logging.getLogger(__name__)
+
+MY_MESSAGES = 100  # the newest ones a user who is no administrator sees
 
 
 def _check_band(data: dict[str, Any]) -> dict[str, str]:
@@ -1017,58 +1021,121 @@ def messages(manager: BannerManager) -> list[dict[str, Any]]:
     return out
 
 
-def summary_items(
-    manager: BannerManager, message_id: str, user_id: str
-) -> list[dict[str, Any]] | None:
-    """The messages of a summary as they are now, one by one, with what this administrator can
-    do with each (D-335). The text of a personal message stays out (D-279). Snooze is not
-    offered: a held message has no delivery that could come back when it ends."""
+def _received(manager: BannerManager, known: dict[str, Any], user: User) -> bool:
+    """Whether this user got a message. Stored with the history, so it still answers after the
+    message has ended."""
+    hub = manager.hub
+    if hub is None:
+        return False
+    viewers = known.get("viewers", [])
+    if viewers is None or set(viewers) & set(hub.resolver.persons_of_user(user.id)):
+        return True
+    return hub.has_delivery(known["id"], user.id)
+
+
+def _card(manager: BannerManager, member: dict[str, Any], user_id: str) -> dict[str, Any]:
+    """One message as this user can see it now, with what they can do with it. A personal message
+    shows its text to its recipient only (D-279). Snooze is not offered: a held message has no
+    delivery that could come back when it ends."""
+    hub = manager.hub
+    assert hub is not None
+    live = manager.rules.get(member["id"]) or manager.banners.get(member["id"])
+    item: dict[str, Any] = {**member, "state": "resolved" if member["resolved"] else "gone"}
+    # A personal message has named recipients, so `_targets` is its recipient.
+    if live is None or (member["private"] and not manager._targets(live, user_id)):
+        return item
+    item["private"] = False
+    data = manager._client(live, user_id)
+    for key in (
+        "title",
+        "subtitle",
+        "message",
+        "severity",
+        "severity_label",
+        "severity_color",
+        "icon",
+        "color",
+        "image",
+        "progress_value",
+        "tap_action",
+    ):
+        item[key] = data.get(key)
+    if data["dismissed"]:
+        item["state"] = "dismissed"
+    elif not live.active:
+        item["state"] = "resolved"
+    elif live.acknowledged_by:
+        item["state"] = "acknowledged"
+    else:
+        item["state"] = "open"
+    may = manager._may_act(live, user_id)
+    ended = manager.options.get(OPT_DISABLE_ENDED_BUTTONS, True) and item["state"] != "open"
+    item["actions"] = [
+        {"key": a["key"], "label": a["label"], "destructive": a.get("destructive") is True}
+        for a in (live.actions if may and not ended else [])
+    ]
+    item["ack"] = may and item["state"] == "open" and hub.ack_applies(live)
+    item["dismissible"] = may and live.dismissible and item["state"] in ("open", "acknowledged")
+    return item
+
+
+def summary_items(manager: BannerManager, message_id: str, user: User) -> dict[str, Any] | None:
+    """The messages of a summary as they are now, one by one (D-335). Administrators see every
+    summary, as in the Message Log; others only one they got (D-338)."""
     hub = manager.hub
     if hub is None:
         return None
     known = next((m for m in hub.recent.listed() if m["id"] == message_id), None)
     if known is None or "members" not in known:
         return None
+    if not user.is_admin and not _received(manager, known, user):
+        return None
+    items = [_card(manager, member, user.id) for member in known["members"]]
+    return {"sent_at": known["created_at"], "items": items}
+
+
+def _own(manager: BannerManager, user: User) -> list[dict[str, Any]]:
+    """The listed messages this user got, the newest first, as cards."""
+    hub = manager.hub
+    if hub is None:
+        return []
     out = []
-    for member in known["members"]:
-        live = manager.rules.get(member.get("id")) or manager.banners.get(member.get("id"))
-        item: dict[str, Any] = {**member, "state": "resolved" if member["resolved"] else "gone"}
-        if live is not None and not member["private"]:
-            data = manager._client(live, user_id)
-            for key in (
-                "title",
-                "subtitle",
-                "message",
-                "severity",
-                "severity_label",
-                "severity_color",
-                "icon",
-                "color",
-                "image",
-                "progress_value",
-                "tap_action",
-            ):
-                item[key] = data.get(key)
-            if data["dismissed"]:
-                item["state"] = "dismissed"
-            elif not live.active:
-                item["state"] = "resolved"
-            elif live.acknowledged_by:
-                item["state"] = "acknowledged"
-            else:
-                item["state"] = "open"
-            may = manager._may_act(live, user_id)
-            ended = manager.options.get(OPT_DISABLE_ENDED_BUTTONS, True) and item["state"] != "open"
-            item["actions"] = [
-                {"key": a["key"], "label": a["label"], "destructive": a.get("destructive") is True}
-                for a in (live.actions if may and not ended else [])
-            ]
-            item["ack"] = may and item["state"] == "open" and hub.ack_applies(live)
-            item["dismissible"] = (
-                may and live.dismissible and item["state"] in ("open", "acknowledged")
-            )
-        out.append(item)
-    return out
+    for known in hub.recent.listed():
+        if not _received(manager, known, user):
+            continue
+        member = {
+            "id": known["id"],
+            "sent_at": known["created_at"],
+            "title": known.get("title"),
+            "message": known.get("message", ""),
+            "severity": known.get("severity"),
+            "resolved": bool(known.get("ended")),
+            "private": known.get("source") == SOURCE_PERSON,
+        }
+        card = _card(manager, member, user.id)
+        card["summary"] = "members" in known
+        out.append(card)
+    return sorted(out, key=lambda c: c["sent_at"], reverse=True)
+
+
+def my_messages(manager: BannerManager, user: User) -> dict[str, Any]:
+    return {"items": _own(manager, user)[:MY_MESSAGES]}
+
+
+def my_overview(manager: BannerManager, user: User, period: str) -> dict[str, Any]:
+    """The Overview of a user who is no administrator (D-338): their own open warnings, and the
+    activity numbers of the household, which are counts without names or texts."""
+    status = [
+        c
+        for c in _own(manager, user)
+        if c["severity"] in ("critical", "warning") and c["state"] == "open"
+    ]
+    hub = manager.hub
+    stats: dict[str, Any] = hub.stats.read(period) if hub is not None else {}
+    return {
+        "status": {"count": len(status), "items": status},
+        "numbers": stats.get("numbers", {}),
+    }
 
 
 def _trace_entry(manager: BannerManager, hub: Any, entry: dict[str, Any]) -> dict[str, Any]:
